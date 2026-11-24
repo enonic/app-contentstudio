@@ -1,5 +1,5 @@
-import { Checkbox, Input, Selector } from '@enonic/ui';
-import { type ReactElement } from 'react';
+import { Checkbox, Input, RequiredFieldIndicator, Selector } from '@enonic/ui';
+import { useId, type ReactElement } from 'react';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
 import { type UrlProtocol, useHtmlAreaLinkDialogContext } from './HtmlAreaLinkDialogContext';
 
@@ -21,14 +21,20 @@ export const UrlTabPanel = (): ReactElement => {
         setUrlTarget,
     } = useHtmlAreaLinkDialogContext();
 
+    const inputId = useId();
     const urlLabel = useI18n('dialog.link.formitem.url');
     const openInNewTabLabel = useI18n('dialog.link.formitem.openinnewtab');
     const relativeLabel = useI18n('dialog.link.urlprotocols.relative');
 
     return (
         <div data-component={COMPONENT_NAME} className="flex flex-col gap-4 pt-4">
-            <div className="flex flex-col">
-                <label className="mb-2 block text-base font-semibold text-main">{urlLabel} *</label>
+            <div className="group/field flex flex-col">
+                <div className="mb-2 flex items-center gap-1">
+                    <label htmlFor={inputId} className="text-base font-semibold text-main">
+                        {urlLabel}
+                    </label>
+                    <RequiredFieldIndicator />
+                </div>
                 <div className="flex gap-2">
                     <Selector.Root value={urlProtocol} onValueChange={(val) => setUrlProtocol(val as UrlProtocol)}>
                         <Selector.Trigger className="w-fit shrink-0">
@@ -51,8 +57,11 @@ export const UrlTabPanel = (): ReactElement => {
                         </Selector.Content>
                     </Selector.Root>
                     <Input
+                        id={inputId}
                         value={urlInputPrefix + urlValue}
                         required
+                        aria-required={true}
+                        aria-label={urlLabel}
                         error={errors.url}
                         onChange={(e) =>
                             setUrlValue(e.currentTarget.value, 'inputType' in e && e.inputType === 'insertFromPaste')

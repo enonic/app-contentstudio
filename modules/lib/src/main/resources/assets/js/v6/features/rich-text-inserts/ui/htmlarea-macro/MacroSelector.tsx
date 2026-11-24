@@ -1,5 +1,5 @@
 import type { MacroDescriptor } from '@enonic/lib-admin-ui/macro/MacroDescriptor';
-import { Combobox, IconButton, Listbox } from '@enonic/ui';
+import { Combobox, IconButton, Listbox, RequiredFieldIndicator } from '@enonic/ui';
 import { XIcon } from 'lucide-react';
 import { type ReactElement, useCallback, useId, useMemo, useState } from 'react';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
@@ -52,8 +52,13 @@ export const MacroSelector = (): ReactElement => {
     const hasSelection = selectedDescriptor != null;
 
     return (
-        <div data-component={COMPONENT_NAME} className="flex flex-col gap-2">
-            <label htmlFor={inputId} className="font-semibold">{`${label} *`}</label>
+        <div data-component={COMPONENT_NAME} className="group/field flex flex-col gap-2">
+            <div className="flex items-center gap-1">
+                <label htmlFor={inputId} className="font-semibold">
+                    {label}
+                </label>
+                <RequiredFieldIndicator />
+            </div>
 
             {!hasSelection && (
                 <Combobox.Root
