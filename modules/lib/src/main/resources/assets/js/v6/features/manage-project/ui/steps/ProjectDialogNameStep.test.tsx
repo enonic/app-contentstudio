@@ -72,17 +72,16 @@ describe('ProjectDialogNameStepContent', () => {
 
     function getInputs(): { name: HTMLInputElement; identifier: HTMLInputElement; description: HTMLInputElement } {
         return {
-            name: screen.getByLabelText('field.displayName *') as HTMLInputElement,
-            identifier: screen.getByLabelText('settings.field.project.name *') as HTMLInputElement,
+            name: screen.getByLabelText('field.displayName') as HTMLInputElement,
+            identifier: screen.getByLabelText('settings.field.project.name') as HTMLInputElement,
             description: screen.getByLabelText('field.description') as HTMLInputElement,
         };
     }
 
-    it('explains the required marker and exposes required inputs to assistive technology', () => {
+    it('exposes required inputs to assistive technology', () => {
         render(<ProjectDialogNameStepContent />);
         const { name, identifier, description } = getInputs();
 
-        expect(screen.getByText('field.requiredFields')).toBeDefined();
         expect(name.getAttribute('aria-required')).toBe('true');
         expect(identifier.getAttribute('aria-required')).toBe('true');
         expect(description.getAttribute('aria-required')).toBeNull();

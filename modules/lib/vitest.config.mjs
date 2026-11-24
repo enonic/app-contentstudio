@@ -40,6 +40,7 @@ export default defineConfig({
         },
     },
     resolve: {
+        dedupe: ['preact', 'preact/compat'],
         alias: {
             '@': path.resolve(import.meta.dirname, './src/main/resources/assets/js'),
             // Force ESM builds so React imports follow the Preact aliases instead of requiring real React.

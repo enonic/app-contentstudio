@@ -32,6 +32,7 @@ export type ContentSelectorProps = {
     className?: string;
     /** Aria label for accessibility */
     'aria-label'?: string;
+    'aria-required'?: boolean;
     /** Whether to hide the toggle icon */
     hideToggleIcon?: boolean;
     /** Whether the selector has an error */
@@ -80,6 +81,7 @@ export const ContentSelector = ({
     listMode,
     closeOnBlur = false,
     'aria-label': ariaLabel,
+    'aria-required': ariaRequired,
     contentTypeNames,
     allowedContentPaths,
     contextContent,
@@ -107,6 +109,7 @@ export const ContentSelector = ({
                     hideToggleIcon={hideToggleIcon}
                     error={error}
                     aria-label={ariaLabel}
+                    aria-required={ariaRequired}
                     contentTypeNames={contentTypeNames}
                     allowedContentPaths={allowedContentPaths}
                     contextContent={contextContent}
