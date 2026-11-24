@@ -2,7 +2,6 @@ import { Dialog, Input } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
 import { ReactElement, type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
-import { RequiredFieldsLegend } from '../../../../shared/ui/RequiredFieldsLegend';
 import { $projectDialog, setProjectDialogName } from '../../model/projectDialog.store';
 import { $projects } from '../../../../entities/project';
 import { prettifyProjectIdentifier, validateProjectIdentifier } from '../../../../shared/lib/cms/projects/identifier';
@@ -56,8 +55,8 @@ export const ProjectDialogNameStepContent = ({
     const isInitialRender = useRef(!projectNameHasError);
     const lastAutoIdentifierRef = useRef(prettifyProjectIdentifier(projectName, false));
 
-    const projectNameLabel = `${useI18n('field.displayName')} *`;
-    const projectIdentifierLabel = `${useI18n('settings.field.project.name')} *`;
+    const projectNameLabel = useI18n('field.displayName');
+    const projectIdentifierLabel = useI18n('settings.field.project.name');
     const projectDescriptionLabel = useI18n('field.description');
     const projectErrorIdentifierAlreadyExists = useI18n('settings.project.name.occupied');
     const errorRequiredField = useI18n('field.value.required');
@@ -183,7 +182,6 @@ export const ProjectDialogNameStepContent = ({
     return (
         <Dialog.StepContent step="step-name" locked={locked}>
             <div ref={nameStepRef} className="flex flex-col gap-7.5">
-                <RequiredFieldsLegend />
                 {/* Name */}
                 <Input
                     label={projectNameLabel}

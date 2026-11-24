@@ -40,6 +40,7 @@ export type ImageSelectorProps = {
     error?: boolean;
     /** Aria label for accessibility */
     'aria-label'?: string;
+    'aria-required'?: boolean;
     /** Whether to show the upload button */
     withUpload?: boolean;
 } & ImageSelectorFilterOptions;
@@ -62,6 +63,7 @@ export const ImageSelector = ({
     error = false,
     hideToggleIcon = false,
     'aria-label': ariaLabel,
+    'aria-required': ariaRequired,
     withUpload = false,
     allowedContentPaths,
     contextContent,
@@ -105,6 +107,7 @@ export const ImageSelector = ({
                         placeholder={placeholder}
                         emptyLabel={emptyLabel}
                         aria-label={ariaLabel}
+                        aria-required={ariaRequired}
                         error={error}
                         hideToggleIcon={hideToggleIcon}
                         projectName={projectName}

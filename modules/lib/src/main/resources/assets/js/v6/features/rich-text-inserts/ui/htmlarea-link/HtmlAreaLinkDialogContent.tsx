@@ -2,7 +2,6 @@ import { TabContent } from '../../../../shared/ui/TabContent';
 import { Input, Tab } from '@enonic/ui';
 import { type ReactElement, useEffect, useRef } from 'react';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
-import { RequiredFieldsLegend } from '../../../../shared/ui/RequiredFieldsLegend';
 import { type LinkType, useHtmlAreaLinkDialogContext } from './HtmlAreaLinkDialogContext';
 import { AnchorTabPanel } from './AnchorTabPanel';
 import { ContentTabPanel } from './ContentTabPanel';
@@ -45,13 +44,13 @@ export const HtmlAreaLinkDialogContent = (): ReactElement => {
 
     return (
         <div data-component={COMPONENT_NAME} className="flex flex-col gap-5">
-            <RequiredFieldsLegend />
             {linkTextEditable && (
                 <Input
                     ref={linkTextInputRef}
-                    label={`${textLabel} *`}
+                    label={textLabel}
                     value={linkText}
                     required
+                    aria-required={true}
                     error={errors.linkText}
                     onChange={(e) => setLinkText((e.target as HTMLInputElement).value)}
                 />
