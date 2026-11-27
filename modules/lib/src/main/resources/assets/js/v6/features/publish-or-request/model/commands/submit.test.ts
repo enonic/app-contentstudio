@@ -2,6 +2,7 @@ import { errAsync, okAsync } from 'neverthrow';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ContentId } from '../../../../../app/content/ContentId';
 import type { ContentSummary } from '../../../../../app/content/ContentSummary';
+import { IssueType } from '../../../../../app/issue/IssueType';
 import { $publishOrRequestDialog, INITIAL_PUBLISH_OR_REQUEST_DIALOG_STATE } from '../publishOrRequestDialog.store';
 import { $publishOrRequestFields, INITIAL_PUBLISH_OR_REQUEST_FIELDS_STATE } from '../publishOrRequestFields.store';
 import { closePublishOrRequestDialog } from './open';
@@ -11,14 +12,16 @@ const mocks = vi.hoisted(() => ({
     mockLoad: vi.fn(),
     mockCancelLoad: vi.fn(),
     mockPublishContent: vi.fn(),
+    mockCreateIssue: vi.fn(),
     mockTrackTask: vi.fn(),
     mockCleanupTask: vi.fn(),
     mockNotifySuccess: vi.fn(),
+    mockNotifyWarning: vi.fn(),
     mockNotifyError: vi.fn(),
     mockCanRequestPublish: vi.fn(),
 }));
-const { mockLoad, mockCancelLoad, mockPublishContent, mockTrackTask, mockCleanupTask } = mocks;
-const { mockNotifySuccess, mockNotifyError, mockCanRequestPublish } = mocks;
+const { mockLoad, mockCancelLoad, mockPublishContent, mockCreateIssue, mockTrackTask, mockCleanupTask } = mocks;
+const { mockNotifySuccess, mockNotifyWarning, mockNotifyError, mockCanRequestPublish } = mocks;
 
 vi.mock('./load', () => ({
     loadPublishOrRequestDialogData: mocks.mockLoad,
@@ -27,10 +30,13 @@ vi.mock('./load', () => ({
 
 vi.mock('../../../../entities/content/api/publish.api', () => ({ publishContent: mocks.mockPublishContent }));
 
+vi.mock('../../../../entities/issue/api/issues.api', () => ({ createIssue: mocks.mockCreateIssue }));
+
 vi.mock('../../../../entities/task', () => ({ trackTask: mocks.mockTrackTask, cleanupTask: mocks.mockCleanupTask }));
 
 vi.mock('../../../../shared/notifications', () => ({
     notifySuccess: mocks.mockNotifySuccess,
+    notifyWarning: mocks.mockNotifyWarning,
     notifyError: mocks.mockNotifyError,
 }));
 
@@ -71,6 +77,17 @@ const setFields = (patch: Partial<typeof INITIAL_PUBLISH_OR_REQUEST_FIELDS_STATE
     $publishOrRequestFields.set({ ...INITIAL_PUBLISH_OR_REQUEST_FIELDS_STATE, ...patch });
 };
 
+// What the second step holds for a request: an assignee, a title and a comment.
+const REQUEST_FIELDS = {
+    assignChecked: true,
+    assigneeIds: ['user:system:a', 'user:system:b'],
+    title: ' Spring campaign ',
+    comment: ' Ready to go\n',
+};
+
+// The request the server answers with, with the assignees it kept.
+const createIssueResult = (approverCount: number) => ({ getApprovers: () => Array(approverCount).fill('approver') });
+
 // Ends the task the way the server would, with the callback the command handed to the tracker.
 const completeTask = (state: 'SUCCESS' | 'ERROR', text = ''): void => {
     const [, config] = mockTrackTask.mock.calls[0];
@@ -82,6 +99,7 @@ describe('publish or request dialog submit commands', () => {
         Object.values(mocks).forEach((mock) => mock.mockReset());
         mockCanRequestPublish.mockReturnValue(true);
         mockPublishContent.mockReturnValue(okAsync('task-1'));
+        mockCreateIssue.mockReturnValue(okAsync(createIssueResult(2)));
         setFields({});
         setReady();
     });
@@ -282,13 +300,138 @@ describe('publish or request dialog submit commands', () => {
             });
         });
 
-        it('should not publish what is to be requested', async () => {
-            setFields({ assignChecked: true, assigneeIds: ['user:system:a'], title: 'Title', comment: 'Comment' });
+        describe('to request', () => {
+            beforeEach(() => {
+                setFields(REQUEST_FIELDS);
+            });
 
-            await submitPublishOrRequestDialog();
+            it('should create a publish request, and publish nothing', async () => {
+                await submitPublishOrRequestDialog();
 
-            expect(mockPublishContent).not.toHaveBeenCalled();
-            expect($publishOrRequestDialog.get().submitting).toBeUndefined();
+                expect(mockCreateIssue).toHaveBeenCalledOnce();
+                expect(mockCreateIssue.mock.calls[0][0].type).toBe(IssueType.PUBLISH_REQUEST);
+                expect(mockPublishContent).not.toHaveBeenCalled();
+            });
+
+            it('should send the title, the comment as the description, both trimmed, and the assignees', async () => {
+                await submitPublishOrRequestDialog();
+
+                const [params] = mockCreateIssue.mock.calls[0];
+                expect(params.title).toBe('Spring campaign');
+                expect(params.description).toBe('Ready to go');
+                expect(params.approvers.map(String)).toEqual(['user:system:a', 'user:system:b']);
+            });
+
+            it('should send the items with the applied selection', async () => {
+                await submitPublishOrRequestDialog();
+
+                expect(mockCreateIssue.mock.calls[0][0].publishRequest.toJson()).toEqual({
+                    excludeIds: ['d1'],
+                    items: [{ id: 'main', includeChildren: false }],
+                });
+            });
+
+            it('should include the children of an item that was not asked to leave them out', async () => {
+                $publishOrRequestDialog.setKey('excludeChildrenIds', []);
+
+                await submitPublishOrRequestDialog();
+
+                expect(mockCreateIssue.mock.calls[0][0].publishRequest.toJson().items).toEqual([
+                    { id: 'main', includeChildren: true },
+                ]);
+            });
+
+            it('should send no schedule while it is not ticked, whatever dates were entered', async () => {
+                setFields({ ...REQUEST_FIELDS, scheduleFrom: FROM, scheduleTo: TO });
+
+                await submitPublishOrRequestDialog();
+
+                expect(mockCreateIssue.mock.calls[0][0].schedule).toBeUndefined();
+            });
+
+            it('should send the dates of the schedule', async () => {
+                setFields({ ...REQUEST_FIELDS, scheduleChecked: true, scheduleFrom: FROM, scheduleTo: TO });
+
+                await submitPublishOrRequestDialog();
+
+                expect(mockCreateIssue.mock.calls[0][0].schedule).toEqual({ from: FROM, to: TO });
+            });
+
+            it('should leave "online from" out when it is empty', async () => {
+                setFields({ ...REQUEST_FIELDS, scheduleChecked: true, scheduleTo: TO });
+
+                await submitPublishOrRequestDialog();
+
+                expect(mockCreateIssue.mock.calls[0][0].schedule).toEqual({ from: undefined, to: TO });
+            });
+
+            it('should be submitting a request until the server answers, with no task', async () => {
+                const submit = submitPublishOrRequestDialog();
+
+                expect($publishOrRequestDialog.get().submitting).toBe('request');
+                expect(mockCancelLoad).toHaveBeenCalledOnce();
+
+                await submit;
+
+                expect(mockTrackTask).not.toHaveBeenCalled();
+            });
+
+            it('should tell that the request was created and close', async () => {
+                await submitPublishOrRequestDialog();
+
+                expect(mockNotifySuccess).toHaveBeenCalledExactlyOnceWith('notify.publishRequest.created');
+                expect(mockNotifyWarning).not.toHaveBeenCalled();
+                expect($publishOrRequestDialog.get()).toEqual(INITIAL_PUBLISH_OR_REQUEST_DIALOG_STATE);
+            });
+
+            it('should warn when the server left an assignee out', async () => {
+                mockCreateIssue.mockReturnValue(okAsync(createIssueResult(1)));
+
+                await submitPublishOrRequestDialog();
+
+                expect(mockNotifySuccess).toHaveBeenCalledOnce();
+                expect(mockNotifyWarning).toHaveBeenCalledExactlyOnceWith('notify.issue.assignees.norights');
+            });
+
+            it('should tell what the server says, and bring the dialog back as it was, when it refuses', async () => {
+                mockCreateIssue.mockReturnValue(errAsync(new Error('Refused')));
+
+                await submitPublishOrRequestDialog();
+
+                expect(mockNotifyError).toHaveBeenCalledExactlyOnceWith('Refused');
+                expect(mockNotifySuccess).not.toHaveBeenCalled();
+                expect($publishOrRequestDialog.get()).toMatchObject({ open: true, step: 'publishing' });
+                expect($publishOrRequestDialog.get().submitting).toBeUndefined();
+                expect($publishOrRequestFields.get()).toMatchObject(REQUEST_FIELDS);
+                expect(mockLoad).toHaveBeenCalledOnce();
+            });
+
+            it('should bring the dialog back when the call breaks', async () => {
+                vi.spyOn(console, 'error').mockImplementation(() => undefined);
+                mockCreateIssue.mockReturnValue(Promise.reject(new Error('Broken')));
+
+                await submitPublishOrRequestDialog();
+
+                expect(mockNotifyError).toHaveBeenCalledExactlyOnceWith('Broken');
+                expect($publishOrRequestDialog.get().open).toBe(true);
+                expect($publishOrRequestDialog.get().submitting).toBeUndefined();
+            });
+
+            it('should do nothing while a field that is asked for is empty', async () => {
+                setFields({ ...REQUEST_FIELDS, title: '  ' });
+
+                await submitPublishOrRequestDialog();
+
+                expect(mockCreateIssue).not.toHaveBeenCalled();
+            });
+
+            it('should do nothing while it is being submitted already', async () => {
+                $publishOrRequestDialog.setKey('submitting', 'request');
+
+                await submitPublishOrRequestDialog();
+
+                expect(mockCreateIssue).not.toHaveBeenCalled();
+            });
         });
     });
 
