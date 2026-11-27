@@ -5,7 +5,7 @@
 import { parsePrincipalKey } from '@enonic/ui-utils';
 import { IssueType } from '../../../../../app/issue/IssueType';
 import { PublishRequest } from '../../../../../app/issue/PublishRequest';
-import { publishContent } from '../../../../entities/content/api/publish.api';
+import { publishContent, type PublishContentParams } from '../../../../entities/content/api/publish.api';
 import { createIssue } from '../../../../entities/issue/api/issues.api';
 import { cleanupTask, trackTask, type TaskResultState } from '../../../../entities/task';
 import { i18n } from '../../../../shared/i18n';
@@ -79,7 +79,7 @@ async function publishItems({ message, schedule }: PublishOptions): Promise<void
     cancelPublishOrRequestDialogLoad();
     $publishOrRequestDialog.setKey('submitting', 'publish');
 
-    const result = await publishContent({
+    const taskId = await startPublish({
         ids: items.map((item) => item.getContentId()),
         excludedIds: appliedExcludedDependantIds,
         excludeChildrenIds,
@@ -88,15 +88,10 @@ async function publishItems({ message, schedule }: PublishOptions): Promise<void
     });
     if (sessionId !== getPublishOrRequestDialogSessionId()) return;
 
-    if (result.isErr()) {
-        notifyError(i18n('dialog.publish.publishing.error'));
-        $publishOrRequestDialog.setKey('submitting', undefined);
-        // The events were ignored meanwhile, so the list may be behind.
-        void loadPublishOrRequestDialogData();
+    if (taskId == null) {
+        failSubmit(sessionId, i18n('dialog.publish.publishing.error'));
         return;
     }
-
-    const taskId = result.value;
 
     // ? Tracked before the id is stored: the progress view tracks the same task once it
     // ? shows, and the first one to track is the one whose callback runs.
@@ -114,6 +109,20 @@ async function publishItems({ message, schedule }: PublishOptions): Promise<void
     });
 
     $publishOrRequestDialog.setKey('taskId', taskId);
+}
+
+// The id of the task that publishes, or nothing when the server refuses or the call breaks.
+// The dialog cannot be closed while it is submitting, so a broken call must not stop it there.
+async function startPublish(params: PublishContentParams): Promise<string | undefined> {
+    try {
+        const result = await publishContent(params);
+
+        return result.isOk() ? result.value : undefined;
+    } catch (error) {
+        console.error(error);
+
+        return undefined;
+    }
 }
 
 // Creates the publish request with the items and the applied selection. The comment is its
@@ -144,7 +153,7 @@ async function requestPublish(): Promise<void> {
         });
 
         if (result.isErr()) {
-            failRequest(sessionId, result.error.message);
+            failSubmit(sessionId, result.error.message);
             return;
         }
 
@@ -158,12 +167,12 @@ async function requestPublish(): Promise<void> {
     } catch (error) {
         // The dialog cannot be closed while it is submitting, so it must never stay so.
         console.error(error);
-        failRequest(sessionId, error instanceof Error ? error.message : String(error));
+        failSubmit(sessionId, error instanceof Error ? error.message : String(error));
     }
 }
 
 // Tells what went wrong and brings the dialog back, as it was, to try again.
-function failRequest(sessionId: number, text: string): void {
+function failSubmit(sessionId: number, text: string): void {
     notifyError(text);
     if (sessionId !== getPublishOrRequestDialogSessionId()) return;
 
