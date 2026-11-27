@@ -1,12 +1,17 @@
 // Comment field of the publish or request dialog's second step: the publish message,
-// or the description of the publish request.
+// or the description of the publish request. Its help line follows what the dialog does.
 
 import { TextArea, usePrefixedId } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
 import { type ReactElement, useId } from 'react';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
 import { setPublishOrRequestComment } from '../../model/commands/fields';
-import { $publishOrRequestFieldStates, $publishOrRequestFields } from '../../model/publishOrRequestFields.store';
+import {
+    $publishOrRequestAction,
+    $publishOrRequestFieldStates,
+    $publishOrRequestFields,
+    type PublishOrRequestAction,
+} from '../../model/publishOrRequestFields.store';
 import { PublishOrRequestFieldLabel } from './PublishOrRequestFieldLabel';
 
 const PUBLISH_OR_REQUEST_COMMENT_FIELD_NAME = 'PublishOrRequestCommentField';
@@ -14,6 +19,7 @@ const PUBLISH_OR_REQUEST_COMMENT_FIELD_NAME = 'PublishOrRequestCommentField';
 export const PublishOrRequestCommentField = (): ReactElement => {
     const { comment } = useStore($publishOrRequestFields, { keys: ['comment'] });
     const { comment: state } = useStore($publishOrRequestFieldStates);
+    const action = useStore($publishOrRequestAction);
 
     const baseId = useId();
     const textAreaBaseId = `${PUBLISH_OR_REQUEST_COMMENT_FIELD_NAME}-${baseId}-textarea`;
@@ -22,7 +28,7 @@ export const PublishOrRequestCommentField = (): ReactElement => {
     const textAreaId = usePrefixedId(textAreaBaseId);
 
     const label = useI18n('field.comment.label');
-    const helpText = useI18n('dialog.publishOrRequest.comment.help');
+    const helpText = useI18n(HELP_KEYS[action]);
     const placeholder = useI18n('field.comment.aria.label');
 
     return (
@@ -49,3 +55,14 @@ export const PublishOrRequestCommentField = (): ReactElement => {
 };
 
 PublishOrRequestCommentField.displayName = PUBLISH_OR_REQUEST_COMMENT_FIELD_NAME;
+
+// *
+// * Internal
+// *
+
+// A publish keeps the comment with the versions; a request shows it in its conversation.
+const HELP_KEYS: Record<PublishOrRequestAction, string> = {
+    publish: 'dialog.publishOrRequest.comment.help.publish',
+    schedule: 'dialog.publishOrRequest.comment.help.publish',
+    request: 'dialog.publishOrRequest.comment.help.request',
+};

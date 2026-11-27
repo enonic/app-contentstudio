@@ -278,6 +278,19 @@ describe('publish or request dialog submit commands', () => {
             });
         });
 
+        it('should tell, and bring the dialog back, when the publish call breaks', async () => {
+            vi.spyOn(console, 'error').mockImplementation(() => undefined);
+            mockPublishContent.mockReturnValue(Promise.reject(new Error('Broken')));
+
+            await submitPublishOrRequestDialog();
+
+            expect(mockNotifyError).toHaveBeenCalledExactlyOnceWith('dialog.publish.publishing.error');
+            expect($publishOrRequestDialog.get().open).toBe(true);
+            expect($publishOrRequestDialog.get().submitting).toBeUndefined();
+            expect(mockLoad).toHaveBeenCalledOnce();
+            expect(mockTrackTask).not.toHaveBeenCalled();
+        });
+
         describe('when it cannot be submitted', () => {
             it.each([
                 { name: 'the dependencies load', patch: { loading: true } },

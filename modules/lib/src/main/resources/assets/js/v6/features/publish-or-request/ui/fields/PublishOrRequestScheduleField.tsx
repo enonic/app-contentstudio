@@ -1,5 +1,6 @@
 // Scheduled publish field of the publish or request dialog's second step: a checkbox that,
 // once ticked, asks for when the items go online and when they go offline.
+// Its help line follows what the dialog does.
 
 import { Checkbox } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
@@ -16,8 +17,10 @@ import {
 } from '../../model/commands/fields';
 import {
     $isPublishOrRequestScheduleOpen,
+    $publishOrRequestAction,
     $publishOrRequestFields,
     $publishOrRequestScheduleProblem,
+    type PublishOrRequestAction,
 } from '../../model/publishOrRequestFields.store';
 
 const PUBLISH_OR_REQUEST_SCHEDULE_FIELD_NAME = 'PublishOrRequestScheduleField';
@@ -25,11 +28,12 @@ const PUBLISH_OR_REQUEST_SCHEDULE_FIELD_NAME = 'PublishOrRequestScheduleField';
 export const PublishOrRequestScheduleField = (): ReactElement => {
     const { scheduleChecked } = useStore($publishOrRequestFields, { keys: ['scheduleChecked'] });
     const isOpen = useStore($isPublishOrRequestScheduleOpen);
+    const action = useStore($publishOrRequestAction);
 
     const helpId = useId();
 
     const label = useI18n('dialog.publishOrRequest.schedule');
-    const helpText = useI18n('dialog.publishOrRequest.schedule.help');
+    const helpText = useI18n(HELP_KEYS[action]);
 
     return (
         <div data-component={PUBLISH_OR_REQUEST_SCHEDULE_FIELD_NAME} className="flex flex-col gap-2.5">
@@ -57,6 +61,13 @@ PublishOrRequestScheduleField.displayName = PUBLISH_OR_REQUEST_SCHEDULE_FIELD_NA
 // *
 // * Internal
 // *
+
+// On a request the dates are a suggestion to whoever publishes; otherwise they are applied.
+const HELP_KEYS: Record<PublishOrRequestAction, string> = {
+    publish: 'dialog.publishOrRequest.schedule.help.publish',
+    schedule: 'dialog.publishOrRequest.schedule.help.publish',
+    request: 'dialog.publishOrRequest.schedule.help.request',
+};
 
 // The two date inputs. They keep their own text, and start from the dates last entered.
 function ScheduleInputs(): ReactElement {

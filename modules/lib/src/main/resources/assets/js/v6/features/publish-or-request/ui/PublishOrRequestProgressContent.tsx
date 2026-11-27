@@ -20,7 +20,7 @@ export const PublishOrRequestProgressContent = (): ReactElement => {
     const isResolving = phase == null;
     const total = phaseTotal ?? Math.max(1, publishableCount);
 
-    const title = useI18n('dialog.publish');
+    const title = useI18n('action.publish');
     const resolvingDescription = useAnimatedEllipsis(useI18n('dialog.statusBar.loading'), isResolving);
     const publishingDescription = useI18n('dialog.publish.beingPublished', total);
 
