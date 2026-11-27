@@ -1,16 +1,23 @@
 // Commands that submit the publish or request dialog. A publish, scheduled or not, runs as a
-// task on the server: the dialog shows its progress and closes when it ends.
+// task on the server: the dialog shows its progress and closes when it ends. A publish request
+// is created in one call: the dialog waits for it, then closes.
 
+import { parsePrincipalKey } from '@enonic/ui-utils';
+import { IssueType } from '../../../../../app/issue/IssueType';
+import { PublishRequest } from '../../../../../app/issue/PublishRequest';
 import { publishContent } from '../../../../entities/content/api/publish.api';
+import { createIssue } from '../../../../entities/issue/api/issues.api';
 import { cleanupTask, trackTask, type TaskResultState } from '../../../../entities/task';
 import { i18n } from '../../../../shared/i18n';
-import { notifyError, notifySuccess } from '../../../../shared/notifications';
+import { buildItems } from '../../../../shared/lib/cms/content/buildItems';
+import { notifyError, notifySuccess, notifyWarning } from '../../../../shared/notifications';
 import {
     $isPublishOrRequestPublishNowAllowed,
     $publishOrRequestDialog,
     $publishOrRequestPublishableCount,
 } from '../publishOrRequestDialog.store';
 import {
+    $isPublishOrRequestScheduleOpen,
     $isPublishOrRequestSubmitAllowed,
     $publishOrRequestAction,
     $publishOrRequestFields,
@@ -19,15 +26,17 @@ import { cancelPublishOrRequestDialogLoad, loadPublishOrRequestDialogData } from
 import { closePublishOrRequestDialog, getPublishOrRequestDialogSessionId } from './open';
 
 /**
- * Runs what the second step was filled for: publishes the items, now or at the dates entered.
- * Does nothing while the dialog cannot be submitted.
+ * Runs what the second step was filled for: publishes the items, now or at the dates entered,
+ * or asks the assignees to. Does nothing while the dialog cannot be submitted.
  */
 export async function submitPublishOrRequestDialog(): Promise<void> {
     if (!$isPublishOrRequestSubmitAllowed.get()) return;
 
     const action = $publishOrRequestAction.get();
-    // TODO: [#11792] Create the publish request.
-    if (action === 'request') return;
+    if (action === 'request') {
+        await requestPublish();
+        return;
+    }
 
     const { comment, scheduleFrom, scheduleTo } = $publishOrRequestFields.get();
 
@@ -105,6 +114,62 @@ async function publishItems({ message, schedule }: PublishOptions): Promise<void
     });
 
     $publishOrRequestDialog.setKey('taskId', taskId);
+}
+
+// Creates the publish request with the items and the applied selection. The comment is its
+// description, which the server also keeps as the first comment of the request.
+async function requestPublish(): Promise<void> {
+    const sessionId = getPublishOrRequestDialogSessionId();
+    const { items, excludeChildrenIds, appliedExcludedDependantIds } = $publishOrRequestDialog.get();
+    const { title, comment, assigneeIds, scheduleFrom, scheduleTo } = $publishOrRequestFields.get();
+    const approvers = assigneeIds.map(parsePrincipalKey);
+    const publishRequest = PublishRequest.create()
+        .addExcludeIds(appliedExcludedDependantIds)
+        .addPublishRequestItems(buildItems(items, excludeChildrenIds))
+        .build();
+
+    // A load that waits for more events would change what is on screen while the dialog waits.
+    cancelPublishOrRequestDialogLoad();
+    $publishOrRequestDialog.setKey('submitting', 'request');
+
+    try {
+        const result = await createIssue({
+            title: title.trim(),
+            description: comment.trim(),
+            approvers,
+            publishRequest,
+            type: IssueType.PUBLISH_REQUEST,
+            // An empty "online from" stays empty: the request may be published much later.
+            schedule: $isPublishOrRequestScheduleOpen.get() ? { from: scheduleFrom, to: scheduleTo } : undefined,
+        });
+
+        if (result.isErr()) {
+            failRequest(sessionId, result.error.message);
+            return;
+        }
+
+        notifySuccess(i18n('notify.publishRequest.created'));
+        // The server leaves out the assignees who cannot publish the items.
+        if (approvers.length > result.value.getApprovers().length) {
+            notifyWarning(i18n('notify.issue.assignees.norights'));
+        }
+
+        if (sessionId === getPublishOrRequestDialogSessionId()) closePublishOrRequestDialog();
+    } catch (error) {
+        // The dialog cannot be closed while it is submitting, so it must never stay so.
+        console.error(error);
+        failRequest(sessionId, error instanceof Error ? error.message : String(error));
+    }
+}
+
+// Tells what went wrong and brings the dialog back, as it was, to try again.
+function failRequest(sessionId: number, text: string): void {
+    notifyError(text);
+    if (sessionId !== getPublishOrRequestDialogSessionId()) return;
+
+    $publishOrRequestDialog.setKey('submitting', undefined);
+    // The events were ignored meanwhile, so the list may be behind.
+    void loadPublishOrRequestDialogData();
 }
 
 function getSuccessText(isScheduled: boolean, count: number, name: string): string {

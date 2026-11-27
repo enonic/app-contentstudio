@@ -30,6 +30,7 @@ export type CreateIssueParams = {
     approvers?: PrincipalKey[];
     publishRequest: PublishRequest;
     type?: IssueType;
+    schedule?: { from?: Date; to?: Date };
 };
 
 export type UpdateIssueParams = {
@@ -96,7 +97,8 @@ export function listIssues({ from, size }: ListIssuesParams): ResultAsync<ListIs
 
 /**
  * Create an issue (project-scoped, non-content endpoint).
- * Used by: features/issues/model/newIssueDialog.store.
+ * Used by: features/issues/model/newIssueDialog.store,
+ * features/publish-or-request/model/commands/submit.
  */
 export function createIssue({
     title,
@@ -104,6 +106,7 @@ export function createIssue({
     approvers,
     publishRequest,
     type,
+    schedule,
 }: CreateIssueParams): ResultAsync<Issue, AppError> {
     const body = {
         title,
@@ -111,7 +114,7 @@ export function createIssue({
         ...(approvers != null && { approvers }),
         publishRequest: publishRequest.toJson(),
         ...(type != null && { type: IssueType[type] }),
-        schedule: null,
+        schedule: toScheduleJson(schedule),
     };
 
     return requestJson<IssueJson>(getCmsProjectUrl('issue/create'), { method: 'POST', body }).map(Issue.fromJson);
@@ -236,4 +239,23 @@ export function deleteIssueComment(commentId: string): ResultAsync<boolean, AppE
         method: 'POST',
         body,
     }).map((json) => json.ids.length > 0);
+}
+
+// *
+// * Internal
+// *
+
+type ScheduleJson = {
+    from: string | null;
+    to: string | null;
+};
+
+// No schedule without a date. A date left out stays empty: nothing is filled in for it.
+function toScheduleJson(schedule: CreateIssueParams['schedule']): ScheduleJson | null {
+    if (schedule?.from == null && schedule?.to == null) return null;
+
+    return {
+        from: schedule.from?.toISOString() ?? null,
+        to: schedule.to?.toISOString() ?? null,
+    };
 }
