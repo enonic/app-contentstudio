@@ -23,8 +23,8 @@ export type PublishOrRequestDialogStep = (typeof PUBLISH_OR_REQUEST_DIALOG_STEPS
 /** What the user may do with the items the dialog was opened with. */
 export type PublishOrRequestCapability = 'publish' | 'request' | 'publish-request' | 'none';
 
-/** What is being sent to the server. A scheduled publish is a publish. */
-export type PublishOrRequestSubmitting = 'publish' | 'request';
+/** What is being sent to the server. A publish and a schedule run as a task; a request does not. */
+export type PublishOrRequestSubmitting = 'publish' | 'schedule' | 'request';
 
 export type PublishOrRequestDialogStore = {
     // Dialog
@@ -71,8 +71,8 @@ export type PublishOrRequestDialogStore = {
     // Whether the dependencies applied as excluded are listed ("Show / Hide excluded")
     showExcluded: boolean;
 
-    // What is being submitted, if anything. A publish runs as a task on the server, known by
-    // its id once the server has taken it.
+    // What is being submitted, if anything. A publish and a schedule run as a task on the
+    // server, known by its id once the server has taken it.
     submitting: PublishOrRequestSubmitting | undefined;
     taskId: string | undefined;
 };

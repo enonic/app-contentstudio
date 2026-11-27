@@ -26,6 +26,9 @@ export const PublishOrRequestDialog = (): ReactElement => {
         if (!next && submitting == null) closePublishOrRequestDialog();
     };
 
+    // A request is created in one call, so the steps stay while it is sent.
+    const isProgressShown = submitting === 'publish' || submitting === 'schedule';
+
     return (
         <Dialog.Root
             data-component={PUBLISH_OR_REQUEST_DIALOG_NAME}
@@ -36,7 +39,7 @@ export const PublishOrRequestDialog = (): ReactElement => {
         >
             <Dialog.Portal>
                 <Dialog.Overlay />
-                {submitting === 'publish' ? (
+                {isProgressShown ? (
                     <PublishOrRequestProgressContent />
                 ) : (
                     <Dialog.Content className={CONTENT_CLASS_NAME}>
