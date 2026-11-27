@@ -69,7 +69,7 @@ export const PublishOrRequestItemsStep = (): ReactElement => {
 
     return (
         <Dialog.StepContent step={STEP}>
-            <div className="sticky -top-2 z-1 -mx-2 -mt-2 px-2 pt-2 pb-5 bg-surface-neutral empty:hidden">
+            <div className="sticky -top-2 z-1 -mx-2 -mt-2 px-2 pt-2 pb-5 bg-surface-neutral">
                 {loading ? <LoadingEntry /> : <PublishOrRequestWarnings />}
             </div>
 
