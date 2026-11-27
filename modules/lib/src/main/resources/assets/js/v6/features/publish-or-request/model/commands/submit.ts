@@ -77,7 +77,7 @@ async function publishItems({ message, schedule }: PublishOptions): Promise<void
 
     // A load that waits for more events would change what is on screen behind the progress.
     cancelPublishOrRequestDialogLoad();
-    $publishOrRequestDialog.setKey('submitting', 'publish');
+    $publishOrRequestDialog.setKey('submitting', isScheduled ? 'schedule' : 'publish');
 
     const taskId = await startPublish({
         ids: items.map((item) => item.getContentId()),

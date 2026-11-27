@@ -232,6 +232,16 @@ describe('publish or request dialog submit commands', () => {
                 expect(mockPublishContent.mock.calls[0][0].schedule).toEqual({ from: undefined, to: TO });
             });
 
+            it('should be submitting a schedule, with its task', async () => {
+                const submit = submitPublishOrRequestDialog();
+
+                expect($publishOrRequestDialog.get().submitting).toBe('schedule');
+
+                await submit;
+
+                expect($publishOrRequestDialog.get()).toMatchObject({ submitting: 'schedule', taskId: 'task-1' });
+            });
+
             it('should tell how many items were scheduled, once the task succeeds', async () => {
                 await submitPublishOrRequestDialog();
 
