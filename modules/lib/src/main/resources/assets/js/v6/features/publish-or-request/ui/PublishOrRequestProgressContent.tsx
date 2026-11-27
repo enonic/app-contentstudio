@@ -1,5 +1,5 @@
-// What the publish or request dialog shows while a publish runs: the progress of its task.
-// Takes the place of the steps; closing is off until the task ends.
+// What the publish or request dialog shows while a publish or a schedule runs: the progress
+// of its task. Takes the place of the steps; closing is off until the task ends.
 
 import { useStore } from '@nanostores/preact';
 import { type ReactElement } from 'react';
@@ -12,7 +12,7 @@ import { $publishOrRequestDialog, $publishOrRequestPublishableCount } from '../m
 const PUBLISH_OR_REQUEST_PROGRESS_CONTENT_NAME = 'PublishOrRequestProgressContent';
 
 export const PublishOrRequestProgressContent = (): ReactElement => {
-    const { taskId } = useStore($publishOrRequestDialog, { keys: ['taskId'] });
+    const { taskId, submitting } = useStore($publishOrRequestDialog, { keys: ['taskId', 'submitting'] });
     const publishableCount = useStore($publishOrRequestPublishableCount);
 
     // Without a phase the server is still resolving what to publish, and there is nothing to count.
@@ -22,13 +22,15 @@ export const PublishOrRequestProgressContent = (): ReactElement => {
 
     const title = useI18n('action.publish');
     const resolvingDescription = useAnimatedEllipsis(useI18n('dialog.statusBar.loading'), isResolving);
-    const publishingDescription = useI18n('dialog.publish.beingPublished', total);
+    const progressKey =
+        submitting === 'schedule' ? 'dialog.publishOrRequest.scheduling' : 'dialog.publish.beingPublished';
+    const progressDescription = useI18n(progressKey, total);
 
     return (
         <ProgressDialogContent
             data-component={PUBLISH_OR_REQUEST_PROGRESS_CONTENT_NAME}
             title={title}
-            description={isResolving ? resolvingDescription : publishingDescription}
+            description={isResolving ? resolvingDescription : progressDescription}
             progress={isResolving ? undefined : progress}
         />
     );
