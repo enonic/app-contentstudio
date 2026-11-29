@@ -6,7 +6,7 @@ import { Checkbox } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
 import { type ReactElement, useId } from 'react';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
-import { type PrincipalOption, PrincipalSelector, usePrincipalSearch } from '../../../shared/selectors/principal';
+import { type PrincipalOption, PrincipalTagSelector, usePrincipalSearch } from '../../../shared/selectors/principal';
 import { setPublicationAssignChecked, setPublicationAssignees } from '../../model/commands/fields';
 import {
     $isPublicationAssignOpen,
@@ -74,17 +74,17 @@ function AssigneesSelector({ className }: AssigneesSelectorProps): ReactElement 
     const { options, handleSearchChange } = usePrincipalSearch();
 
     const assigneesLabel = useI18n('field.assignees');
-    const applyLabel = useI18n('action.apply');
+    const placeholder = useI18n('dialog.publication.assign.placeholder');
     const noResultsLabel = useI18n('dialog.search.result.noResults');
 
     return (
-        <PrincipalSelector
+        <PrincipalTagSelector
             className={className}
             ariaLabel={assigneesLabel}
             options={options}
             selectedOptions={assignees}
             selection={assigneeIds}
-            applyLabel={applyLabel}
+            placeholder={placeholder}
             emptyLabel={noResultsLabel}
             onSelectionChange={(ids) => setPublicationAssignees(findOptions(ids, [...assignees, ...options]))}
             onSearchChange={handleSearchChange}
