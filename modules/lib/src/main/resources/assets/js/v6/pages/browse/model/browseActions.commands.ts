@@ -1,6 +1,5 @@
 import { PreviewActionHelper } from '../../../../app/action/PreviewActionHelper';
 import { CreateIssuePromptEvent } from '../../../../app/browse/CreateIssuePromptEvent';
-import { RequestContentPublishPromptEvent } from '../../../../app/browse/RequestContentPublishPromptEvent';
 import { SortContentEvent } from '../../../../app/browse/sort/SortContentEvent';
 import { ToggleSearchPanelEvent } from '../../../../app/browse/ToggleSearchPanelEvent';
 import { EditContentEvent } from '../../../../app/event/EditContentEvent';
@@ -58,7 +57,6 @@ const COMMANDS: Record<BrowseActionId, () => void> = {
     publish: () => openPublicationDialog(getCurrentItems(), false),
     publishTree: () => openPublicationDialog(getCurrentItems(), true),
     unpublish: () => openUnpublishDialog([...getCurrentItems()]),
-    requestPublish: () => new RequestContentPublishPromptEvent([...getCurrentItemsAsCSCS()]).fire(),
     createIssue: () => new CreateIssuePromptEvent([...getCurrentItemsAsCSCS()]).fire(),
     search: () => new ToggleSearchPanelEvent().fire(),
 };

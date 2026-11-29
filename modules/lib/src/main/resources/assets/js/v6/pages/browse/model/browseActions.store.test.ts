@@ -89,7 +89,6 @@ describe('resolveBrowseActions', () => {
         expect(actions.sort.enabled).toBe(true);
         expect(actions.preview.enabled).toBe(true);
         expect(actions.publish).toMatchObject({ enabled: true, visible: true });
-        expect(actions.requestPublish.enabled).toBe(true);
         expect(actions.unpublish).toMatchObject({ enabled: false, visible: false });
         expect(actions.publishTree.enabled).toBe(false);
     });
@@ -107,7 +106,10 @@ describe('resolveBrowseActions', () => {
 
         expect(actions.publish).toMatchObject({ enabled: false, visible: false });
         expect(actions.unpublish).toMatchObject({ enabled: true, visible: true });
-        expect(actions.requestPublish.enabled).toBe(false);
+    });
+
+    it('should have no action of its own to request publishing', () => {
+        expect(Object.keys(resolve({ items: [createItem()] }))).not.toContain('requestPublish');
     });
 
     it('should label Edit as Open when every item is read-only', () => {
@@ -142,14 +144,17 @@ describe('resolveBrowseActions', () => {
         expect(resolve({ items, hasUnpublishedChildren: false }).publishTree.enabled).toBe(false);
     });
 
-    it('should enable Request publish for online items with unpublished children', () => {
+    it('should enable Publish for online items with unpublished children, for a user who may request', () => {
         const items = [createItem({ online: true, published: true, children: true })];
 
-        expect(resolve({ items }).requestPublish.enabled).toBe(false);
-        expect(resolve({ items, hasUnpublishedChildren: true }).requestPublish.enabled).toBe(true);
-        expect(
-            resolve({ items, hasUnpublishedChildren: true }, { canRequestPublish: false }).requestPublish.enabled,
-        ).toBe(false);
+        expect(resolve({ items }).publish.enabled).toBe(false);
+        expect(resolve({ items, hasUnpublishedChildren: true }).publish).toMatchObject({
+            enabled: true,
+            visible: true,
+        });
+        expect(resolve({ items, hasUnpublishedChildren: true }, { canRequestPublish: false }).publish.enabled).toBe(
+            false,
+        );
     });
 
     it('should offer Publish, not Mark as ready, for a valid item in progress', () => {
@@ -157,21 +162,37 @@ describe('resolveBrowseActions', () => {
 
         expect(Object.keys(actions)).not.toContain('markAsReady');
         expect(actions.publish).toMatchObject({ enabled: true, visible: true });
-        expect(actions.requestPublish.enabled).toBe(true);
     });
 
-    it('should fall back to Request publish for an item in progress without the publish permission', () => {
-        const actions = resolve({ items: [createItem({ inProgress: true })], permissions: ['MODIFY'] });
+    it('should enable Publish without the publish permission, for a user who may request', () => {
+        const facts = { items: [createItem({ inProgress: true })], permissions: ['MODIFY'] as ContentPermission[] };
 
-        expect(actions.publish.enabled).toBe(false);
-        expect(actions.requestPublish.enabled).toBe(true);
+        expect(resolve(facts).publish).toMatchObject({ enabled: true, visible: true });
+        expect(resolve(facts, { canRequestPublish: false }).publish).toMatchObject({ enabled: false, visible: false });
     });
 
-    it('should not publish an item in progress without the modify permission', () => {
+    it('should not enable Publish for an invalid item, whatever the user may do', () => {
+        const items = [createItem({ valid: false })];
+
+        expect(resolve({ items }).publish.enabled).toBe(false);
+        expect(resolve({ items, permissions: ['MODIFY'] }).publish.enabled).toBe(false);
+    });
+
+    it('should hold an item in progress back from a user who can neither edit it nor request', () => {
         const items = [createItem({ inProgress: true })];
+        const noRequest = { canRequestPublish: false };
 
-        expect(resolve({ items, permissions: ['PUBLISH'] }).publish.enabled).toBe(false);
-        expect(resolve({ items, permissions: ['PUBLISH', 'MODIFY'] }).publish.enabled).toBe(true);
+        expect(resolve({ items, permissions: ['PUBLISH'] }, noRequest).publish.enabled).toBe(false);
+        expect(resolve({ items, permissions: ['PUBLISH', 'MODIFY'] }, noRequest).publish.enabled).toBe(true);
+    });
+
+    it('should enable Publish tree without the publish permission, for a user who may request', () => {
+        const facts = { items: [createItem({ children: true })], permissions: ['MODIFY'] as ContentPermission[] };
+
+        expect(resolve(facts).publishTree.enabled).toBe(true);
+        expect(resolve({ ...facts, hasUnpublishedChildren: false }).publishTree.enabled).toBe(false);
+        expect(resolve(facts, { canRequestPublish: false }).publishTree.enabled).toBe(false);
+        expect(resolve({ items: [], permissions: ['MODIFY'] }).publishTree.enabled).toBe(false);
     });
 
     it('should hold back everything but New and Search while stashed', () => {
@@ -214,13 +235,25 @@ describe('needsUnpublishedChildrenCheck', () => {
         );
     });
 
-    it('should ask for online items only when the user may request publishing', () => {
-        const facts: BrowseActionFacts = {
+    it('should ask without the publish permission only when the user may request publishing', () => {
+        const online: BrowseActionFacts = {
             items: [createItem({ online: true, children: true })],
             permissions: ['CREATE'],
         };
+        const offline: BrowseActionFacts = { items: [createItem({ children: true })], permissions: ['CREATE'] };
 
-        expect(needsUnpublishedChildrenCheck(facts, true)).toBe(true);
-        expect(needsUnpublishedChildrenCheck(facts, false)).toBe(false);
+        expect(needsUnpublishedChildrenCheck(online, true)).toBe(true);
+        expect(needsUnpublishedChildrenCheck(online, false)).toBe(false);
+        expect(needsUnpublishedChildrenCheck(offline, true)).toBe(true);
+        expect(needsUnpublishedChildrenCheck(offline, false)).toBe(false);
+    });
+
+    it('should not ask for an invalid item without the publish permission', () => {
+        const facts: BrowseActionFacts = {
+            items: [createItem({ valid: false, children: true })],
+            permissions: ['CREATE'],
+        };
+
+        expect(needsUnpublishedChildrenCheck(facts, true)).toBe(false);
     });
 });
