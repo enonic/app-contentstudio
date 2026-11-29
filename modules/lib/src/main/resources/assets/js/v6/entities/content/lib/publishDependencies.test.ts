@@ -1,4 +1,5 @@
-import { err } from 'neverthrow';
+import { AppError } from '@enonic/ui-utils';
+import { err, errAsync, okAsync } from 'neverthrow';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ContentId } from '../../../../app/content/ContentId';
 import { createResolveResult } from '../../../shared/lib/test/dialog.store.test.utils';
@@ -84,5 +85,57 @@ describe('resolveAppliedPublishDependencies', () => {
 
         expect(result._unsafeUnwrapErr()).toBe(error);
         expect(mockResolvePublishDependencies).toHaveBeenCalledTimes(2);
+    });
+
+    describe('with more exclusions told from the first pass', () => {
+        const dep1 = new ContentId('dep-1');
+        const dep2 = new ContentId('dep-2');
+
+        beforeEach(() => {
+            mockResolvePublishDependencies.mockResolvedValue(createResolveResult({ dependants: [dep1, dep2] }));
+        });
+
+        it('should hand the dependants of the first pass over, and exclude what comes back as well', async () => {
+            const resolveMoreExcludedIds = vi.fn(() => okAsync([dep2]));
+
+            const result = await resolveAppliedPublishDependencies({
+                ids,
+                excludeChildrenIds,
+                excludedIds: [dep1],
+                resolveMoreExcludedIds,
+            });
+
+            expect(resolveMoreExcludedIds).toHaveBeenCalledExactlyOnceWith([dep1, dep2]);
+            expect(mockResolvePublishDependencies).toHaveBeenNthCalledWith(2, {
+                ids,
+                excludeChildrenIds,
+                excludedIds: [dep1, dep2],
+            });
+            expect(result._unsafeUnwrap().moreExcludedIds).toEqual([dep2]);
+        });
+
+        it('should make a single request when nothing is excluded either way', async () => {
+            const result = await resolveAppliedPublishDependencies({
+                ids,
+                excludeChildrenIds,
+                excludedIds: [],
+                resolveMoreExcludedIds: () => okAsync([]),
+            });
+
+            expect(mockResolvePublishDependencies).toHaveBeenCalledTimes(1);
+            expect(result._unsafeUnwrap().moreExcludedIds).toEqual([]);
+        });
+
+        it('should fail without a second pass when the exclusions cannot be told', async () => {
+            const result = await resolveAppliedPublishDependencies({
+                ids,
+                excludeChildrenIds,
+                excludedIds: [dep1],
+                resolveMoreExcludedIds: () => errAsync(new AppError('boom')),
+            });
+
+            expect(result.isErr()).toBe(true);
+            expect(mockResolvePublishDependencies).toHaveBeenCalledTimes(1);
+        });
     });
 });
