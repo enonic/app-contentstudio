@@ -9,7 +9,7 @@ import { useI18n } from '../../../shared/lib/hooks/useI18n';
 import { publishPublishOrRequestItemsNow, submitPublishOrRequestDialog } from '../model/commands/submit';
 import {
     $isPublishOrRequestPublishNowAllowed,
-    $publishOrRequestCapability,
+    $isPublishOrRequestPublishNowShown,
     $publishOrRequestDialog,
     $publishOrRequestPublishableCount,
 } from '../model/publishOrRequestDialog.store';
@@ -23,7 +23,7 @@ const PUBLISH_OR_REQUEST_DIALOG_FOOTER_NAME = 'PublishOrRequestDialogFooter';
 
 export const PublishOrRequestDialogFooter = (): ReactElement => {
     const { step } = useStore($publishOrRequestDialog, { keys: ['step'] });
-    const capability = useStore($publishOrRequestCapability);
+    const isPublishNowShown = useStore($isPublishOrRequestPublishNowShown);
     const publishableCount = useStore($publishOrRequestPublishableCount);
     const isPublishNowAllowed = useStore($isPublishOrRequestPublishNowAllowed);
 
@@ -33,7 +33,6 @@ export const PublishOrRequestDialogFooter = (): ReactElement => {
     const publishNowCountLabel = useI18n('action.publishNowCount', publishableCount);
 
     const isFirstStep = step === 'items';
-    const canPublish = capability === 'publish' || capability === 'publish-request';
     const publishNowLabel = publishableCount > 1 ? publishNowCountLabel : publishNowSingleLabel;
 
     return (
@@ -54,7 +53,7 @@ export const PublishOrRequestDialogFooter = (): ReactElement => {
             <Stepper.Dots />
 
             <div className="flex items-center gap-2.5 justify-self-end">
-                {isFirstStep && canPublish && (
+                {isFirstStep && isPublishNowShown && (
                     <Button
                         size="lg"
                         variant="outline"

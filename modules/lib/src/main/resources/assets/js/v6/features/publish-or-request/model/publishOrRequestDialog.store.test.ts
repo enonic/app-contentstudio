@@ -7,6 +7,7 @@ import {
     $isPublishOrRequestInProgressExcludable,
     $isPublishOrRequestNextAllowed,
     $isPublishOrRequestPublishNowAllowed,
+    $isPublishOrRequestPublishNowShown,
     $isPublishOrRequestSchedulable,
     $publishOrRequestDependantsSelection,
     $publishOrRequestCapability,
@@ -190,6 +191,37 @@ describe('publish or request dialog store', () => {
             $publishOrRequestDialog.setKey('items', toItems('main'));
 
             expect($publishOrRequestCapability.get()).toBe('publish-request');
+        });
+    });
+
+    describe('$isPublishOrRequestPublishNowShown', () => {
+        const setShownFacts = (canRequest: boolean, loaded: boolean, blocked: string[] = []): void => {
+            mockCanRequestPublish.mockReturnValue(canRequest);
+            $publishOrRequestDialog.set({
+                ...INITIAL_PUBLISH_OR_REQUEST_DIALOG_STATE,
+                items: toItems('main'),
+                notPublishableIds: toIds(...blocked),
+                loaded,
+            });
+        };
+
+        it('should be false before the first answer, whatever the user may do', () => {
+            setShownFacts(true, false);
+            expect($isPublishOrRequestPublishNowShown.get()).toBe(false);
+
+            setShownFacts(false, false);
+            expect($isPublishOrRequestPublishNowShown.get()).toBe(false);
+        });
+
+        it.each([
+            { canRequest: true, blocked: [], expected: true },
+            { canRequest: false, blocked: [], expected: true },
+            { canRequest: true, blocked: ['main'], expected: false },
+            { canRequest: false, blocked: ['main'], expected: false },
+        ])('should be $expected once answered, with canRequest $canRequest and blocked $blocked', (row) => {
+            setShownFacts(row.canRequest, true, row.blocked);
+
+            expect($isPublishOrRequestPublishNowShown.get()).toBe(row.expected);
         });
     });
 
