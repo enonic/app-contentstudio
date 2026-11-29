@@ -311,6 +311,28 @@ describe('publish or request dialog load commands', () => {
             expect($publishOrRequestDialog.get().loading).toBe(false);
         });
 
+        it('should report loaded from the first answer on, through the loads that follow', async () => {
+            mockResolved([]);
+            expect($publishOrRequestDialog.get().loaded).toBe(false);
+
+            await loadPublishOrRequestDialogData();
+            expect($publishOrRequestDialog.get().loaded).toBe(true);
+
+            mockResolvePublishDependencies.mockReturnValue(errAsync(new Error('boom')));
+            const load = loadPublishOrRequestDialogData();
+            expect($publishOrRequestDialog.get().loaded).toBe(true);
+            await load;
+            expect($publishOrRequestDialog.get().loaded).toBe(true);
+        });
+
+        it('should not report loaded when the first load fails', async () => {
+            mockResolvePublishDependencies.mockReturnValue(errAsync(new Error('boom')));
+
+            await loadPublishOrRequestDialogData();
+
+            expect($publishOrRequestDialog.get().loaded).toBe(false);
+        });
+
         it('should not ask the server when there are no items', async () => {
             openWith();
 

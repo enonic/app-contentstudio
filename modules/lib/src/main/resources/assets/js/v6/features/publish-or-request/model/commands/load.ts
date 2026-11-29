@@ -55,6 +55,7 @@ export async function loadPublishOrRequestDialogData(): Promise<void> {
 
     patchDialog({
         loading: false,
+        loaded: true,
         dependants: orderSummariesByIds(summaries, dependantIds),
         dependantIds,
         dependantWindow: Math.min(DEPENDANT_LOAD_SIZE, dependantIds.length),
