@@ -37,9 +37,11 @@ export type PublishOrRequestDialogStore = {
     // Items whose children are left out; the children of the others come as dependencies
     excludeChildrenIds: ContentId[];
 
-    // Loading of the dependencies
+    // Loading of the dependencies. `loaded` is set by the first answer and stays: until then
+    // what the user may do is not known.
     loading: boolean;
     failed: boolean;
+    loaded: boolean;
 
     // Dependencies of the items, loaded a window at a time. Listed while the server reaches
     // them with the applied selection, or while the user keeps them unticked.
@@ -88,9 +90,11 @@ export const INITIAL_PUBLISH_OR_REQUEST_DIALOG_STATE: PublishOrRequestDialogStor
     // Items whose children are left out; the children of the others come as dependencies
     excludeChildrenIds: [],
 
-    // Loading of the dependencies
+    // Loading of the dependencies. `loaded` is set by the first answer and stays: until then
+    // what the user may do is not known.
     loading: false,
     failed: false,
+    loaded: false,
 
     // Dependencies of the items, loaded a window at a time. Listed while the server reaches
     // them with the applied selection, or while the user keeps them unticked.
@@ -236,6 +240,12 @@ export const $isPublishOrRequestNextAllowed = computed(
 
         return canRequest || state.notPublishableIds.length === 0;
     },
+);
+
+/** True when "Publish now" is shown: the user can publish. Not before the first answer tells. */
+export const $isPublishOrRequestPublishNowShown = computed(
+    [$publishOrRequestDialog, $publishOrRequestCapability],
+    ({ loaded }, capability): boolean => loaded && (capability === 'publish' || capability === 'publish-request'),
 );
 
 /** True when the items can be published right away: nothing listed that the user cannot publish. */
