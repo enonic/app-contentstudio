@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
     hasUnpublishedChildren: false,
     unpublishedChildrenRequests: 0,
     managedActionListeners: [] as ((state: number) => void)[],
-    openPublishDialog: vi.fn(),
+    openPublicationDialog: vi.fn(),
     showWarning: vi.fn(),
 }));
 
@@ -47,8 +47,8 @@ vi.mock('../../../v6/shared/ui/dialogs/DialogPreset', () => ({
     DialogPresetConfirmElement: class {},
 }));
 
-vi.mock('../../../v6/features/publish/model/publishDialog.commands', () => ({
-    openPublishDialog: mocks.openPublishDialog,
+vi.mock('../../../v6/features/publication/model/commands/open', () => ({
+    openPublicationDialog: mocks.openPublicationDialog,
 }));
 
 vi.mock('@enonic/lib-admin-ui/notify/MessageBus', async (importOriginal) => ({
@@ -397,7 +397,7 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
         mocks.hasUnpublishedChildren = false;
         mocks.unpublishedChildrenRequests = 0;
         mocks.managedActionListeners = [];
-        mocks.openPublishDialog.mockClear();
+        mocks.openPublicationDialog.mockClear();
         mocks.showWarning.mockClear();
         saves.length = 0;
         stores.hasChanges.set(false);
@@ -1760,7 +1760,7 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
 
             expect({
                 state: describeActions(actions),
-                dialogs: mocks.openPublishDialog.mock.calls.length,
+                dialogs: mocks.openPublicationDialog.mock.calls.length,
                 saves: saves.length,
             }).toMatchInlineSnapshot(`
               {
@@ -1804,7 +1804,7 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
             expect({
                 saving,
                 saved,
-                dialogs: mocks.openPublishDialog.mock.calls.length,
+                dialogs: mocks.openPublicationDialog.mock.calls.length,
             }).toMatchInlineSnapshot(`
               {
                 "dialogs": 1,
@@ -1915,7 +1915,7 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
 
             expect({
                 state: describeActions(actions),
-                dialogs: mocks.openPublishDialog.mock.calls.length,
+                dialogs: mocks.openPublicationDialog.mock.calls.length,
             }).toMatchInlineSnapshot(`
               {
                 "dialogs": 0,
@@ -1951,7 +1951,7 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
 
             expect({
                 warnings: mocks.showWarning.mock.calls.length,
-                dialogs: mocks.openPublishDialog.mock.calls.length,
+                dialogs: mocks.openPublicationDialog.mock.calls.length,
             }).toMatchInlineSnapshot(`
               {
                 "dialogs": 0,
@@ -1974,7 +1974,7 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
             expect({
                 saving,
                 saved,
-                dialogs: mocks.openPublishDialog.mock.calls.length,
+                dialogs: mocks.openPublicationDialog.mock.calls.length,
             }).toMatchInlineSnapshot(`
               {
                 "dialogs": 1,
