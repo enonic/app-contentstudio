@@ -3,7 +3,7 @@
 // is created in one call: the dialog waits for it, then closes.
 
 import { parsePrincipalKey } from '@enonic/ui-utils';
-import { IssueType } from '../../../../../app/issue/IssueType';
+import { IssueType } from '../../../../shared/lib/cms/issue/IssueType';
 import { PublishRequest } from '../../../../../app/issue/PublishRequest';
 import { publishContent, type PublishContentParams } from '../../../../entities/content/api/publish.api';
 import { createIssue } from '../../../../entities/issue/api/issues.api';
