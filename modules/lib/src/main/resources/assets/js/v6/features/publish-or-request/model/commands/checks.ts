@@ -5,36 +5,22 @@ import { markAsReady } from '../../../../entities/content/api/publish.api';
 import { i18n } from '../../../../shared/i18n';
 import { uniqueIds } from '../../../../shared/lib/cms/content/ids';
 import { notifyError, notifyInfo } from '../../../../shared/notifications';
-import {
-    $isPublishOrRequestInProgressExcludable,
-    $isPublishOrRequestInvalidExcludable,
-    $isPublishOrRequestNotPublishableExcludable,
-    $publishOrRequestDialog,
-} from '../publishOrRequestDialog.store';
+import { $publishOrRequestDialog, getPublishOrRequestExcludableIds } from '../publishOrRequestDialog.store';
 import { loadPublishOrRequestDialogData } from './load';
 import { getPublishOrRequestDialogSessionId } from './open';
 
-/** Unticks the dependencies that are in progress. Does nothing when some of them cannot be unticked. */
+/** Unticks the in progress items that can be unticked. The others stay listed. */
 export function excludePublishOrRequestInProgress(): void {
-    if (!$isPublishOrRequestInProgressExcludable.get()) return;
-
     excludeDependants($publishOrRequestDialog.get().inProgressIds);
 }
 
-/** Unticks the dependencies that are invalid. Does nothing when some of them cannot be unticked. */
+/** Unticks the invalid items that can be unticked. The others stay listed. */
 export function excludePublishOrRequestInvalid(): void {
-    if (!$isPublishOrRequestInvalidExcludable.get()) return;
-
     excludeDependants($publishOrRequestDialog.get().invalidIds);
 }
 
-/**
- * Unticks the dependencies the user has no permission to publish.
- * Does nothing when some of them cannot be unticked.
- */
+/** Unticks the items the user cannot publish that can be unticked. The others stay listed. */
 export function excludePublishOrRequestNotPublishable(): void {
-    if (!$isPublishOrRequestNotPublishableExcludable.get()) return;
-
     excludeDependants($publishOrRequestDialog.get().notPublishableIds);
 }
 
@@ -68,14 +54,17 @@ export async function markPublishOrRequestInProgressAsReady(): Promise<void> {
 // * Internal
 // *
 
-// Unticks the given dependencies and applies it at once, with no apply step, then resolves again.
+// Unticks those of the given items that can be unticked and applies it at once, with no apply
+// step, then resolves again. Does nothing when none of them can.
 function excludeDependants(ids: ContentId[]): void {
     const state = $publishOrRequestDialog.get();
+    const excludableIds = getPublishOrRequestExcludableIds(ids, state);
+    if (excludableIds.length === 0) return;
 
     $publishOrRequestDialog.set({
         ...state,
-        excludedDependantIds: uniqueIds([...state.excludedDependantIds, ...ids]),
-        appliedExcludedDependantIds: uniqueIds([...state.appliedExcludedDependantIds, ...ids]),
+        excludedDependantIds: uniqueIds([...state.excludedDependantIds, ...excludableIds]),
+        appliedExcludedDependantIds: uniqueIds([...state.appliedExcludedDependantIds, ...excludableIds]),
     });
     void loadPublishOrRequestDialogData();
 }
