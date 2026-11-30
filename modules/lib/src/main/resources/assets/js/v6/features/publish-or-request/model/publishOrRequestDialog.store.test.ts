@@ -91,12 +91,19 @@ describe('publish or request dialog store', () => {
             expect($isPublishOrRequestInProgressExcludable.get()).toBe(true);
         });
 
-        it('should be false when one of them is a main item or a required dependency', () => {
+        it('should be true when only some of them can be unticked', () => {
             $publishOrRequestDialog.setKey('inProgressIds', toIds('a', 'main'));
-            expect($isPublishOrRequestInProgressExcludable.get()).toBe(false);
+            expect($isPublishOrRequestInProgressExcludable.get()).toBe(true);
 
-            $publishOrRequestDialog.setKey('inProgressIds', toIds('a'));
+            $publishOrRequestDialog.setKey('inProgressIds', toIds('a', 'b'));
             $publishOrRequestDialog.setKey('requiredDependantIds', toIds('a'));
+            expect($isPublishOrRequestInProgressExcludable.get()).toBe(true);
+        });
+
+        it('should be false when none of them can be: main items and required dependencies', () => {
+            $publishOrRequestDialog.setKey('inProgressIds', toIds('a', 'main'));
+            $publishOrRequestDialog.setKey('requiredDependantIds', toIds('a'));
+
             expect($isPublishOrRequestInProgressExcludable.get()).toBe(false);
         });
 

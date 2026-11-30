@@ -1,5 +1,5 @@
 // Warning shown when some of the items to publish are invalid.
-// Exclude unticks them, when they all can be; otherwise they have to be fixed first.
+// Exclude unticks those that can be; the others have to be fixed to be published.
 
 import { useStore } from '@nanostores/preact';
 import { type ReactElement } from 'react';
