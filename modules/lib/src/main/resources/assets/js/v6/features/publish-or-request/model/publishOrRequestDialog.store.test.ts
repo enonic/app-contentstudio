@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ContentId } from '../../../../app/content/ContentId';
 import type { ContentSummary } from '../../../../app/content/ContentSummary';
 import {
-    $hasPublishOrRequestBlockedItems,
     $hasPublishOrRequestExcludedDependants,
+    $hasPublishOrRequestFailedChecks,
     $isPublishOrRequestInProgressExcludable,
     $isPublishOrRequestNextAllowed,
     $isPublishOrRequestPublishNowAllowed,
@@ -120,22 +120,25 @@ describe('publish or request dialog store', () => {
         });
     });
 
-    describe('$hasPublishOrRequestBlockedItems', () => {
-        it('should be false while the user can publish everything listed', () => {
-            expect($hasPublishOrRequestBlockedItems.get()).toBe(false);
+    describe('$hasPublishOrRequestFailedChecks', () => {
+        it('should be false while every check passes', () => {
+            expect($hasPublishOrRequestFailedChecks.get()).toBe(false);
         });
 
-        it('should be true when the user cannot publish a dependency', () => {
-            $publishOrRequestDialog.setKey('notPublishableIds', toIds('a'));
+        it.each(['inProgressIds', 'invalidIds', 'notPublishableIds'] as const)(
+            'should be true with a dependency in %s',
+            (key) => {
+                $publishOrRequestDialog.setKey(key, toIds('a'));
 
-            expect($hasPublishOrRequestBlockedItems.get()).toBe(true);
-        });
+                expect($hasPublishOrRequestFailedChecks.get()).toBe(true);
+            },
+        );
 
         it('should be true when the user cannot publish a main item', () => {
             $publishOrRequestDialog.setKey('items', toItems('main'));
             $publishOrRequestDialog.setKey('notPublishableIds', toIds('main'));
 
-            expect($hasPublishOrRequestBlockedItems.get()).toBe(true);
+            expect($hasPublishOrRequestFailedChecks.get()).toBe(true);
         });
     });
 
@@ -253,8 +256,6 @@ describe('publish or request dialog store', () => {
             { blocker: 'loading', patch: { loading: true } },
             { blocker: 'a failed load', patch: { failed: true } },
             { blocker: 'a selection not applied', patch: { excludedDependantIds: toIds('a') } },
-            { blocker: 'an item in progress', patch: { inProgressIds: toIds('a') } },
-            { blocker: 'an invalid item', patch: { invalidIds: toIds('a') } },
             { blocker: 'nothing to publish', patch: { publishableIds: [] } },
             { blocker: 'a publish being submitted', patch: { submitting: 'publish' as const } },
             { blocker: 'a schedule being submitted', patch: { submitting: 'schedule' as const } },
@@ -265,14 +266,32 @@ describe('publish or request dialog store', () => {
             expect(allowed()).toEqual({ next: false, publishNow: false });
         });
 
-        it('should allow only the next step to a user who can request, with a blocked dependency', () => {
-            setReady(true, { notPublishableIds: toIds('a') });
+        // A failed check on a dependency, or on the main item for the first two.
+        const FAILED_CHECKS = [
+            { check: 'an item in progress', patch: { inProgressIds: toIds('main') } },
+            { check: 'an invalid item', patch: { invalidIds: toIds('main') } },
+            { check: 'a dependency in progress', patch: { inProgressIds: toIds('a') } },
+            { check: 'an invalid dependency', patch: { invalidIds: toIds('a') } },
+            { check: 'a blocked dependency', patch: { notPublishableIds: toIds('a') } },
+        ];
 
-            expect(allowed()).toEqual({ next: true, publishNow: false });
+        it.each(FAILED_CHECKS)(
+            'should allow only the next step to a user who can request, with $check',
+            ({ patch }) => {
+                setReady(true, patch);
+
+                expect(allowed()).toEqual({ next: true, publishNow: false });
+            },
+        );
+
+        it.each(FAILED_CHECKS)('should allow neither to a user who cannot request, with $check', ({ patch }) => {
+            setReady(false, patch);
+
+            expect(allowed()).toEqual({ next: false, publishNow: false });
         });
 
-        it('should allow neither to a user who cannot request, with a blocked dependency', () => {
-            setReady(false, { notPublishableIds: toIds('a') });
+        it('should still allow neither with a failed check while something stands in the way', () => {
+            setReady(true, { inProgressIds: toIds('a'), loading: true });
 
             expect(allowed()).toEqual({ next: false, publishNow: false });
         });

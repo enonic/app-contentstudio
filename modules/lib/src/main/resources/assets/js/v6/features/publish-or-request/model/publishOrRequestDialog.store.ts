@@ -194,11 +194,11 @@ export const $isPublishOrRequestNotPublishableExcludable = computed($publishOrRe
     isEveryIdExcludable(state.notPublishableIds, state),
 );
 
-/** True when something listed cannot be published by the user, be it a main item or a dependency. */
-export const $hasPublishOrRequestBlockedItems = computed(
-    $publishOrRequestDialog,
-    ({ notPublishableIds }): boolean => notPublishableIds.length > 0,
-);
+/**
+ * True when a check fails: something listed, a main item or a dependency, is in progress,
+ * invalid, or not the user's to publish. Publishing is not possible then; requesting is.
+ */
+export const $hasPublishOrRequestFailedChecks = computed($publishOrRequestDialog, hasFailedCheck);
 
 /** True when a schedule can be set, i.e. when an item to publish is offline or has expired. */
 export const $isPublishOrRequestSchedulable = computed(
@@ -223,8 +223,8 @@ export const $publishOrRequestCapability = computed(
 );
 
 /**
- * True when the user may go on to the next step. What the user cannot publish stands in the way
- * only when they cannot request publishing either.
+ * True when the user may go on to the next step. A failed check stands in the way only when
+ * they cannot request publishing: a request can be created whatever the checks say.
  */
 export const $isPublishOrRequestNextAllowed = computed(
     [
@@ -238,7 +238,7 @@ export const $isPublishOrRequestNextAllowed = computed(
 
         const canRequest = capability === 'request' || capability === 'publish-request';
 
-        return canRequest || state.notPublishableIds.length === 0;
+        return canRequest || !hasFailedCheck(state);
     },
 );
 
@@ -248,11 +248,11 @@ export const $isPublishOrRequestPublishNowShown = computed(
     ({ loaded }, capability): boolean => loaded && (capability === 'publish' || capability === 'publish-request'),
 );
 
-/** True when the items can be published right away: nothing listed that the user cannot publish. */
+/** True when the items can be published right away: nothing stands in the way and every check passes. */
 export const $isPublishOrRequestPublishNowAllowed = computed(
     [$publishOrRequestDialog, $isPublishOrRequestSelectionSynced, $publishOrRequestPublishableCount],
     (state, isSelectionSynced, publishableCount): boolean =>
-        !hasBlocker(state, isSelectionSynced, publishableCount) && state.notPublishableIds.length === 0,
+        !hasBlocker(state, isSelectionSynced, publishableCount) && !hasFailedCheck(state),
 );
 
 // *
@@ -260,16 +260,21 @@ export const $isPublishOrRequestPublishNowAllowed = computed(
 // *
 
 // True when something stands in the way of going on, whatever the user may do: the items are not
-// resolved, the selection is not applied, a check fails, there is nothing to publish, or the
-// dialog is being submitted already.
+// resolved, the selection is not applied, there is nothing to publish, or the dialog is being
+// submitted already.
 function hasBlocker(
-    { loading, failed, submitting, inProgressIds, invalidIds }: PublishOrRequestDialogStore,
+    { loading, failed, submitting }: PublishOrRequestDialogStore,
     isSelectionSynced: boolean,
     publishableCount: number,
 ): boolean {
     if (loading || failed || submitting != null || !isSelectionSynced) return true;
 
-    return inProgressIds.length > 0 || invalidIds.length > 0 || publishableCount === 0;
+    return publishableCount === 0;
+}
+
+// True when something listed is in progress, invalid, or not the user's to publish.
+function hasFailedCheck({ inProgressIds, invalidIds, notPublishableIds }: PublishOrRequestDialogStore): boolean {
+    return inProgressIds.length > 0 || invalidIds.length > 0 || notPublishableIds.length > 0;
 }
 
 // True when every given id is a dependency that is not required. A main item is never one.
