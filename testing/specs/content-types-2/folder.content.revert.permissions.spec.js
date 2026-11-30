@@ -42,7 +42,7 @@ describe(`folder.content.revert.permissions.spec: tests for 'Permissions' versio
         await studioUtils.saveScreenshot('folder_language_updated');
     });
 
-    it(`GIVEN existing folder is opened WHEN 'Super User' has been added in 'Edit Permissions' dialog AND the changes have been applied THEN 5 version items should be displayed in Versions Widget AND one of them should be the 'Permissions' item`, async () => {
+    it(`GIVEN existing folder is opened WHEN 'Audit Log' has been added in 'Edit Permissions' dialog AND the changes have been applied THEN 5 version items should be displayed in Versions Widget AND one of them should be the 'Permissions' item`, async () => {
         let wizardVersionsWidget = new WizardVersionsWidget();
         let contentWizard = new ContentWizard();
         let wizardContextPanel = new WizardContextPanel();
@@ -56,8 +56,8 @@ describe(`folder.content.revert.permissions.spec: tests for 'Permissions' versio
         // 3. Open 'Edit Permissions' dialog - click on 'Edit Permissions' link in the details widget:
         await userAccessWidget.clickOnEditPermissionsLinkAndWaitForDialog();
         await editPermissionsGeneralStep.waitForLoaded();
-        // 4. Add 'Super User' principal and go to the Summary step:
-        await editPermissionsGeneralStep.filterAndSelectPrincipal(appConst.systemUsersDisplayName.SUPER_USER);
+        // 4. Add 'Audit Log' principal and go to the Summary step:
+        await editPermissionsGeneralStep.filterAndSelectPrincipal(appConst.SYSTEM_ROLES.AUDIT_LOG);
         await editPermissionsGeneralStep.clickOnNextButton();
         let editPermissionsSummaryStep = new EditPermissionsSummaryStep();
         await editPermissionsSummaryStep.waitForLoaded();
@@ -99,7 +99,7 @@ describe(`folder.content.revert.permissions.spec: tests for 'Permissions' versio
         await wizardVersionsWidget.waitForRestoreButtonNotDisplayed();
     });
 
-    it(`GIVEN existing folder with updated permissions is opened WHEN the 'Edited' version has been restored THEN 'Super User' should remain in the selected principals in 'Edit Permissions' dialog`, async () => {
+    it(`GIVEN existing folder with updated permissions is opened WHEN the 'Edited' version has been restored THEN 'Audit Log' should remain in the selected principals in 'Edit Permissions' dialog`, async () => {
         let wizardVersionsWidget = new WizardVersionsWidget();
         let contentWizard = new ContentWizard();
         let editPermissionsDialog = new EditPermissionsGeneralStep();
@@ -117,14 +117,14 @@ describe(`folder.content.revert.permissions.spec: tests for 'Permissions' versio
         await studioUtils.saveScreenshot('acl_entries_after_reverting');
         // 4. Get the selected principals after restoring the version:
         let principals = await editPermissionsDialog.getDisplayNameOfSelectedPrincipals();
-        // 5. Verify that 'Super User' principal remains visible in the Edit Permissions dialog:
+        // 5. Verify that 'Audit Log' principal remains visible in the Edit Permissions dialog:
         assert.ok(
-            principals.includes(appConst.systemUsersDisplayName.SUPER_USER),
+            principals.includes(appConst.SYSTEM_ROLES.AUDIT_LOG),
             'Permissions should not be updated after restoring the version',
         );
     });
 
-    it(`GIVEN existing folder with updated permissions is opened AND 'Show all activities' has been checked WHEN 'Super User' acl-entry has been removed in 'Edit Permissions' dialog AND the changes have been applied THEN the number of version items should be increased AND two 'Permissions' items should be displayed in Versions Widget`, async () => {
+    it(`GIVEN existing folder with updated permissions is opened AND 'Show all activities' has been checked WHEN 'Audit Log' acl-entry has been removed in 'Edit Permissions' dialog AND the changes have been applied THEN the number of version items should be increased AND two 'Permissions' items should be displayed in Versions Widget`, async () => {
         let wizardVersionsWidget = new WizardVersionsWidget();
         let contentWizard = new ContentWizard();
         let editPermissionsGeneralStep = new EditPermissionsGeneralStep();
@@ -139,8 +139,8 @@ describe(`folder.content.revert.permissions.spec: tests for 'Permissions' versio
         // 3. Open 'Edit Permissions' dialog - click on 'Edit Permissions' link in the details widget:
         await userAccessWidget.clickOnEditPermissionsLinkAndWaitForDialog();
         await editPermissionsGeneralStep.waitForLoaded();
-        // 4. Remove 'Super User' acl entry and go to the Summary step:
-        await editPermissionsGeneralStep.removeAclEntry(appConst.systemUsersDisplayName.SUPER_USER);
+        // 4. Remove 'Audit Log' acl entry and go to the Summary step:
+        await editPermissionsGeneralStep.removeAclEntry(appConst.SYSTEM_ROLES.AUDIT_LOG);
         await editPermissionsGeneralStep.clickOnNextButton();
         let editPermissionsSummaryStep = new EditPermissionsSummaryStep();
         await editPermissionsSummaryStep.waitForLoaded();
