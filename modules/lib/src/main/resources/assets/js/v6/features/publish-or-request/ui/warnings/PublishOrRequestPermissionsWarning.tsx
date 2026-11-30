@@ -1,5 +1,5 @@
 // Warning shown when the user has no permission to publish some of the items.
-// Exclude unticks them, when they all can be.
+// Exclude unticks those that can be.
 
 import { useStore } from '@nanostores/preact';
 import { type ReactElement } from 'react';

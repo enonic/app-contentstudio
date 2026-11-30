@@ -78,18 +78,30 @@ describe('publish or request dialog checks commands', () => {
             expect(appliedExcludedIds()).toEqual(['d1', 'd0']);
         });
 
-        it('should do nothing when an in progress item is not a dependency', () => {
+        it('should leave a main item alone and untick the others', () => {
             $publishOrRequestDialog.setKey('inProgressIds', toIds('d0', 'main'));
 
             excludePublishOrRequestInProgress();
 
-            expect(excludedIds()).toEqual([]);
-            expect(mockLoad).not.toHaveBeenCalled();
+            expect(excludedIds()).toEqual(['d0']);
+            expect(appliedExcludedIds()).toEqual(['d0']);
+            expect(mockLoad).toHaveBeenCalledOnce();
         });
 
-        it('should do nothing when an in progress dependency is required', () => {
+        it('should leave a required dependency alone and untick the others', () => {
             $publishOrRequestDialog.setKey('requiredDependantIds', toIds('d0'));
             $publishOrRequestDialog.setKey('inProgressIds', toIds('d0', 'd1'));
+
+            excludePublishOrRequestInProgress();
+
+            expect(excludedIds()).toEqual(['d1']);
+            expect(appliedExcludedIds()).toEqual(['d1']);
+            expect(mockLoad).toHaveBeenCalledOnce();
+        });
+
+        it('should do nothing when none of them can be unticked', () => {
+            $publishOrRequestDialog.setKey('requiredDependantIds', toIds('d0'));
+            $publishOrRequestDialog.setKey('inProgressIds', toIds('d0', 'main'));
 
             excludePublishOrRequestInProgress();
 
@@ -115,8 +127,17 @@ describe('publish or request dialog checks commands', () => {
             expect(mockLoad).toHaveBeenCalledOnce();
         });
 
-        it('should do nothing when an invalid item cannot be unticked', () => {
+        it('should untick only the invalid items that can be unticked', () => {
             $publishOrRequestDialog.setKey('invalidIds', toIds('d1', 'main'));
+
+            excludePublishOrRequestInvalid();
+
+            expect(excludedIds()).toEqual(['d1']);
+            expect(mockLoad).toHaveBeenCalledOnce();
+        });
+
+        it('should do nothing when no invalid item can be unticked', () => {
+            $publishOrRequestDialog.setKey('invalidIds', toIds('main'));
 
             excludePublishOrRequestInvalid();
 
@@ -136,8 +157,17 @@ describe('publish or request dialog checks commands', () => {
             expect(mockLoad).toHaveBeenCalledOnce();
         });
 
-        it('should do nothing when one of those items cannot be unticked', () => {
+        it('should untick only those of them that can be unticked', () => {
             $publishOrRequestDialog.setKey('notPublishableIds', toIds('d2', 'main'));
+
+            excludePublishOrRequestNotPublishable();
+
+            expect(excludedIds()).toEqual(['d2']);
+            expect(mockLoad).toHaveBeenCalledOnce();
+        });
+
+        it('should do nothing when none of them can be unticked', () => {
+            $publishOrRequestDialog.setKey('notPublishableIds', toIds('main'));
 
             excludePublishOrRequestNotPublishable();
 

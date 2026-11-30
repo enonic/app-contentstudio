@@ -179,19 +179,33 @@ export const $publishOrRequestPublishableCount = computed(
         publishableIds.filter((id) => !hasContentIdInIds(id, excludedDependantIds)).length,
 );
 
-/** True when "Exclude" can clear the in progress check, i.e. when all those items can be unticked. */
-export const $isPublishOrRequestInProgressExcludable = computed($publishOrRequestDialog, (state): boolean =>
-    isEveryIdExcludable(state.inProgressIds, state),
+/**
+ * The given ids that can be unticked: the dependencies that are not required. A main item
+ * never is.
+ */
+export function getPublishOrRequestExcludableIds(
+    ids: ContentId[],
+    { dependantIds, requiredDependantIds }: PublishOrRequestDialogStore,
+): ContentId[] {
+    return ids.filter((id) => hasContentIdInIds(id, dependantIds) && !hasContentIdInIds(id, requiredDependantIds));
+}
+
+/** True when "Exclude" can untick some of the in progress items. The others stay listed. */
+export const $isPublishOrRequestInProgressExcludable = computed(
+    $publishOrRequestDialog,
+    (state): boolean => getPublishOrRequestExcludableIds(state.inProgressIds, state).length > 0,
 );
 
-/** True when "Exclude" can clear the invalid check, i.e. when all those items can be unticked. */
-export const $isPublishOrRequestInvalidExcludable = computed($publishOrRequestDialog, (state): boolean =>
-    isEveryIdExcludable(state.invalidIds, state),
+/** True when "Exclude" can untick some of the invalid items. The others stay listed. */
+export const $isPublishOrRequestInvalidExcludable = computed(
+    $publishOrRequestDialog,
+    (state): boolean => getPublishOrRequestExcludableIds(state.invalidIds, state).length > 0,
 );
 
-/** True when "Exclude" can clear the permissions check, i.e. when all those items can be unticked. */
-export const $isPublishOrRequestNotPublishableExcludable = computed($publishOrRequestDialog, (state): boolean =>
-    isEveryIdExcludable(state.notPublishableIds, state),
+/** True when "Exclude" can untick some of the items the user cannot publish. The others stay listed. */
+export const $isPublishOrRequestNotPublishableExcludable = computed(
+    $publishOrRequestDialog,
+    (state): boolean => getPublishOrRequestExcludableIds(state.notPublishableIds, state).length > 0,
 );
 
 /**
@@ -275,15 +289,4 @@ function hasBlocker(
 // True when something listed is in progress, invalid, or not the user's to publish.
 function hasFailedCheck({ inProgressIds, invalidIds, notPublishableIds }: PublishOrRequestDialogStore): boolean {
     return inProgressIds.length > 0 || invalidIds.length > 0 || notPublishableIds.length > 0;
-}
-
-// True when every given id is a dependency that is not required. A main item is never one.
-function isEveryIdExcludable(
-    ids: ContentId[],
-    { dependantIds, requiredDependantIds }: PublishOrRequestDialogStore,
-): boolean {
-    const isExcludable = (id: ContentId): boolean =>
-        hasContentIdInIds(id, dependantIds) && !hasContentIdInIds(id, requiredDependantIds);
-
-    return ids.length > 0 && ids.every(isExcludable);
 }

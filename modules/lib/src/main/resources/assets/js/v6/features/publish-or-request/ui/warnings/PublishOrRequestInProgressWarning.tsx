@@ -1,5 +1,5 @@
 // Warning shown when some of the items to publish are still in progress, i.e. not marked
-// as ready yet. Exclude unticks them, when they all can be; Mark as ready fixes them.
+// as ready yet. Exclude unticks those that can be; Mark as ready fixes them all.
 
 import { useStore } from '@nanostores/preact';
 import { type ReactElement } from 'react';
