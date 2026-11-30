@@ -158,7 +158,8 @@ async function requestPublish(): Promise<void> {
         }
 
         notifySuccess(i18n('notify.publishRequest.created'));
-        // The server leaves out the assignees who cannot publish the items.
+        // The server leaves out the assignees whose roles it does not accept, whatever their
+        // access to the items.
         if (approvers.length > result.value.getApprovers().length) {
             notifyWarning(i18n('notify.issue.assignees.norights'));
         }

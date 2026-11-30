@@ -43,16 +43,24 @@ describe('publish or request dialog step commands', () => {
         });
 
         it('should refuse the next step while something stands in the way', () => {
-            $publishOrRequestDialog.setKey('invalidIds', [new ContentId('a')]);
+            $publishOrRequestDialog.setKey('failed', true);
 
             setPublishOrRequestDialogStep('publishing');
 
             expect($publishOrRequestDialog.get().step).toBe('items');
         });
 
+        it('should show the next step while a check fails, for a user who can request', () => {
+            $publishOrRequestDialog.setKey('invalidIds', [new ContentId('a')]);
+
+            setPublishOrRequestDialogStep('publishing');
+
+            expect($publishOrRequestDialog.get().step).toBe('publishing');
+        });
+
         it('should let the user go back while something stands in the way', () => {
             setPublishOrRequestDialogStep('publishing');
-            $publishOrRequestDialog.setKey('invalidIds', [new ContentId('a')]);
+            $publishOrRequestDialog.setKey('failed', true);
 
             setPublishOrRequestDialogStep('items');
 
@@ -62,7 +70,7 @@ describe('publish or request dialog step commands', () => {
         it('should leave the user on the next step when something comes to stand in the way', () => {
             setPublishOrRequestDialogStep('publishing');
 
-            $publishOrRequestDialog.setKey('invalidIds', [new ContentId('a')]);
+            $publishOrRequestDialog.setKey('failed', true);
 
             expect($publishOrRequestDialog.get().step).toBe('publishing');
         });
