@@ -3,7 +3,6 @@ import React, { type ReactNode, type Ref } from 'react';
 import type { ContentSummary } from '../../../../../app/content/ContentSummary';
 import { EditContentEvent } from '../../../../../app/event/EditContentEvent';
 import { ContentLabel, type ContentLabelVariant } from '../content/ContentLabel';
-import { LegacyElement } from '../../../../shared/ui/LegacyElement';
 import { DiffStatusBadge } from '../../../../features/shared/status/DiffStatusBadge';
 
 export type ContentButtonProps = Omit<ButtonProps, 'children'> & {
@@ -103,29 +102,3 @@ export const ContentListItem = ({
 };
 
 ContentListItem.displayName = CONTENT_LIST_ITEM_NAME;
-
-export class ContentListItemElement extends LegacyElement<typeof ContentListItem, ContentItemProps> {
-    constructor(props: ContentItemProps) {
-        super({ ...props }, ContentListItem);
-    }
-
-    getItem(): ContentSummary {
-        return this.props.get().content;
-    }
-
-    isSelected(): boolean {
-        return this.props.get().selected === true;
-    }
-
-    isSelectable(): boolean {
-        return true;
-    }
-
-    setSelected(selected: boolean): void {
-        this.props.setKey('selected', selected);
-    }
-
-    onSelected(): void {
-        // Backward compatibility
-    }
-}

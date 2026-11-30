@@ -3,7 +3,6 @@ import { LoaderCircle } from 'lucide-react';
 import type { RefObject } from 'react';
 import { useI18n } from '../../../lib/hooks/useI18n';
 import { StatusIcon } from '../../icons/StatusIcon';
-import { LegacyElement } from '../../LegacyElement';
 import { StatusBarEntry } from './StatusBarEntry';
 import { StatusBarEntryButton } from './StatusBarEntryButton';
 import { StatusBarErrorEntry } from './StatusBarErrorEntry';
@@ -227,46 +226,3 @@ export const SelectionStatusBar = ({
 };
 
 SelectionStatusBar.displayName = SELECTION_STATUS_BAR_NAME;
-
-export class SelectionStatusBarElement extends LegacyElement<typeof SelectionStatusBar, Props> {
-    constructor(props: Props) {
-        super(props, SelectionStatusBar);
-    }
-
-    setEditing(editing: boolean): void {
-        this.setProps({ editing });
-    }
-
-    setLoading(loading: boolean): void {
-        this.setProps({ loading });
-    }
-
-    setFailed(failed: boolean): void {
-        this.setProps({ failed });
-    }
-
-    setErrorCount(kind: ErrorKind, count: number): void {
-        const { errors } = this.props.get();
-        const error = errors[kind];
-        this.setProps({ errors: { ...errors, [kind]: { ...error, count } } });
-    }
-
-    setErrorDisabled(kind: Exclude<ErrorKind, 'inbound'>, disabled: boolean): void {
-        const { errors } = this.props.get();
-        const error = errors[kind];
-        this.setProps({ errors: { ...errors, [kind]: { ...error, disabled } } });
-    }
-
-    reset(): void {
-        const { inProgress, invalid, noPermissions } = this.props.get().errors;
-        this.setProps({
-            failed: false,
-            editing: false,
-            errors: {
-                inProgress: { ...inProgress, count: 0, disabled: false },
-                invalid: { ...invalid, count: 0, disabled: false },
-                noPermissions: { ...noPermissions, count: 0, disabled: false },
-            },
-        });
-    }
-}
