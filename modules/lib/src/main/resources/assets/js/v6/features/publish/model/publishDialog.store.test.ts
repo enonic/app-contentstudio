@@ -554,9 +554,9 @@ describe('publishDialog.store', () => {
             expect($isPublishReady.get()).toBe(false);
             await flushDebouncedReload();
 
-            const [descendant] = $descendantPublishItems.get();
-            expect(descendant.included).toBe(true);
-            expect($dependantPublishItems.get()).toEqual([]);
+            const [child] = $dependantPublishItems.get();
+            expect(child.included).toBe(true);
+            expect($descendantPublishItems.get()).toEqual([]);
             expect($publishDialog.get().excludedDependantItemsIds).toHaveLength(0);
             expect($hasExcludedDependantItems.get()).toBe(false);
             expect($isPublishReady.get()).toBe(true);
@@ -937,19 +937,23 @@ describe('publishDialog.store', () => {
             expect($dependantPublishItems.get().map((item) => item.id)).toEqual(['ref-d']);
         });
 
-        it('should move them up once the children of an item get included', async () => {
-            const parentId = new ContentId('parent-a');
+        it('should list them with the dependencies once the children get included outside Publish Tree', async () => {
             const childIds = [new ContentId('child-b')];
-            mockTree(childIds, []);
+            mockTree(childIds, [new ContentId('ref-d')]);
 
-            openPublishDialog([createMockContent('parent-a', { hasChildren: true })]);
+            openPublishDialog([createMockContent('parent-a', { hasChildren: true }), createMockContent('leaf')]);
             await flushInitialReload();
 
-            setPublishDialogItemWithChildrenSelected(parentId, true);
+            setPublishDialogItemWithChildrenSelected(new ContentId('parent-a'), true);
             await flushDebouncedReload();
 
-            expect($descendantPublishItems.get().map((item) => item.id)).toEqual(['child-b']);
-            expect($dependantPublishItems.get()).toEqual([]);
+            expect($primaryPublishRows.get().map((row) => `${row.kind}:${row.item.id}`)).toEqual([
+                'main:parent-a',
+                'main:leaf',
+            ]);
+            expect($descendantPublishItems.get()).toEqual([]);
+            expect($dependantPublishItems.get().map((item) => item.id)).toEqual(['child-b', 'ref-d']);
+            expect($publishDependantsSelection.get().count).toBe(2);
         });
 
         it('should untick a descendant through the same selection as a dependency', async () => {

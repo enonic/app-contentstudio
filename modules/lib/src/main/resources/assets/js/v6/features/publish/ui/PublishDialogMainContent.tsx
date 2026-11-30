@@ -16,6 +16,7 @@ import {
     loadMoreDependants,
     loadMoreDescendants,
     markAllAsReadyInProgressPublishItems,
+    removePublishDialogItem,
     reloadPublishDialogData,
     setPublishDialogDependantItemSelected,
     setPublishDialogItemSelected,
@@ -65,6 +66,7 @@ export const PublishDialogMainContent = ({
         keys: ['allowContentUpdate', 'defaultPublishFromTime'],
     });
     const primaryRows = useStore($primaryPublishRows);
+    const mainItemsCount = primaryRows.filter((row) => row.kind === 'main').length;
     const dependantItems = useStore($dependantPublishItems);
     const hasMoreDescendants = useStore($hasMoreDescendants);
     const hasMoreDependants = useStore($hasMoreDependants);
@@ -250,17 +252,30 @@ export const PublishDialogMainContent = ({
                                             content={item.content}
                                             id={item.id}
                                             disabled={loading}
-                                            layout="mobile-selectable-status-below"
+                                            layout={tree ? 'mobile-selectable-status-below' : 'mobile-status-below'}
                                         >
-                                            <ContentRow.Checkbox
-                                                checked={item.included}
-                                                onCheckedChange={(checked) =>
-                                                    setPublishDialogItemSelected(item.content.getContentId(), checked)
-                                                }
-                                                disabled={item.required || loading}
-                                            />
+                                            {tree && (
+                                                <ContentRow.Checkbox
+                                                    checked={item.included}
+                                                    onCheckedChange={(checked) =>
+                                                        setPublishDialogItemSelected(
+                                                            item.content.getContentId(),
+                                                            checked,
+                                                        )
+                                                    }
+                                                    disabled={item.required || loading}
+                                                />
+                                            )}
                                             <ContentRow.Label action="edit" variant="detailed" />
                                             <PublishDialogItemStatus />
+                                            {!tree && (
+                                                <ContentRow.RemoveButton
+                                                    onRemove={() =>
+                                                        removePublishDialogItem(item.content.getContentId())
+                                                    }
+                                                    disabled={item.required || loading || mainItemsCount === 1}
+                                                />
+                                            )}
                                         </ContentRow>
 
                                         {showChildrenCheckbox && (

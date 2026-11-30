@@ -22,7 +22,9 @@ describe('content.publish.dialog.spec - opens publish modal dialog and checks co
     const PARENT_FOLDER_NAME = appConst.TEST_DATA.TEST_FOLDER_IMAGES_1_NAME;
     const TEST_IMAGE = appConst.TEST_IMAGES.WHALE;
 
-    it(`GIVEN 2 items has been checked AND 'Publish dialog' has been opened WHEN the first item has been unselected THEN 'Apply' button gets visible`, async () => {
+    // Verify - Publish Wizard - Incorrect state for remove icons #8548
+    // https://github.com/enonic/app-contentstudio/issues/8548
+    it(`GIVEN 2 items has been checked AND 'Publish dialog' has been opened WHEN the first item has been removed THEN remove-icon for the second item gets disabled `, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
         let contentPublishDialog = new ContentPublishDialog();
         // 1. Check 2 items and open Publish Content dialog:
@@ -30,20 +32,17 @@ describe('content.publish.dialog.spec - opens publish modal dialog and checks co
         await studioUtils.findContentAndClickCheckBox(appConst.TEST_IMAGES.KOTEY);
         await contentBrowsePanel.clickOnPublishButton();
         await contentPublishDialog.waitForDialogOpened();
-        // 2. Verify that the both items are selected:
-        let isSelected = await contentPublishDialog.isMainItemCheckboxSelected(appConst.TEST_IMAGES.SHIP);
-        assert.ok(isSelected, 'The first item should be selected');
-        isSelected = await contentPublishDialog.isMainItemCheckboxSelected(appConst.TEST_IMAGES.KOTEY);
-        assert.ok(isSelected, 'The second item should be selected');
+        // 2. Verify that the both remove-icons are enabled:
+        let isDisabled = await contentPublishDialog.isRemoveItemIconDisabled(appConst.TEST_IMAGES.SHIP);
+        assert.ok(isDisabled, 'Remove icon should be enabled for the first item');
+        isDisabled = await contentPublishDialog.isRemoveItemIconDisabled(appConst.TEST_IMAGES.KOTEY);
+        assert.ok(isDisabled, 'Remove icon should be enabled for the second item');
         await studioUtils.saveScreenshot('publish_wizard_2_items_selected');
-        // 3. Unselect the checkbox of the second item:
-        await contentPublishDialog.clickOnCheckboxInMainItem(appConst.TEST_IMAGES.KOTEY);
-        // 4. Verify that 'Apply' button gets visible and the first item remains selected:
-        await contentPublishDialog.waitForApplySelectionButtonDisplayed();
-        isSelected = await contentPublishDialog.isMainItemCheckboxSelected(appConst.TEST_IMAGES.KOTEY);
-        assert.ok(isSelected === false, 'The second item should be unselected');
-        isSelected = await contentPublishDialog.isMainItemCheckboxSelected(appConst.TEST_IMAGES.SHIP);
-        assert.ok(isSelected, 'The first item should remain selected');
+        // 3. Click on remove-icon and exclude the first item:
+        await contentPublishDialog.clickOnRemoveItemIcon(appConst.TEST_IMAGES.KOTEY);
+        // 4. Verify that the second remove-icon gets disabled:
+        isDisabled = await contentPublishDialog.isRemoveItemIconDisabled(appConst.TEST_IMAGES.SHIP);
+        assert.ok(isDisabled, 'Remove icon should be disabled for the single item');
     });
 
     // Set the property before the test - publishingWizard.excludeDependencies=false (com.enonic.app.contentstudio.cfg)
@@ -90,9 +89,9 @@ describe('content.publish.dialog.spec - opens publish modal dialog and checks co
         assert.equal(status, appConst.CONTENT_STATUS.OFFLINE_NEW, "'New' status should be displayed in the dialog");
         // 3. 'Add Schedule' button should be displayed as well:
         await contentPublishDialog.waitForScheduleButtonDisplayed();
-        // 4. The item should be selected:
-        let isSelected = await contentPublishDialog.isMainItemCheckboxSelected(FOLDER1_NAME);
-        assert.ok(isSelected, 'The item should be selected in the dialog');
+        // 4. This item should not be removable, remove-icon should be disabled:
+        let isDisabled = await contentPublishDialog.isRemoveItemIconDisabled(FOLDER1_NAME);
+        assert.ok(isDisabled, 'This item should not be removable, remove-icon should be disabled');
         // 5. 'Include Children' toggle should not be displayed, the folder has no children!
         let isDisplayed = await contentPublishDialog.isIncludeChildToggleDisplayed();
         assert.ok(isDisplayed === false, "'Include child' checkbox should not be visible");
@@ -115,9 +114,9 @@ describe('content.publish.dialog.spec - opens publish modal dialog and checks co
         );
         // 4. Verify  that "Add schedule" button should be displayed:
         await contentPublishDialog.waitForScheduleButtonDisplayed();
-        // 5. The Parent item should be selected:
-        let isSelected = await contentPublishDialog.isMainItemCheckboxSelected(appConst.TEST_FOLDER_WITH_IMAGES);
-        assert.ok(isSelected, 'The Parent item should be selected in the dialog');
+        // 5. Remove-icon should be disabled for the Parent item
+        let isDisabled = await contentPublishDialog.isRemoveItemIconDisabled(appConst.TEST_FOLDER_WITH_IMAGES);
+        assert.ok(isDisabled, 'Remove icon should be disabled for the Parent item');
         let isDisplayed = await contentPublishDialog.isIncludeChildToggleDisplayed();
         assert.ok(isDisplayed, 'Include child icon should be visible');
         // 6. 'Publish Now' button should be enabled!
@@ -134,7 +133,7 @@ describe('content.publish.dialog.spec - opens publish modal dialog and checks co
         assert.equal(result, 'Test comment', 'Expected text should be present in the comment text area');
     });
 
-    it(`GIVEN folder with children is selected AND Publish... button ahs been pressed WHEN 'Include children' button has been clicked THEN all child items get visible in the main list`, async () => {
+    it(`GIVEN folder with children is selected AND Publish... button ahs been pressed WHEN 'Include children' button has been clicked THEN all dependent items with checkboxes gets visible`, async () => {
         let contentPublishDialog = new ContentPublishDialog();
         let contentBrowsePanel = new ContentBrowsePanel();
         await studioUtils.findAndSelectItem(appConst.TEST_FOLDER_NAME);
@@ -142,9 +141,10 @@ describe('content.publish.dialog.spec - opens publish modal dialog and checks co
         await contentBrowsePanel.clickOnPublishButton();
         // 2. 'Include children' has been clicked
         await contentPublishDialog.clickOnIncludeChildrenCheckbox();
-        // 3. The child items are loaded in the main list, there are no dependencies:
-        await contentPublishDialog.waitForNumberOfMainItems(14);
-        await contentPublishDialog.waitForDependantsBlockNotDisplayed();
+        // 3. 'All' checkbox gets visible:
+        await contentPublishDialog.waitForAllDependantsCheckboxDisplayed();
+        let isSelected = await contentPublishDialog.isAllDependantsCheckboxSelected();
+        assert.ok(isSelected, `'All' checkbox should be selected`);
         let items = await contentPublishDialog.getNumberItemsToPublish();
         assert.equal(items, '14', '14 items to publish should be in the dialog');
     });
@@ -248,8 +248,8 @@ describe('content.publish.dialog.spec - opens publish modal dialog and checks co
         // 2. OPen Publish Wizard:
         await contentWizard.clickOnPublishButton();
         await contentPublishDialog.clickOnIncludeChildrenCheckbox();
-        // 3. Uncheck the child item in the main list
-        await contentPublishDialog.clickOnCheckboxInMainItem(CHILD_FOLDER.displayName);
+        // 3. Uncheck the child item in Dependent block
+        await contentPublishDialog.clickOnCheckboxInDependentItem(CHILD_FOLDER.displayName);
         // 4. Verify that Apply button gets visible then click on it:
         await contentPublishDialog.clickOnApplySelectionButton();
         // 5. click on 'Publish Now'

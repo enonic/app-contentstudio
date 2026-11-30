@@ -767,7 +767,8 @@ type ResolvePublishDependenciesResult = {
 async function resolvePublishDependencies(
     currentInstanceId: number,
 ): Promise<ResolvePublishDependenciesResult | undefined> {
-    const { items, excludedItemsIds, excludedDependantItemsIds, excludedItemsWithChildrenIds } = $publishDialog.get();
+    const { items, tree, excludedItemsIds, excludedDependantItemsIds, excludedItemsWithChildrenIds } =
+        $publishDialog.get();
 
     const isCleanResolve = cleanLoad || resetExclusions;
     const baseExcludedDependantIds = resetExclusions ? [] : excludedDependantItemsIds;
@@ -874,8 +875,11 @@ async function resolvePublishDependencies(
         // TODO: notify 'dialog.publish.notAllExcluded'
     }
 
-    // Descendants of the main items are publish targets of their own, not dependencies.
-    const descendantIdsByRoot = groupDescendantsByRoot(itemsIds, childrenIdsByParent, allDependantIds);
+    // In Publish Tree the descendants of the main items are publish targets of their own, listed
+    // under their item. Otherwise the main list keeps the selected items only.
+    const descendantIdsByRoot = tree
+        ? groupDescendantsByRoot(itemsIds, childrenIdsByParent, allDependantIds)
+        : new Map<string, ContentId[]>();
     const descendantIds = [...descendantIdsByRoot.values()].flat();
     const dependencyIds = allDependantIds.filter((id) => !hasContentIdInIds(id, descendantIds));
 

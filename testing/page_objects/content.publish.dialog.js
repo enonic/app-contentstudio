@@ -587,6 +587,27 @@ class ContentPublishDialog extends Page {
         return this.waitForElementNotClickable(this.publishNowButton);
     }
 
+    async isRemoveItemIconDisabled(name) {
+        try {
+            let locator = XPATH.container + XPATH.mainItemDivByName(name) + DIALOG_ITEMS.CONTENT_REMOVE_BUTTON;
+            await this.waitForElementDisplayed(locator);
+            let attr = await this.getAttribute(locator, 'aria-disabled');
+            return attr;
+        } catch (err) {
+            await this.handleError(
+                `Publish Dialog, tried to check the remove icon for item ${name} `,
+                'err_remove_item_icon',
+                err,
+            );
+        }
+    }
+
+    async clickOnRemoveItemIcon(name) {
+        let locator = XPATH.container + XPATH.mainItemDivByName(name) + DIALOG_ITEMS.CONTENT_REMOVE_BUTTON;
+        await this.waitForElementDisplayed(locator, appConst.shortTimeout);
+        await this.clickOnElement(locator);
+    }
+
     async clickOnCloseButton() {
         await this.waitForElementDisplayed(this.closeButton);
         await this.clickOnElement(this.closeButton);
