@@ -21,17 +21,17 @@ import {
     areAccessControlEntriesEqual,
     getPrincipalsInCustomAccess,
 } from '../../../../../shared/lib/cms/permissions/accessControl';
-import { isAnonymousPrincipal } from '../../../../../shared/lib/cms/security/principal';
+import { isSystemUser } from '../../../../../shared/lib/cms/security/principal';
 import { toLegacyPrincipal } from '../../../../../shared/lib/cms/security/legacy';
 import { InlineButton } from '../../../../../shared/ui/InlineButton';
 import { PrincipalLabelOption, PrincipalSelector } from '../../../../shared/selectors/principal';
 import { AccessControlRow } from './AccessControlRow';
 import { CustomPermissionsRow } from './CustomPermissionsRow';
 
-const filterAnonymousUserOut = (principal: Principal) => !isAnonymousPrincipal(principal.key);
+const filterSystemUsersOut = (principal: Principal) => !isSystemUser(principal.key);
 const filterEveryonePrincipalOut = (principal: Principal) => principal.key !== EVERYONE_ROLE_KEY;
 const filterSelectablePrincipals = (principal: Principal): boolean =>
-    filterEveryonePrincipalOut(principal) && filterAnonymousUserOut(principal);
+    filterEveryonePrincipalOut(principal) && filterSystemUsersOut(principal);
 const ACCESS_PRINCIPAL_TYPES: PrincipalType[] = ['user', 'group', 'role'];
 const PRINCIPAL_SEARCH_DEBOUNCE_MS = 500;
 
