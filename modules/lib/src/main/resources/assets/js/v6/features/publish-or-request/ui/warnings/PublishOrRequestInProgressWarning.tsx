@@ -5,14 +5,13 @@ import { useStore } from '@nanostores/preact';
 import { type ReactElement } from 'react';
 import { $config } from '../../../../shared/config';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
-import { StatusBarEntry } from '../../../../shared/ui/dialogs/status-bar/StatusBarEntry';
-import { StatusBarEntryButton } from '../../../../shared/ui/dialogs/status-bar/StatusBarEntryButton';
 import { StatusIcon } from '../../../../shared/ui/icons/StatusIcon';
 import { excludePublishOrRequestInProgress, markPublishOrRequestInProgressAsReady } from '../../model/commands/checks';
 import {
     $isPublishOrRequestInProgressExcludable,
     $publishOrRequestDialog,
 } from '../../model/publishOrRequestDialog.store';
+import { PublishOrRequestStatusEntry, PublishOrRequestStatusEntryButton } from './PublishOrRequestStatusEntry';
 
 const PUBLISH_OR_REQUEST_IN_PROGRESS_WARNING_NAME = 'PublishOrRequestInProgressWarning';
 
@@ -27,25 +26,31 @@ export const PublishOrRequestInProgressWarning = (): ReactElement => {
     const markAsReadyLabel = useI18n('action.markAsReady');
 
     return (
-        <StatusBarEntry data-component={PUBLISH_OR_REQUEST_IN_PROGRESS_WARNING_NAME} className="bg-surface-warn">
+        <PublishOrRequestStatusEntry
+            data-component={PUBLISH_OR_REQUEST_IN_PROGRESS_WARNING_NAME}
+            className="bg-surface-warn"
+        >
             <StatusIcon className="size-6" status="in-progress" />
             <span className="text-sm font-semibold">
                 {text} ({inProgressIds.length})
             </span>
             {isExcludable && (
-                <StatusBarEntryButton className={BUTTON_CLASS_NAME} onClick={excludePublishOrRequestInProgress}>
+                <PublishOrRequestStatusEntryButton
+                    className={BUTTON_CLASS_NAME}
+                    onClick={excludePublishOrRequestInProgress}
+                >
                     {excludeLabel}
-                </StatusBarEntryButton>
+                </PublishOrRequestStatusEntryButton>
             )}
             {allowContentUpdate && (
-                <StatusBarEntryButton
+                <PublishOrRequestStatusEntryButton
                     className={BUTTON_CLASS_NAME}
                     onClick={() => void markPublishOrRequestInProgressAsReady()}
                 >
                     {markAsReadyLabel}
-                </StatusBarEntryButton>
+                </PublishOrRequestStatusEntryButton>
             )}
-        </StatusBarEntry>
+        </PublishOrRequestStatusEntry>
     );
 };
 
