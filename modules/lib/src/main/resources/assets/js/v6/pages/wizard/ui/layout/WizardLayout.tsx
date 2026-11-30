@@ -1,9 +1,8 @@
 import { type Element } from '@enonic/lib-admin-ui/dom/Element';
 import { ResponsiveManager } from '@enonic/lib-admin-ui/ui/responsive/ResponsiveManager';
-import { AppHelper } from '@enonic/lib-admin-ui/util/AppHelper';
 import { cn } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
-import { useCallback, useEffect, useMemo, useRef, type ReactElement } from 'react';
+import { useCallback, useEffect, useRef, type ReactElement } from 'react';
 import type { Layout } from 'react-resizable-panels';
 import { LayoutTokens } from '../../../../shared/ui/layout.tokens';
 import { LegacyElement } from '../../../../shared/ui/LegacyElement';
@@ -86,10 +85,15 @@ export const WizardLayout = ({ formPanel, livePanel, onResized }: WizardLayoutPr
     }, [publishMetrics]);
 
     // Hosted legacy content re-measures only on ResponsiveManager events.
-    const notifyLegacyResize = useMemo(
-        () => AppHelper.debounce(() => ResponsiveManager.fireResizeEvent(), RESIZE_NOTIFY_DELAY_MS),
-        [],
-    );
+    const resizeNotifyTimerRef = useRef(0);
+    useEffect(() => () => window.clearTimeout(resizeNotifyTimerRef.current), []);
+    const notifyLegacyResize = useCallback(() => {
+        window.clearTimeout(resizeNotifyTimerRef.current);
+        resizeNotifyTimerRef.current = window.setTimeout(
+            () => ResponsiveManager.fireResizeEvent(),
+            RESIZE_NOTIFY_DELAY_MS,
+        );
+    }, []);
 
     // Coalesced per frame: onResized (sticky toolbar) forces a reflow per call.
     const resizedFrameRef = useRef(0);

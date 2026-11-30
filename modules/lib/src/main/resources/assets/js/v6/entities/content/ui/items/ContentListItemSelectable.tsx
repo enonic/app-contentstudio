@@ -3,7 +3,6 @@ import { type ComponentPropsWithoutRef } from 'react';
 import { type ContentSummary } from '../../../../../app/content/ContentSummary';
 import { EditContentEvent } from '../../../../../app/event/EditContentEvent';
 import { ContentLabel } from '../content/ContentLabel';
-import { LegacyElement } from '../../../../shared/ui/LegacyElement';
 import { DiffStatusBadge } from '../../../../features/shared/status/DiffStatusBadge';
 
 export type ContentListItemSelectableProps = {
@@ -89,37 +88,3 @@ export const ContentListItemSelectable = ({
 };
 
 ContentListItemSelectable.displayName = CONTENT_LIST_ITEM_SELECTABLE_NAME;
-
-export class ContentListItemSelectableElement extends LegacyElement<
-    typeof ContentListItemSelectable,
-    ContentListItemSelectableProps
-> {
-    constructor(props: ContentListItemSelectableProps) {
-        super(
-            {
-                ...props,
-                onCheckedChange: (checked) => {
-                    this.props.setKey('checked', checked);
-                    props.onCheckedChange?.(checked);
-                },
-            },
-            ContentListItemSelectable,
-        );
-    }
-
-    getItem(): ContentSummary {
-        return this.props.get().content;
-    }
-
-    isSelected(): boolean {
-        return this.props.get().checked === true;
-    }
-
-    isSelectable(): boolean {
-        return this.props.get().readOnly !== true;
-    }
-
-    setSelected(selected: boolean): void {
-        this.props.setKey('checked', selected);
-    }
-}

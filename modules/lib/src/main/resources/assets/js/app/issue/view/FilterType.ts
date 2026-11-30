@@ -1,3 +1,0 @@
-export enum FilterType {
-    ALL, ASSIGNED_TO_ME, CREATED_BY_ME, PUBLISH_REQUESTS, ISSUES
-}

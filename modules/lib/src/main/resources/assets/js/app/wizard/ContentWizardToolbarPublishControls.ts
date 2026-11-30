@@ -1,14 +1,12 @@
-import {DivEl} from '@enonic/lib-admin-ui/dom/DivEl';
-import {MenuButtonDropdownPos} from '@enonic/lib-admin-ui/ui/button/MenuButton';
-import {ContentWizardPublishMenuButton} from '../browse/ContentWizardPublishMenuButton';
-import {type ContentSummaryAndCompareStatus} from '../content/ContentSummaryAndCompareStatus';
-import {IssueDialogsManager} from '../issue/IssueDialogsManager';
-import {type BasePublishAction} from './action/BasePublishAction';
-import {type ContentWizardActions} from './action/ContentWizardActions';
+import { DivEl } from '@enonic/lib-admin-ui/dom/DivEl';
+import { MenuButtonDropdownPos } from '@enonic/lib-admin-ui/ui/button/MenuButton';
+import { ContentWizardPublishMenuButton } from '../browse/ContentWizardPublishMenuButton';
+import { type ContentSummaryAndCompareStatus } from '../content/ContentSummaryAndCompareStatus';
+import { openIssueDialogDetails } from '../../v6/features/issues/model/issueDialog.store';
+import { type BasePublishAction } from './action/BasePublishAction';
+import { type ContentWizardActions } from './action/ContentWizardActions';
 
-export class ContentWizardToolbarPublishControls
-    extends DivEl {
-
+export class ContentWizardToolbarPublishControls extends DivEl {
     private publishButton: ContentWizardPublishMenuButton;
 
     private actions: ContentWizardActions;
@@ -37,22 +35,22 @@ export class ContentWizardToolbarPublishControls
                 actions.getUnpublishAction(),
                 actions.getRequestPublishAction(),
                 actions.getOpenRequestAction(),
-                actions.getCreateIssueAction()
+                actions.getCreateIssueAction(),
             ],
-            dropdownPosition: MenuButtonDropdownPos.RIGHT
+            dropdownPosition: MenuButtonDropdownPos.RIGHT,
         });
 
         actions.getOpenRequestAction().onExecuted(() => {
             if (this.publishButton.getPublishRequest()) {
-                IssueDialogsManager.get().openDetailsDialog(this.publishButton.getPublishRequest());
+                openIssueDialogDetails(this.publishButton.getPublishRequest().getId());
             }
         });
 
         const actionsWithSaveBeforeExecution: BasePublishAction[] = [
             actions.getPublishAction() as BasePublishAction,
-            actions.getRequestPublishAction() as BasePublishAction
+            actions.getRequestPublishAction() as BasePublishAction,
         ];
-        actionsWithSaveBeforeExecution.forEach(action => {
+        actionsWithSaveBeforeExecution.forEach((action) => {
             action.onBeforeExecute(() => {
                 if (action.mustSaveBeforeExecution()) {
                     this.publishButton.collapseMenu();

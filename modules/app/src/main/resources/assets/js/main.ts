@@ -4,7 +4,6 @@ import { Application } from '@enonic/lib-admin-ui/app/Application';
 import { ApplicationEvent, ApplicationEventType } from '@enonic/lib-admin-ui/application/ApplicationEvent';
 import { AuthContext } from '@enonic/lib-admin-ui/auth/AuthContext';
 import { AuthHelper } from '@enonic/lib-admin-ui/auth/AuthHelper';
-import { DefaultErrorHandler } from '@enonic/lib-admin-ui/DefaultErrorHandler';
 import { Body } from '@enonic/lib-admin-ui/dom/Body';
 import { ImgEl } from '@enonic/lib-admin-ui/dom/ImgEl';
 import { WindowDOM } from '@enonic/lib-admin-ui/dom/WindowDOM';
@@ -23,13 +22,10 @@ import { i18n, Messages } from '@enonic/lib-admin-ui/util/Messages';
 import { setPhrases } from '@enonic/lib-contentstudio/v6/shared/i18n';
 import { mountAdminMenu } from '@enonic/lib-contentstudio/v6/shared/menu';
 import type { Phrases } from '@enonic/ui-utils';
-import { ContentDuplicatePromptEvent } from '@enonic/lib-contentstudio/app/browse/ContentDuplicatePromptEvent';
-import { ContentPublishPromptEvent } from '@enonic/lib-contentstudio/app/browse/ContentPublishPromptEvent';
 import { CreateIssuePromptEvent } from '@enonic/lib-contentstudio/app/browse/CreateIssuePromptEvent';
 import { RequestContentPublishPromptEvent } from '@enonic/lib-contentstudio/app/browse/RequestContentPublishPromptEvent';
 import { ShowDependenciesEvent } from '@enonic/lib-contentstudio/app/browse/ShowDependenciesEvent';
 import { ShowIssuesDialogEvent } from '@enonic/lib-contentstudio/app/browse/ShowIssuesDialogEvent';
-import { ShowNewContentDialogEvent } from '@enonic/lib-contentstudio/app/browse/ShowNewContentDialogEvent';
 import { Content } from '@enonic/lib-contentstudio/app/content/Content';
 import { ContentIconUrlResolver } from '@enonic/lib-contentstudio/app/content/ContentIconUrlResolver';
 import { ContentSummary } from '@enonic/lib-contentstudio/app/content/ContentSummary';
@@ -42,10 +38,7 @@ import { ContentUpdatedEvent } from '@enonic/lib-contentstudio/app/event/Content
 import { EditContentEvent } from '@enonic/lib-contentstudio/app/event/EditContentEvent';
 import { OpenEditPermissionsDialogEvent } from '@enonic/lib-contentstudio/app/event/OpenEditPermissionsDialogEvent';
 import { IssueServerEventsHandler } from '@enonic/lib-contentstudio/app/issue/event/IssueServerEventsHandler';
-import { IssueDialogsManager } from '@enonic/lib-contentstudio/app/issue/IssueDialogsManager';
-import { ContentMovePromptEvent } from '@enonic/lib-contentstudio/app/move/ContentMovePromptEvent';
 import { GetContentByIdRequest } from '@enonic/lib-contentstudio/app/resource/GetContentByIdRequest';
-import { GetContentByPathRequest } from '@enonic/lib-contentstudio/app/resource/GetContentByPathRequest';
 import { GetContentTypeByNameRequest } from '@enonic/lib-contentstudio/app/resource/GetContentTypeByNameRequest';
 import { Router } from '@enonic/lib-contentstudio/app/Router';
 import { SettingsServerEventsListener } from '@enonic/lib-contentstudio/app/settings/event/SettingsServerEventsListener';
@@ -58,6 +51,12 @@ import { ContentWizardPanelParams } from '@enonic/lib-contentstudio/app/wizard/C
 import { mountApp } from '@enonic/lib-contentstudio/v6/app/App';
 import { mountNotifications } from '@enonic/lib-contentstudio/v6/app/notificationsRoot';
 import { initAiHost } from '@enonic/lib-contentstudio/v6/features/ai';
+import {
+    openIssueDialog,
+    setIssueDialogListFilter,
+} from '@enonic/lib-contentstudio/v6/features/issues/model/issueDialog.store';
+import { openNewIssueDialog } from '@enonic/lib-contentstudio/v6/features/issues/model/newIssueDialog.store';
+import { openRequestPublishDialog } from '@enonic/lib-contentstudio/v6/features/request-publish/model/requestPublishDialog.store';
 import { $isBrowseSidebarOpen } from '@enonic/lib-contentstudio/v6/pages/browse/model/browseSidebar.store';
 import { initTheme, setPage } from '@enonic/lib-contentstudio/v6/shared/app-state/app.store';
 import { initConfig } from '@enonic/lib-contentstudio/v6/shared/config/config.store';
@@ -350,58 +349,21 @@ async function startApplication() {
 
     AppHelper.preventDragRedirect();
 
-    const { ContentDuplicateDialog } = await import('@enonic/lib-contentstudio/app/duplicate/ContentDuplicateDialog');
-    let contentDuplicateDialog = null;
-
-    ContentDuplicatePromptEvent.on((event) => {
-        if (!contentDuplicateDialog) {
-            contentDuplicateDialog = new ContentDuplicateDialog();
-        }
-
-        contentDuplicateDialog
-            .setContentToDuplicate(event.getModels())
-            .setYesCallback(event.getYesCallback())
-            .setNoCallback(event.getNoCallback())
-            .setOpenTabAfterDuplicate(event.getOpenActionAfterDuplicate())
-            .open();
-    });
-
-    const { MoveContentDialog } = await import('@enonic/lib-contentstudio/app/move/MoveContentDialog');
-    let moveContentDialog = null;
-
-    ContentMovePromptEvent.on((event) => {
-        if (!moveContentDialog) {
-            moveContentDialog = new MoveContentDialog();
-        }
-
-        moveContentDialog.handlePromptEvent(event);
-    });
-
-    const { ContentPublishDialog } = await import('@enonic/lib-contentstudio/app/publish/ContentPublishDialog');
-    let contentPublishDialog = null;
-
-    ContentPublishPromptEvent.on((event) => {
-        if (!contentPublishDialog) {
-            contentPublishDialog = ContentPublishDialog.get();
-        }
-
-        // TODO: Enonic UI - Reference event
-        contentPublishDialog
-            .setContentToPublish(event.getModels())
-            .setKeepDependencies(event.isKeepDependencies())
-            .setExcludedIds(event.getExcludedIds())
-            .setIncludeChildItems(event.isIncludeChildItems(), event.getExceptedContentIds())
-            .setMessage(event.getMessage())
-            .open();
-    });
-
     RequestContentPublishPromptEvent.on((event) =>
-        IssueDialogsManager.get().openCreateRequestDialog(event.getModels(), event.isIncludeChildItems()),
+        openRequestPublishDialog(
+            event.getModels()?.map((item) => item.getContentSummary()),
+            event.isIncludeChildItems(),
+        ),
     );
 
-    CreateIssuePromptEvent.on((event) => IssueDialogsManager.get().openCreateDialog(event.getModels()));
+    CreateIssuePromptEvent.on((event) =>
+        openNewIssueDialog(event.getModels()?.map((item) => item.getContentSummary())),
+    );
 
-    ShowIssuesDialogEvent.on(() => IssueDialogsManager.get().openListDialog());
+    ShowIssuesDialogEvent.on(() => {
+        openIssueDialog();
+        setIssueDialogListFilter('assignedToMe');
+    });
 
     ShowDependenciesEvent.on(ContentEventsProcessor.handleShowDependencies);
 
@@ -519,52 +481,6 @@ async function startContentBrowser() {
         showError(i18n('text.content.not.found'));
         invalidEditUrlNotificationPending = false;
     }
-
-    const NewContentDialog = (await import('@enonic/lib-contentstudio/app/create/NewContentDialog')).NewContentDialog;
-
-    const newContentDialog = new NewContentDialog();
-    ShowNewContentDialogEvent.on((event) => {
-        const parentContent: ContentSummary = event.getParentContent()
-            ? event.getParentContent().getContentSummary()
-            : null;
-
-        if (parentContent != null) {
-            new GetContentByIdRequest(parentContent.getContentId())
-                .sendAndParse()
-                .then((newParentContent: Content) => {
-                    // TODO: remove pyramid of doom
-                    if (parentContent.hasParent() && parentContent.getType().isTemplateFolder()) {
-                        new GetContentByPathRequest(parentContent.getPath().getParentPath())
-                            .sendAndParse()
-                            .then(() => {
-                                newContentDialog.setParentContent(newParentContent);
-                                newContentDialog.open();
-                            })
-                            .catch((reason) => {
-                                DefaultErrorHandler.handle(reason);
-                            })
-                            .done();
-                    } else {
-                        newContentDialog.setParentContent(newParentContent);
-                        newContentDialog.open();
-                    }
-                })
-                .catch((reason) => {
-                    DefaultErrorHandler.handle(reason);
-                })
-                .done();
-        } else {
-            newContentDialog.setParentContent(null);
-            newContentDialog.open();
-        }
-    });
-
-    const { IssueListDialog } = await import('@enonic/lib-contentstudio/app/issue/view/IssueListDialog');
-    const { SortContentDialog } = await import('@enonic/lib-contentstudio/app/browse/sort/dialog/SortContentDialog');
-
-    IssueListDialog.get();
-
-    new SortContentDialog();
 
     new ContentEventsListener().start();
 }

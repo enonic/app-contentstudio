@@ -51,7 +51,6 @@ import { DeletedContentItem } from './DeletedContentItem';
 import { ContentBrowseFilterPanel } from './filter/ContentBrowseFilterPanel';
 import { type MovedContentItem } from './MovedContentItem';
 import { ResponsiveBrowsePanel } from './ResponsiveBrowsePanel';
-import { SearchAndExpandItemEvent } from './SearchAndExpandItemEvent';
 import { State } from './State';
 import { ToggleSearchPanelEvent } from './ToggleSearchPanelEvent';
 import { ToggleSearchPanelWithDependenciesEvent } from './ToggleSearchPanelWithDependenciesEvent';
@@ -279,18 +278,6 @@ export class ContentBrowsePanel extends ResponsiveBrowsePanel {
 
         ToggleSearchPanelWithDependenciesEvent.on((event: ToggleSearchPanelWithDependenciesEvent) => {
             this.showDependencies(event);
-        });
-
-        SearchAndExpandItemEvent.on((event: SearchAndExpandItemEvent) => {
-            this.cancelPendingDependencySearch();
-            const contentId: ContentId = event.getContentId();
-
-            if (this.toolbar.getSelectionPanelToggler().isActive()) {
-                this.toolbar.getSelectionPanelToggler().setActive(false);
-            }
-
-            this.showFilterPanel();
-            this.filterPanel.searchItemById(contentId);
         });
 
         this.subscribeOnContentEvents();

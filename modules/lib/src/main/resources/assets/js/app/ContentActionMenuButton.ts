@@ -1,27 +1,24 @@
 import type Q from 'q';
-import {AppHelper} from '@enonic/lib-admin-ui/util/AppHelper';
-import {DefaultErrorHandler} from '@enonic/lib-admin-ui/DefaultErrorHandler';
-import {FindIssuesRequest} from './issue/resource/FindIssuesRequest';
-import {IssueStatus} from './issue/IssueStatus';
-import {IssueDialogsManager} from './issue/IssueDialogsManager';
-import {type Issue} from './issue/Issue';
-import {type ContentSummaryAndCompareStatus} from './content/ContentSummaryAndCompareStatus';
-import {IssueServerEventsHandler} from './issue/event/IssueServerEventsHandler';
-import {type MenuButtonConfig, MenuButton} from '@enonic/lib-admin-ui/ui/button/MenuButton';
-import {Action} from '@enonic/lib-admin-ui/ui/Action';
-import {MenuButtonProgressBarManager} from '@enonic/lib-admin-ui/ui/button/MenuButtonProgressBarManager';
-import {type ContentId} from './content/ContentId';
-import {ObjectHelper} from '@enonic/lib-admin-ui/ObjectHelper';
+import { AppHelper } from '@enonic/lib-admin-ui/util/AppHelper';
+import { DefaultErrorHandler } from '@enonic/lib-admin-ui/DefaultErrorHandler';
+import { FindIssuesRequest } from './issue/resource/FindIssuesRequest';
+import { IssueStatus } from './issue/IssueStatus';
+import { openIssueDialogDetails } from '../v6/features/issues/model/issueDialog.store';
+import { type Issue } from './issue/Issue';
+import { type ContentSummaryAndCompareStatus } from './content/ContentSummaryAndCompareStatus';
+import { IssueServerEventsHandler } from './issue/event/IssueServerEventsHandler';
+import { type MenuButtonConfig, MenuButton } from '@enonic/lib-admin-ui/ui/button/MenuButton';
+import { Action } from '@enonic/lib-admin-ui/ui/Action';
+import { MenuButtonProgressBarManager } from '@enonic/lib-admin-ui/ui/button/MenuButtonProgressBarManager';
+import { type ContentId } from './content/ContentId';
+import { ObjectHelper } from '@enonic/lib-admin-ui/ObjectHelper';
 
-interface ContentActionMenuButtonConfig
-    extends MenuButtonConfig {
+interface ContentActionMenuButtonConfig extends MenuButtonConfig {
     defaultActionNoContent?: Action;
     debounceRequests?: number;
 }
 
-export class ContentActionMenuButton
-    extends MenuButton {
-
+export class ContentActionMenuButton extends MenuButton {
     declare protected config: ContentActionMenuButtonConfig;
     protected item: ContentSummaryAndCompareStatus;
 
@@ -112,11 +109,13 @@ export class ContentActionMenuButton
             this.toggleClass('no-item', !this.hasItem());
         }, 50);
 
-        this.getMenuActions().forEach((action: Action) => action.onPropertyChanged(() => {
-            if (!this.isRefreshDisabled) {
-                this.actionUpdatedHandler();
-            }
-        }));
+        this.getMenuActions().forEach((action: Action) =>
+            action.onPropertyChanged(() => {
+                if (!this.isRefreshDisabled) {
+                    this.actionUpdatedHandler();
+                }
+            }),
+        );
     }
 
     protected getActiveAction(): Action {
@@ -192,7 +191,7 @@ export class ContentActionMenuButton
 
     private setupIssueAction(issue: Issue): Action {
         const action = new Action(issue.getTitleWithId());
-        action.onExecuted(() => IssueDialogsManager.get().openDetailsDialog(issue));
+        action.onExecuted(() => openIssueDialogDetails(issue.getId()));
 
         return action;
     }

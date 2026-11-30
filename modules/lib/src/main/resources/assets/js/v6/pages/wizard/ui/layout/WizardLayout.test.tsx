@@ -1,5 +1,6 @@
 import { DivEl } from '@enonic/lib-admin-ui/dom/DivEl';
-import { act, render, screen } from '@testing-library/preact';
+import { ResponsiveManager } from '@enonic/lib-admin-ui/ui/responsive/ResponsiveManager';
+import { act, cleanup, render, screen } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setFloatingContextWidth } from '../../../../widgets/context-panel/model/floatingContextWidth.store';
 import { setContextOpen } from '../../../../widgets/context-panel/model/contextWidgets.store';
@@ -165,6 +166,7 @@ describe('WizardLayout', () => {
     });
 
     afterEach(() => {
+        cleanup();
         vi.unstubAllGlobals();
         vi.restoreAllMocks();
         window.localStorage.clear();
@@ -259,5 +261,15 @@ describe('WizardLayout', () => {
         await settle();
         expect(liveElement.parentElement).toBe(liveHost);
         expect(liveElement.isConnected).toBe(true);
+    });
+
+    it('does not notify the legacy panels of a resize after it is unmounted', async () => {
+        const fireResizeEvent = vi.spyOn(ResponsiveManager, 'fireResizeEvent').mockImplementation(() => undefined);
+
+        await renderLayout(createPanels());
+        cleanup();
+        await new Promise((resolve) => setTimeout(resolve, 300));
+
+        expect(fireResizeEvent).not.toHaveBeenCalled();
     });
 });
