@@ -20,7 +20,6 @@ import {
     type CreateHtmlAreaDialogEvent,
     type HtmlAreaDialogType,
 } from '../../../../../../app/inputtype/ui/text/CreateHtmlAreaDialogEvent';
-import { HTMLAreaProxy } from '../../../../../../app/inputtype/ui/text/dialog/HTMLAreaProxy';
 import { setupFileUpload } from './fileUpload';
 import type { Project } from '../../../../../../app/settings/data/project/Project';
 import type {
@@ -70,12 +69,7 @@ export type SetupEditorParams = {
 
 function createDialogHandler(overrides?: DialogOverrides): (event: CreateHtmlAreaDialogEvent) => void {
     return (event: CreateHtmlAreaDialogEvent) => {
-        const handler = overrides?.[event.getType()];
-        if (handler) {
-            handler(event);
-            return;
-        }
-        HTMLAreaProxy.openDialog(event);
+        overrides?.[event.getType()]?.(event);
     };
 }
 
