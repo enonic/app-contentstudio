@@ -10,7 +10,6 @@ import { useItemsWithUnpublishedChildren } from '../../../../entities/content';
 import { hasContentIdInIds } from '../../../../shared/lib/cms/content/ids';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
 import { DependantsSelectAll } from '../../../../shared/ui/dialogs/dependants/DependantsSelectAll';
-import { StatusBarEntry } from '../../../../shared/ui/dialogs/status-bar/StatusBarEntry';
 import { ContentRow, DependantsSeparator, SplitList } from '../../../shared/lists';
 import { removePublishOrRequestItem, setPublishOrRequestItemChildrenIncluded } from '../../model/commands/items';
 import { loadMorePublishOrRequestDependants } from '../../model/commands/load';
@@ -28,6 +27,7 @@ import {
     $publishOrRequestShownDependants,
     type PublishOrRequestDialogStep,
 } from '../../model/publishOrRequestDialog.store';
+import { PublishOrRequestStatusEntry } from '../warnings/PublishOrRequestStatusEntry';
 import { PublishOrRequestWarnings } from '../warnings/PublishOrRequestWarnings';
 
 const PUBLISH_OR_REQUEST_ITEMS_STEP_NAME = 'PublishOrRequestItemsStep';
@@ -203,9 +203,9 @@ function LoadingEntry(): ReactElement {
     const label = useI18n('dialog.statusBar.loading');
 
     return (
-        <StatusBarEntry>
-            <LoaderCircle className="size-7 animate-spin text-subtle" />
+        <PublishOrRequestStatusEntry>
+            <LoaderCircle className="size-6 animate-spin text-subtle" />
             <span className="text-sm font-semibold">{label}</span>
-        </StatusBarEntry>
+        </PublishOrRequestStatusEntry>
     );
 }

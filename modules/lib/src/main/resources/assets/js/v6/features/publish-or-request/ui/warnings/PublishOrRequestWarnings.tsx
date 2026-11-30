@@ -40,7 +40,7 @@ export const PublishOrRequestWarnings = (): ReactElement => {
 
     // The checks are about different items, so they show together.
     return (
-        <div data-component={PUBLISH_OR_REQUEST_WARNINGS_NAME} className="flex flex-col gap-2.5">
+        <div data-component={PUBLISH_OR_REQUEST_WARNINGS_NAME} className="flex flex-col gap-2">
             {hasInProgress && <PublishOrRequestInProgressWarning />}
             {hasInvalid && <PublishOrRequestInvalidWarning />}
             {hasNotPublishable && <PublishOrRequestPermissionsWarning />}

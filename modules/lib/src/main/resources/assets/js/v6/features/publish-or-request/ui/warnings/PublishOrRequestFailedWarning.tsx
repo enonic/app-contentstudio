@@ -3,10 +3,9 @@
 
 import { type ReactElement } from 'react';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
-import { StatusBarEntry } from '../../../../shared/ui/dialogs/status-bar/StatusBarEntry';
-import { StatusBarEntryButton } from '../../../../shared/ui/dialogs/status-bar/StatusBarEntryButton';
 import { StatusIcon } from '../../../../shared/ui/icons/StatusIcon';
 import { loadPublishOrRequestDialogData } from '../../model/commands/load';
+import { PublishOrRequestStatusEntry, PublishOrRequestStatusEntryButton } from './PublishOrRequestStatusEntry';
 
 const PUBLISH_OR_REQUEST_FAILED_WARNING_NAME = 'PublishOrRequestFailedWarning';
 
@@ -15,16 +14,19 @@ export const PublishOrRequestFailedWarning = (): ReactElement => {
     const retryLabel = useI18n('action.retry');
 
     return (
-        <StatusBarEntry data-component={PUBLISH_OR_REQUEST_FAILED_WARNING_NAME} className="bg-surface-error">
+        <PublishOrRequestStatusEntry
+            data-component={PUBLISH_OR_REQUEST_FAILED_WARNING_NAME}
+            className="bg-surface-error"
+        >
             <StatusIcon className="size-6" status="invalid" />
             <span className="text-sm font-semibold">{text}</span>
-            <StatusBarEntryButton
+            <PublishOrRequestStatusEntryButton
                 className="[--color-ring-offset:var(--color-surface-error)]"
                 onClick={() => void loadPublishOrRequestDialogData()}
             >
                 {retryLabel}
-            </StatusBarEntryButton>
-        </StatusBarEntry>
+            </PublishOrRequestStatusEntryButton>
+        </PublishOrRequestStatusEntry>
     );
 };
 

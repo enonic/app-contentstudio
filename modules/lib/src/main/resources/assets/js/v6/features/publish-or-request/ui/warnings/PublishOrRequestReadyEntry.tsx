@@ -3,8 +3,8 @@
 
 import { type ReactElement } from 'react';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
-import { StatusBarEntry } from '../../../../shared/ui/dialogs/status-bar/StatusBarEntry';
 import { StatusIcon } from '../../../../shared/ui/icons/StatusIcon';
+import { PublishOrRequestStatusEntry } from './PublishOrRequestStatusEntry';
 
 const PUBLISH_OR_REQUEST_READY_ENTRY_NAME = 'PublishOrRequestReadyEntry';
 
@@ -12,10 +12,13 @@ export const PublishOrRequestReadyEntry = (): ReactElement => {
     const text = useI18n('dialog.statusBar.error.ready.text');
 
     return (
-        <StatusBarEntry data-component={PUBLISH_OR_REQUEST_READY_ENTRY_NAME} className="bg-surface-success">
+        <PublishOrRequestStatusEntry
+            data-component={PUBLISH_OR_REQUEST_READY_ENTRY_NAME}
+            className="bg-surface-success"
+        >
             <StatusIcon className="size-6" status="ready" />
             <span className="text-sm font-semibold">{text}</span>
-        </StatusBarEntry>
+        </PublishOrRequestStatusEntry>
     );
 };
 

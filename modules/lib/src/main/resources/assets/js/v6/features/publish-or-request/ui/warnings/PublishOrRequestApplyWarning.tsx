@@ -3,10 +3,9 @@
 
 import { type ReactElement } from 'react';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
-import { StatusBarEntry } from '../../../../shared/ui/dialogs/status-bar/StatusBarEntry';
-import { StatusBarEntryButton } from '../../../../shared/ui/dialogs/status-bar/StatusBarEntryButton';
 import { StatusIcon } from '../../../../shared/ui/icons/StatusIcon';
 import { applyPublishOrRequestSelection, cancelPublishOrRequestSelection } from '../../model/commands/selection';
+import { PublishOrRequestStatusEntry, PublishOrRequestStatusEntryButton } from './PublishOrRequestStatusEntry';
 
 const PUBLISH_OR_REQUEST_APPLY_WARNING_NAME = 'PublishOrRequestApplyWarning';
 
@@ -18,16 +17,16 @@ export const PublishOrRequestApplyWarning = (): ReactElement => {
     const cancelLabel = useI18n('action.cancel');
 
     return (
-        <StatusBarEntry data-component={PUBLISH_OR_REQUEST_APPLY_WARNING_NAME} className="bg-surface-info">
+        <PublishOrRequestStatusEntry data-component={PUBLISH_OR_REQUEST_APPLY_WARNING_NAME} className="bg-surface-info">
             <StatusIcon className="size-6" status="info" />
             <span className="text-sm font-semibold">{text}</span>
-            <StatusBarEntryButton className={BUTTON_CLASS_NAME} onClick={applyPublishOrRequestSelection}>
+            <PublishOrRequestStatusEntryButton className={BUTTON_CLASS_NAME} onClick={applyPublishOrRequestSelection}>
                 {applyLabel}
-            </StatusBarEntryButton>
-            <StatusBarEntryButton className={BUTTON_CLASS_NAME} onClick={cancelPublishOrRequestSelection}>
+            </PublishOrRequestStatusEntryButton>
+            <PublishOrRequestStatusEntryButton className={BUTTON_CLASS_NAME} onClick={cancelPublishOrRequestSelection}>
                 {cancelLabel}
-            </StatusBarEntryButton>
-        </StatusBarEntry>
+            </PublishOrRequestStatusEntryButton>
+        </PublishOrRequestStatusEntry>
     );
 };
 
