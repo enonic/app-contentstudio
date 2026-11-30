@@ -360,11 +360,15 @@ export class ContentWizardActions extends WizardActions<Content> {
             this.enableActions({ ARCHIVE: false });
         }
         if (!this.userCanPublish) {
+            // "Publish" and "Publish tree" also open the dialog to request publishing, so they
+            // follow their rules here too. Without a content yet, the next refresh settles them.
+            const hasContent = this.content != null;
+
             this.enableActions({
-                PUBLISH: false,
+                PUBLISH: hasContent && this.canBePublishedOrRequested(),
                 CREATE_ISSUE: true,
                 UNPUBLISH: false,
-                PUBLISH_TREE: false,
+                PUBLISH_TREE: hasContent && this.canPublishTree() && this.hasUnpublishedChildren,
             });
         }
 

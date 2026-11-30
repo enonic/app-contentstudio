@@ -927,6 +927,23 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
         expect(withRoleState).toMatchObject({ publish: 'on', publishTree: 'on' });
     });
 
+    it('keeps Publish and Publish tree for that user when the permissions are applied after the state', async () => {
+        const permissions = [Permission.CREATE, Permission.MODIFY, Permission.DELETE];
+        mocks.hasUnpublishedChildren = true;
+
+        const withoutRole = await open({ persisted: { permissions }, summary: { hasChildren: true } });
+        await withoutRole.actions.refreshActions();
+        const withoutRoleState = describeActions(withoutRole.actions);
+
+        mocks.canRequestPublish = true;
+        const withRole = await open({ persisted: { permissions }, summary: { hasChildren: true } });
+        await withRole.actions.refreshActions();
+        const withRoleState = describeActions(withRole.actions);
+
+        expect(withoutRoleState).toMatchObject({ publish: 'off', publishTree: 'off', unpublish: 'off' });
+        expect(withRoleState).toMatchObject({ publish: 'on', publishTree: 'on', unpublish: 'off' });
+    });
+
     it('offers Publish for requesting, when the project allows it', async () => {
         mocks.canRequestPublish = true;
         const offline = await open();
