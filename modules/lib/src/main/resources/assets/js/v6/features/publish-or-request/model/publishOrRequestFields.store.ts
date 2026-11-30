@@ -7,7 +7,7 @@
 import { computed, map } from 'nanostores';
 import { $config } from '../../../shared/config/config.store';
 import {
-    $hasPublishOrRequestBlockedItems,
+    $hasPublishOrRequestFailedChecks,
     $isPublishOrRequestNextAllowed,
     $isPublishOrRequestPublishNowAllowed,
     $isPublishOrRequestSchedulable,
@@ -76,9 +76,9 @@ export const $publishOrRequestFields = map<PublishOrRequestFieldsStore>({
 
 /** True when the assignees are asked for: the field is required, or the user ticked it. */
 export const $isPublishOrRequestAssignOpen = computed(
-    [$publishOrRequestCapability, $hasPublishOrRequestBlockedItems, $publishOrRequestFields],
-    (capability, hasBlockedItems, { assignChecked }): boolean =>
-        isFieldOpen(getAssignFieldState(capability, hasBlockedItems), assignChecked),
+    [$publishOrRequestCapability, $hasPublishOrRequestFailedChecks, $publishOrRequestFields],
+    (capability, hasFailedChecks, { assignChecked }): boolean =>
+        isFieldOpen(getAssignFieldState(capability, hasFailedChecks), assignChecked),
 );
 
 /** True when the schedule is asked for: the field shows and the user ticked it. */
@@ -113,13 +113,13 @@ export const $publishOrRequestAction = computed(
 export const $publishOrRequestFieldStates = computed(
     [
         $publishOrRequestCapability,
-        $hasPublishOrRequestBlockedItems,
+        $hasPublishOrRequestFailedChecks,
         $isPublishOrRequestSchedulable,
         $isPublishOrRequestAssignOpen,
         $isPublishOrRequestScheduleOpen,
     ],
-    (capability, hasBlockedItems, schedulable, isAssignOpen, isScheduleOpen): PublishOrRequestFieldStates => ({
-        assign: getAssignFieldState(capability, hasBlockedItems),
+    (capability, hasFailedChecks, schedulable, isAssignOpen, isScheduleOpen): PublishOrRequestFieldStates => ({
+        assign: getAssignFieldState(capability, hasFailedChecks),
         schedule: getScheduleFieldState(schedulable),
         title: getTitleFieldState(isAssignOpen),
         comment: getCommentFieldState(isAssignOpen, isScheduleOpen),
@@ -170,14 +170,15 @@ const HIDDEN_FIELD_STATE: PublishOrRequestFieldState = { visible: false, require
 const OPTIONAL_FIELD_STATE: PublishOrRequestFieldState = { visible: true, required: false };
 const REQUIRED_FIELD_STATE: PublishOrRequestFieldState = { visible: true, required: true };
 
-// Hidden from who cannot request; required for who cannot publish everything that is listed.
+// Hidden from who cannot request. Required when requesting is all that is left: the user cannot
+// publish, or a check fails.
 function getAssignFieldState(
     capability: PublishOrRequestCapability,
-    hasBlockedItems: boolean,
+    hasFailedChecks: boolean,
 ): PublishOrRequestFieldState {
     if (capability === 'publish' || capability === 'none') return HIDDEN_FIELD_STATE;
 
-    return capability === 'request' || hasBlockedItems ? REQUIRED_FIELD_STATE : OPTIONAL_FIELD_STATE;
+    return capability === 'request' || hasFailedChecks ? REQUIRED_FIELD_STATE : OPTIONAL_FIELD_STATE;
 }
 
 // Hidden while nothing to publish can be scheduled. Never required.

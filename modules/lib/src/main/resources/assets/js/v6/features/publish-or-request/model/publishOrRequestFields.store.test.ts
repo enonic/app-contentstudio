@@ -139,8 +139,26 @@ describe('publish or request fields store', () => {
                 expect($publishOrRequestFieldStates.get().assign).toEqual(OPTIONAL);
             });
 
+            it.each(['inProgressIds', 'invalidIds'] as const)(
+                'should be required while an item is listed in %s, and optional again once it is not',
+                (key) => {
+                    $publishOrRequestDialog.setKey(key, [new ContentId('main')]);
+                    expect($publishOrRequestFieldStates.get().assign).toEqual(REQUIRED);
+
+                    $publishOrRequestDialog.setKey(key, []);
+                    expect($publishOrRequestFieldStates.get().assign).toEqual(OPTIONAL);
+                },
+            );
+
             it('should be hidden for a user who can only publish', () => {
                 setDialog(false);
+
+                expect($publishOrRequestFieldStates.get().assign).toEqual(HIDDEN);
+            });
+
+            it('should stay hidden for that user while an item is in progress', () => {
+                setDialog(false);
+                $publishOrRequestDialog.setKey('inProgressIds', [new ContentId('main')]);
 
                 expect($publishOrRequestFieldStates.get().assign).toEqual(HIDDEN);
             });
@@ -301,6 +319,16 @@ describe('publish or request fields store', () => {
 
             expect($isPublishOrRequestAssignOpen.get()).toBe(true);
         });
+
+        it.each(['inProgressIds', 'invalidIds'] as const)(
+            'should be true while an item is listed in %s, ticked or not',
+            (key) => {
+                $publishOrRequestDialog.setKey(key, [new ContentId('main')]);
+
+                expect($isPublishOrRequestAssignOpen.get()).toBe(true);
+                expect($publishOrRequestAction.get()).toBe('request');
+            },
+        );
 
         it('should be false while the field is hidden, even if ticked', () => {
             $publishOrRequestFields.setKey('assignChecked', true);
@@ -614,14 +642,35 @@ describe('publish or request fields store', () => {
             { name: 'the dependencies load', patch: { loading: true } },
             { name: 'the load failed', patch: { failed: true } },
             { name: 'the selection is not applied', patch: { excludedDependantIds: [new ContentId('dependency')] } },
-            { name: 'an item is in progress', patch: { inProgressIds: [new ContentId('main')] } },
-            { name: 'an item is invalid', patch: { invalidIds: [new ContentId('main')] } },
             { name: 'there is nothing to publish', patch: { publishableIds: [] } },
         ])('should be false for every action while $name', ({ patch }) => {
             $publishOrRequestDialog.set({ ...$publishOrRequestDialog.get(), ...patch });
             expect($isPublishOrRequestSubmitAllowed.get()).toBe(false);
 
             fillRequest();
+            expect($isPublishOrRequestSubmitAllowed.get()).toBe(false);
+        });
+
+        // A check that fails on the main item: publishing is out, requesting is all that is left.
+        const FAILED_CHECKS = [
+            { name: 'an item is in progress', patch: { inProgressIds: [new ContentId('main')] } },
+            { name: 'an item is invalid', patch: { invalidIds: [new ContentId('main')] } },
+        ];
+
+        it.each(FAILED_CHECKS)('should be true only to request while $name', ({ patch }) => {
+            $publishOrRequestDialog.set({ ...$publishOrRequestDialog.get(), ...patch });
+            expect($publishOrRequestAction.get()).toBe('request');
+            expect($isPublishOrRequestSubmitAllowed.get()).toBe(false);
+
+            fillRequest();
+            expect($isPublishOrRequestSubmitAllowed.get()).toBe(true);
+        });
+
+        it.each(FAILED_CHECKS)('should be false for a user who can only publish while $name', ({ patch }) => {
+            setPublishableDialog(false);
+            $publishOrRequestDialog.set({ ...$publishOrRequestDialog.get(), ...patch });
+
+            expect($publishOrRequestAction.get()).toBe('publish');
             expect($isPublishOrRequestSubmitAllowed.get()).toBe(false);
         });
 
