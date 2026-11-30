@@ -221,10 +221,10 @@ describe('publish or request fields store', () => {
                 expect($publishOrRequestFieldStates.get().comment).toEqual(OPTIONAL);
             });
 
-            it('should be required once "Assign to" is ticked', () => {
+            it('should stay optional once "Assign to" is ticked', () => {
                 $publishOrRequestFields.setKey('assignChecked', true);
 
-                expect($publishOrRequestFieldStates.get().comment).toEqual(REQUIRED);
+                expect($publishOrRequestFieldStates.get().comment).toEqual(OPTIONAL);
             });
 
             it('should be required once "Scheduled publish" is ticked', () => {
@@ -233,7 +233,14 @@ describe('publish or request fields store', () => {
                 expect($publishOrRequestFieldStates.get().comment).toEqual(REQUIRED);
             });
 
-            it('should stay required while one of the two is still ticked', () => {
+            it('should be optional with both ticked: a request with a schedule is a request', () => {
+                $publishOrRequestFields.setKey('assignChecked', true);
+                $publishOrRequestFields.setKey('scheduleChecked', true);
+
+                expect($publishOrRequestFieldStates.get().comment).toEqual(OPTIONAL);
+            });
+
+            it('should be required again once "Assign to" is unticked and the schedule stays', () => {
                 $publishOrRequestFields.setKey('assignChecked', true);
                 $publishOrRequestFields.setKey('scheduleChecked', true);
 
@@ -252,10 +259,12 @@ describe('publish or request fields store', () => {
                 expect($publishOrRequestFieldStates.get().comment).toEqual(OPTIONAL);
             });
 
-            it('should be required while "Assign to" is required, ticked or not', () => {
+            it('should be optional while "Assign to" is required, even with a schedule', () => {
+                $publishOrRequestFields.setKey('scheduleChecked', true);
+
                 setDialog(true, ['main']);
 
-                expect($publishOrRequestFieldStates.get().comment).toEqual(REQUIRED);
+                expect($publishOrRequestFieldStates.get().comment).toEqual(OPTIONAL);
             });
 
             it('should be optional while both are hidden, even if ticked', () => {
@@ -447,7 +456,7 @@ describe('publish or request fields store', () => {
         describe('with "Assign to" on', () => {
             beforeEach(fillRequest);
 
-            it('should be true once assignees, title and comment are entered', () => {
+            it('should be true once assignees and title are entered', () => {
                 expect($isPublishOrRequestFieldsFilled.get()).toBe(true);
             });
 
@@ -463,10 +472,21 @@ describe('publish or request fields store', () => {
                 expect($isPublishOrRequestFieldsFilled.get()).toBe(false);
             });
 
-            it.each(['', ' \n '])('should be false with the comment "%s"', (comment) => {
+            it.each(['', ' \n '])('should be true with the comment "%s"', (comment) => {
                 $publishOrRequestFields.setKey('comment', comment);
 
-                expect($isPublishOrRequestFieldsFilled.get()).toBe(false);
+                expect($isPublishOrRequestFieldsFilled.get()).toBe(true);
+            });
+
+            it('should be true without a comment when a schedule is set too', () => {
+                $publishOrRequestFields.set({
+                    ...$publishOrRequestFields.get(),
+                    scheduleChecked: true,
+                    scheduleFrom: TOMORROW,
+                    comment: '',
+                });
+
+                expect($isPublishOrRequestFieldsFilled.get()).toBe(true);
             });
 
             it('should be false while "Assign to" is required and nothing is entered', () => {
