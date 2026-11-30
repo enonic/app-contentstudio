@@ -190,10 +190,10 @@ function getTitleFieldState(isAssignOpen: boolean): PublishOrRequestFieldState {
     return isAssignOpen ? REQUIRED_FIELD_STATE : HIDDEN_FIELD_STATE;
 }
 
-// Always shown. Required with the assignees or the schedule, to say what the request or the
-// schedule is about.
+// Always shown. Required for a schedule, to say what it is about. A request has its title
+// for that, with or without a schedule.
 function getCommentFieldState(isAssignOpen: boolean, isScheduleOpen: boolean): PublishOrRequestFieldState {
-    return isAssignOpen || isScheduleOpen ? REQUIRED_FIELD_STATE : OPTIONAL_FIELD_STATE;
+    return getAction(isAssignOpen, isScheduleOpen) === 'schedule' ? REQUIRED_FIELD_STATE : OPTIONAL_FIELD_STATE;
 }
 
 // Without "online to" the items stay online, so nothing can be wrong. Without "online from"
