@@ -98,7 +98,7 @@ export function listIssues({ from, size }: ListIssuesParams): ResultAsync<ListIs
 /**
  * Create an issue (project-scoped, non-content endpoint).
  * Used by: features/issues/model/newIssueDialog.store,
- * features/publish-or-request/model/commands/submit.
+ * features/publication/model/commands/submit.
  */
 export function createIssue({
     title,
