@@ -1,5 +1,3 @@
-import { Body } from '@enonic/lib-admin-ui/dom/Body';
-import { DivEl } from '@enonic/lib-admin-ui/dom/DivEl';
 import { type ToolbarConfig } from '@enonic/lib-admin-ui/ui/toolbar/Toolbar';
 import { CONFIG } from '@enonic/lib-admin-ui/util/Config';
 import { i18n } from '@enonic/lib-admin-ui/util/Messages';
@@ -8,7 +6,6 @@ import { ContentName } from '../content/ContentName';
 import { type ContentSummaryAndCompareStatus } from '../content/ContentSummaryAndCompareStatus';
 import { UrlHelper } from '../util/UrlHelper';
 import { type ContentWizardActions } from '../wizard/action/ContentWizardActions';
-import { ContentWizardToolbarPublishControls } from '../wizard/ContentWizardToolbarPublishControls';
 import {
     $wizardToolbar,
     resetWizardToolbar,
@@ -19,6 +16,10 @@ import {
     unwatchWizardCollaborators,
     watchWizardCollaborators,
 } from '../../v6/pages/wizard/model/wizardCollaborators.service';
+import {
+    unwatchWizardPublishRequest,
+    watchWizardPublishRequest,
+} from '../../v6/pages/wizard/model/wizardPublishRequest.service';
 import { getActiveProjectName } from '../../v6/entities/project/activeProject.store';
 import { openRenameContentDialog } from '../../v6/features/rename/model/renameContentDialog.store';
 import { LAYERS_WIDGET_NAME } from '../../v6/shared/lib/widget/layers';
@@ -36,12 +37,6 @@ class ContentWizardToolbarElement extends V6ContentWizardToolbarElement {
     private readonly config: ContentWizardToolbarConfig;
 
     private item: ContentSummaryAndCompareStatus;
-
-    private contentWizardToolbarPublishControls: ContentWizardToolbarPublishControls;
-
-    private hiddenElementsHost?: DivEl;
-
-    private stateIcon?: DivEl;
 
     constructor(config: ContentWizardToolbarConfig) {
         super({
@@ -66,41 +61,15 @@ class ContentWizardToolbarElement extends V6ContentWizardToolbarElement {
     private initElements(): void {
         resetWizardToolbar();
 
-        this.addHiddenElementsHost();
-
-        if (!this.isCollaborationEnabled()) {
-            this.addStateIcon();
-        }
-
-        this.addHiddenPublishControls();
-
         if (this.isCollaborationEnabled() && this.getItem()) {
             watchWizardCollaborators(this.getItem().getContentId().toString());
         }
     }
 
     private initListeners(): void {
-        this.whenRendered(() => {
-            const onPublishControlsInitialised = () => {
-                this.contentWizardToolbarPublishControls.getPublishButton().show();
-                this.contentWizardToolbarPublishControls
-                    .getPublishButton()
-                    .unActionUpdated(onPublishControlsInitialised);
-            };
-
-            this.contentWizardToolbarPublishControls.getPublishButton().onActionUpdated(onPublishControlsInitialised);
-
-            this.contentWizardToolbarPublishControls
-                .getPublishButton()
-                .onPublishRequestActionChanged((added: boolean) => {
-                    this.toggleClass('publish-request', added);
-                });
-        });
-
         this.onRemoved(() => {
             unwatchWizardCollaborators();
-            this.hiddenElementsHost?.remove();
-            this.hiddenElementsHost = undefined;
+            unwatchWizardPublishRequest();
             resetWizardToolbar();
         });
     }
@@ -108,7 +77,7 @@ class ContentWizardToolbarElement extends V6ContentWizardToolbarElement {
     setItem(item: ContentSummaryAndCompareStatus): void {
         this.item = item;
         setWizardToolbarContent(item);
-        this.contentWizardToolbarPublishControls.setContent(item);
+        watchWizardPublishRequest(item);
 
         if (this.isCollaborationEnabled()) {
             watchWizardCollaborators(item.getContentId().toString());
@@ -117,12 +86,6 @@ class ContentWizardToolbarElement extends V6ContentWizardToolbarElement {
 
     getItem(): ContentSummaryAndCompareStatus {
         return this.item;
-    }
-
-    private addHiddenElementsHost(): void {
-        this.hiddenElementsHost = new DivEl('content-wizard-toolbar-hidden-elements');
-        this.hiddenElementsHost.hide();
-        Body.get().appendChild(this.hiddenElementsHost);
     }
 
     private handleProjectBackClicked(): void {
@@ -167,31 +130,8 @@ class ContentWizardToolbarElement extends V6ContentWizardToolbarElement {
         openContextWidget(LAYERS_WIDGET_NAME);
     }
 
-    private addHiddenPublishControls(): void {
-        this.contentWizardToolbarPublishControls = new ContentWizardToolbarPublishControls(this.config.actions);
-        this.contentWizardToolbarPublishControls.hide();
-
-        const publishButton = this.contentWizardToolbarPublishControls.getPublishButton();
-        publishButton.hide();
-
-        this.hiddenElementsHost?.appendChild(this.contentWizardToolbarPublishControls);
-    }
-
-    private addStateIcon(): void {
-        this.stateIcon = new DivEl('toolbar-state-icon');
-        this.hiddenElementsHost?.appendChild(this.stateIcon);
-    }
-
     private isCollaborationEnabled(): boolean {
         return CONFIG.isTrue('enableCollaboration');
-    }
-
-    getContentWizardToolbarPublishControls(): ContentWizardToolbarPublishControls {
-        return this.contentWizardToolbarPublishControls;
-    }
-
-    getStateIcon(): DivEl {
-        return this.stateIcon;
     }
 }
 

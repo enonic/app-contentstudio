@@ -10,15 +10,28 @@ import {
     createIssueComment,
     deleteIssueComment,
     fetchIssue,
+    findIssuesByContent,
     listIssueComments,
     listIssues,
     updateIssue,
     updateIssueComment,
 } from './issues.api';
 
-vi.mock('../../../../app/issue/Issue', () => ({
-    Issue: { fromJson: (json: unknown) => ({ issueFrom: json }) },
-}));
+vi.mock('../../../../app/issue/Issue', () => {
+    class Issue {
+        constructor(readonly issueFrom: { modifiedTime?: string }) {}
+
+        getModifiedTime(): Date {
+            return new Date(this.issueFrom.modifiedTime ?? 0);
+        }
+
+        static fromJson(json: { modifiedTime?: string }): Issue {
+            return new Issue(json);
+        }
+    }
+
+    return { Issue };
+});
 
 vi.mock('../../../../app/issue/IssueWithAssignees', () => ({
     IssueWithAssignees: { fromJson: (json: unknown) => ({ issueWithAssigneesFrom: json }) },
@@ -86,6 +99,46 @@ describe('listIssues', () => {
 
         expect(result.isErr()).toBe(true);
         expect(result._unsafeUnwrapErr()).toBeInstanceOf(AppError);
+    });
+});
+
+describe('findIssuesByContent', () => {
+    it('should POST the content id with the status name and a fixed page', async () => {
+        mockFetch.mockResolvedValue(jsonResponse({ issues: [] }));
+
+        const result = await findIssuesByContent('content-1', IssueStatus.OPEN);
+
+        const [url, init] = mockFetch.mock.calls[0];
+        expect(url).toContain('/rest-v2/cs/cms/test-project/issue/findIssues');
+        expect(init.method).toBe('POST');
+        expect(JSON.parse(init.body)).toEqual({ status: 'OPEN', from: 0, size: 10, contentIds: ['content-1'] });
+        expect(result._unsafeUnwrap()).toEqual([]);
+    });
+
+    it('should return the issues most recently modified first', async () => {
+        mockFetch.mockResolvedValue(
+            jsonResponse({
+                issues: [
+                    { id: 'middle', modifiedTime: '2026-02-01T00:00:00Z' },
+                    { id: 'oldest', modifiedTime: '2026-01-01T00:00:00Z' },
+                    { id: 'newest', modifiedTime: '2026-03-01T00:00:00Z' },
+                ],
+            }),
+        );
+
+        const result = await findIssuesByContent('content-1', IssueStatus.OPEN);
+
+        expect(
+            result._unsafeUnwrap().map((issue) => (issue as unknown as { issueFrom: { id: string } }).issueFrom.id),
+        ).toEqual(['newest', 'middle', 'oldest']);
+    });
+
+    it('should return an error when the request fails', async () => {
+        mockFetch.mockResolvedValue(errorResponse(500));
+
+        const result = await findIssuesByContent('content-1', IssueStatus.OPEN);
+
+        expect(result.isErr()).toBe(true);
     });
 });
 

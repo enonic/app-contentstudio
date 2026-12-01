@@ -120,33 +120,10 @@ vi.mock('../../v6/widgets/browse-toolbar/ContentWizardToolbar', async () => {
     return { ContentWizardToolbarElement };
 });
 
-vi.mock('../wizard/ContentWizardToolbarPublishControls', async () => {
-    const { DivEl } = await import('@enonic/lib-admin-ui/dom/DivEl');
-
-    class ContentWizardToolbarPublishControls extends DivEl {
-        constructor() {
-            super();
-        }
-
-        private readonly publishButton = {
-            hide: vi.fn(),
-            show: vi.fn(),
-            onActionUpdated: vi.fn(),
-            unActionUpdated: vi.fn(),
-            onPublishRequestActionChanged: vi.fn(),
-        };
-
-        getPublishButton() {
-            return this.publishButton;
-        }
-
-        setContent(): this {
-            return this;
-        }
-    }
-
-    return { ContentWizardToolbarPublishControls };
-});
+vi.mock('../../v6/pages/wizard/model/wizardPublishRequest.service', () => ({
+    watchWizardPublishRequest: vi.fn(),
+    unwatchWizardPublishRequest: vi.fn(),
+}));
 
 vi.mock('../settings/resource/ProjectListRequest', async () => {
     const { default: Q } = await import('q');
