@@ -5,6 +5,7 @@ import { type ReactElement, type RefObject, useId, useMemo, useState } from 'rea
 import { $applications } from '../../../entities/application';
 import { ApplicationIcon } from '../../../shared/ui/icons/ApplicationIcon';
 import { ItemLabel } from '../../../shared/ui/ItemLabel';
+import { useI18n } from '../../../shared/lib/hooks/useI18n';
 
 const APPLICATION_SELECTOR_NAME = 'ApplicationSelector';
 
@@ -24,6 +25,7 @@ type ApplicationSelectorProps = {
 export const ApplicationSelector = (props: ApplicationSelectorProps): ReactElement => {
     const { applications } = useStore($applications);
     const baseId = useId();
+    const applyLabel = useI18n('action.apply');
     const inputId = `${APPLICATION_SELECTOR_NAME}-${baseId}-input`;
     const [searchValue, setSearchValue] = useState('');
     const {
@@ -68,7 +70,7 @@ export const ApplicationSelector = (props: ApplicationSelectorProps): ReactEleme
                         <Combobox.Search>
                             <Combobox.SearchIcon />
                             <Combobox.Input ref={inputRef} id={inputId} placeholder={placeholder} />
-                            {selectionMode === 'staged' && <Combobox.Apply />}
+                            {selectionMode === 'staged' && <Combobox.Apply label={applyLabel} />}
                             <Combobox.Toggle />
                         </Combobox.Search>
                     </Combobox.Control>

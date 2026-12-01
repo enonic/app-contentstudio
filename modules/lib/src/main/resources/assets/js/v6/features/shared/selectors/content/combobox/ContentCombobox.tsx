@@ -108,6 +108,7 @@ export const ContentCombobox = ({
     const listViewLabel = useI18n('field.view.list');
     const errorLabel = useI18n('field.error.loadFailed');
     const retryLabel = useI18n('action.retry');
+    const applyLabel = useI18n('action.apply');
 
     // Memoize filter options to avoid recreating on every render
     const filterOptions: UseContentComboboxControllerOptions['filters'] = useMemo(
@@ -228,7 +229,7 @@ export const ContentCombobox = ({
                                 aria-labelledby={label ? labelId : undefined}
                                 aria-label={!label ? resolvedAriaLabel : undefined}
                             />
-                            {selectionMode === 'multiple' && <Combobox.Apply />}
+                            {selectionMode === 'multiple' && <Combobox.Apply label={applyLabel} />}
                             <Combobox.Toggle />
                         </Combobox.Search>
                     </Combobox.Control>

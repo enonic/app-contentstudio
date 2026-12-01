@@ -83,6 +83,7 @@ export const PrincipalSelector = ({
     className,
 }: PrincipalSelectorProps): ReactElement => {
     const removeLabel = useI18n('action.remove');
+    const defaultApplyLabel = useI18n('action.apply');
     const [open, setOpen] = useState(false);
     const [inputValue, setInputValue] = useState('');
     // Null until this instance has searched. The option source can outlive the selector — the issue
@@ -202,7 +203,9 @@ export const PrincipalSelector = ({
                                     placeholder={searchPlaceholder ?? placeholder}
                                     aria-label={ariaLabel}
                                 />
-                                {selectionMode === 'staged' && <Combobox.Apply label={applyLabel} />}
+                                {selectionMode === 'staged' && (
+                                    <Combobox.Apply label={applyLabel ?? defaultApplyLabel} />
+                                )}
                                 <Combobox.Toggle />
                             </Combobox.Search>
                         </Combobox.Control>
