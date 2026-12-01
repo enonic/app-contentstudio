@@ -14,13 +14,7 @@ import {
 } from '@enonic/ui-utils';
 import { describe, expect, it } from 'vitest';
 import { fromLegacyPrincipal, fromLegacyPrincipalKey, toLegacyPrincipal, toLegacyPrincipalKey } from './legacy';
-import {
-    isAnonymousPrincipal,
-    isSystemUser,
-    parsePrincipal,
-    principalDescription,
-    type PrincipalJson,
-} from './principal';
+import { isSystemUser, parsePrincipal, principalDescription, type PrincipalJson } from './principal';
 
 const KEYS = ['user:system:su', 'user:myidp:john', 'group:myidp:editors', 'role:cms.admin', 'role:system.everyone'];
 
@@ -88,12 +82,11 @@ describe('system principals', () => {
         expect(AUTHENTICATED_ROLE_KEY).toBe(RoleKeys.AUTHENTICATED.toString());
     });
 
-    it('should tell the anonymous user and the system users apart the way the legacy key does', () => {
+    it('should tell the system users apart the way the legacy key does', () => {
         for (const key of [...KEYS, 'user:system:anonymous']) {
             const legacy = LegacyPrincipalKey.fromString(key);
             const parsed = fromLegacyPrincipalKey(legacy);
 
-            expect(isAnonymousPrincipal(parsed), key).toBe(legacy.isAnonymous());
             expect(isSystemUser(parsed), key).toBe(
                 legacy.equals(LegacyPrincipalKey.ofAnonymous()) || legacy.equals(LegacyPrincipalKey.ofSU()),
             );

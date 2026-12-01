@@ -23,6 +23,4 @@ export function parsePrincipal(json: PrincipalJson): Principal {
 export const principalDescription = (principal: Principal): string | undefined =>
     (principal as { description?: string }).description;
 
-export const isAnonymousPrincipal = (key: PrincipalKey): boolean => key === ANONYMOUS_USER_KEY;
-
 export const isSystemUser = (key: PrincipalKey): boolean => key === ANONYMOUS_USER_KEY || key === SUPER_USER_KEY;

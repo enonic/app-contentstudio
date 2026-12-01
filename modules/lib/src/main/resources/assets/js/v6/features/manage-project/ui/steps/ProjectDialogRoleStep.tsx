@@ -12,9 +12,9 @@ import { PrincipalLabelOption, PrincipalSelector } from '../../../shared/selecto
 import { getProjectDetailedPermissions } from '../../../../shared/lib/url/projects';
 import { PrincipalLabel } from '../../../../shared/ui/PrincipalLabel';
 import { GridSelectorCell } from '../../../../shared/ui/GridSelectorCell';
-import { isAnonymousPrincipal } from '../../../../shared/lib/cms/security/principal';
+import { isSystemUser } from '../../../../shared/lib/cms/security/principal';
 
-const filterAnonymousUserOut = (principal: Principal) => !isAnonymousPrincipal(principal.key);
+const filterSystemUsersOut = (principal: Principal) => !isSystemUser(principal.key);
 const ROLE_PRINCIPAL_TYPES: PrincipalType[] = ['user', 'group'];
 const PRINCIPAL_SEARCH_DEBOUNCE_MS = 500;
 
@@ -55,7 +55,7 @@ export const ProjectDialogRoleStepContent = ({
     const [openSelector, setOpenSelector] = useState<string | null>(null);
     const { options: principalOptions, onSearchChange: onPrincipalSearchChange } = usePrincipalOptions({
         allowedTypes: ROLE_PRINCIPAL_TYPES,
-        customFilter: filterAnonymousUserOut,
+        customFilter: filterSystemUsersOut,
     });
 
     const selectedPrincipals = useMemo(

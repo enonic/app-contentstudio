@@ -11,13 +11,13 @@ import {
     setProjectDialogPermissions,
 } from '../../model/projectDialog.store';
 import { $principals, getPrincipalsByKeys, usePrincipalOptions } from '../../../../entities/principal';
-import { isAnonymousPrincipal } from '../../../../shared/lib/cms/security/principal';
+import { isSystemUser } from '../../../../shared/lib/cms/security/principal';
 import { fromLegacyPrincipalKey } from '../../../../shared/lib/cms/security/legacy';
 import { InlineButton } from '../../../../shared/ui/InlineButton';
 import { ItemLabel } from '../../../../shared/ui/ItemLabel';
 import { PrincipalLabelOption, PrincipalSelector } from '../../../shared/selectors/principal';
 
-const filterAnonymousUserOut = (principal: Principal) => !isAnonymousPrincipal(principal.key);
+const filterSystemUsersOut = (principal: Principal) => !isSystemUser(principal.key);
 const ACCESS_PRINCIPAL_TYPES: PrincipalType[] = ['user', 'group'];
 const PRINCIPAL_SEARCH_DEBOUNCE_MS = 500;
 
@@ -57,7 +57,7 @@ export const ProjectDialogAccessStepContent = ({
     const [accessModeValue, setAccessModeValue] = useState(accessMode || '');
     const { options: principalOptions, onSearchChange: onPrincipalSearchChange } = usePrincipalOptions({
         allowedTypes: ACCESS_PRINCIPAL_TYPES,
-        customFilter: filterAnonymousUserOut,
+        customFilter: filterSystemUsersOut,
     });
 
     const selectedPrincipals = useMemo(
