@@ -117,6 +117,7 @@ import com.enonic.app.contentstudio.rest.resource.content.task.PublishRunnableTa
 import com.enonic.app.contentstudio.rest.resource.content.task.UnpublishRunnableTask;
 import com.enonic.app.contentstudio.rest.resource.schema.content.ContentTypeIconResolver;
 import com.enonic.app.contentstudio.rest.resource.schema.content.ContentTypeIconUrlResolver;
+import com.enonic.app.contentstudio.rest.resource.schema.content.LocaleMessageResolver;
 import com.enonic.xp.app.ApplicationWildcardMatcher;
 import com.enonic.xp.attachment.Attachment;
 import com.enonic.xp.attachment.AttachmentNames;
@@ -133,6 +134,7 @@ import com.enonic.xp.content.Content;
 import com.enonic.xp.content.ContentAlreadyExistsException;
 import com.enonic.xp.content.ContentConstants;
 import com.enonic.xp.content.ContentDependencies;
+import com.enonic.xp.content.ContentDependenciesAggregation;
 import com.enonic.xp.content.ContentId;
 import com.enonic.xp.content.ContentIds;
 import com.enonic.xp.content.ContentIndexPath;
@@ -198,6 +200,7 @@ import com.enonic.xp.query.parser.QueryParser;
 import com.enonic.xp.repository.IndexException;
 import com.enonic.xp.repository.RepositoryId;
 import com.enonic.xp.schema.content.ContentType;
+import com.enonic.xp.schema.content.ContentTypeName;
 import com.enonic.xp.schema.content.ContentTypeService;
 import com.enonic.xp.schema.content.GetContentTypeParams;
 import com.enonic.xp.security.Principal;
@@ -634,24 +637,50 @@ public final class ContentResource
         final Map<String, DependenciesJson> result = new HashMap<>();
         final ContentTypeIconUrlResolver resolver =
             new ContentTypeIconUrlResolver( new ContentTypeIconResolver( contentTypeService ), request );
+        final List<Locale> locales = Collections.list( request.getLocales() );
 
         params.getContentIds().forEach( ( id -> {
             final ContentDependencies dependencies = contentService.getDependencies( id );
 
             final List<DependenciesAggregationJson> inbound = dependencies.getInbound()
                 .stream()
-                .map( aggregation -> new DependenciesAggregationJson( aggregation, resolver ) )
+                .map( aggregation -> createDependenciesAggregationJson( aggregation, resolver, locales ) )
                 .collect( Collectors.toList() );
 
             final List<DependenciesAggregationJson> outbound = dependencies.getOutbound()
                 .stream()
-                .map( aggregation -> new DependenciesAggregationJson( aggregation, resolver ) )
+                .map( aggregation -> createDependenciesAggregationJson( aggregation, resolver, locales ) )
                 .collect( Collectors.toList() );
 
             result.put( id.toString(), new DependenciesJson( inbound, outbound ) );
         } ) );
 
         return result;
+    }
+
+    private DependenciesAggregationJson createDependenciesAggregationJson( final ContentDependenciesAggregation aggregation,
+                                                                           final ContentTypeIconUrlResolver resolver,
+                                                                           final List<Locale> locales )
+    {
+        return new DependenciesAggregationJson( aggregation, resolver, resolveContentTypeTitle( aggregation.getType(), locales ) );
+    }
+
+    private String resolveContentTypeTitle( final ContentTypeName name, final List<Locale> locales )
+    {
+        final ContentType contentType = contentTypeService.getByName( new GetContentTypeParams().contentTypeName( name ) );
+
+        if ( contentType == null )
+        {
+            return null;
+        }
+
+        if ( nullToEmpty( contentType.getTitleI18nKey() ).isBlank() )
+        {
+            return contentType.getTitle();
+        }
+
+        return new LocaleMessageResolver( localeService, name.getApplicationKey(), Collections.enumeration( locales ) ).localizeMessage(
+            contentType.getTitleI18nKey(), contentType.getTitle() );
     }
 
     @POST
