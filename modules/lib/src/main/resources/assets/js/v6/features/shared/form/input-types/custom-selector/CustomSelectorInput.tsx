@@ -69,6 +69,7 @@ export const CustomSelectorInput = ({
     const loadingLabel: string = useI18n('field.search.loading');
     const errorLabel: string = useI18n('field.search.error');
     const noExtensionOrServiceLabel: string = useI18n('field.customSelector.noService');
+    const applyLabel: string = useI18n('action.apply');
 
     // Constants
     const resolvedSelectionMode = occurrences.getMaximum() === 1 ? 'single' : 'staged';
@@ -122,7 +123,7 @@ export const CustomSelectorInput = ({
                             <Combobox.Search>
                                 <Combobox.SearchIcon />
                                 <Combobox.Input placeholder={placeholder} />
-                                {resolvedSelectionMode === 'staged' && <Combobox.Apply />}
+                                {resolvedSelectionMode === 'staged' && <Combobox.Apply label={applyLabel} />}
                                 <Combobox.Toggle />
                             </Combobox.Search>
                         </Combobox.Control>
