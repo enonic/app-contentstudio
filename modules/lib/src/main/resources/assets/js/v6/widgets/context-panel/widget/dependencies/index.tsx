@@ -18,6 +18,7 @@ export type DependencyItem = {
     itemCount: number;
     iconUrl: string;
     contentType: ContentTypeName;
+    title?: string;
 };
 
 const DEPENDENCIES_WIDGET_NAME = 'DependenciesWidget';
@@ -55,6 +56,7 @@ const DependenciesWidget = (): ReactElement => {
                     itemCount: item.count,
                     iconUrl: item.iconUrl,
                     contentType: new ContentTypeName(item.type),
+                    title: item.title,
                 }));
 
                 setInboundDependencies(inbound);
@@ -64,6 +66,7 @@ const DependenciesWidget = (): ReactElement => {
                     itemCount: item.count,
                     iconUrl: item.iconUrl,
                     contentType: new ContentTypeName(item.type),
+                    title: item.title,
                 }));
 
                 setOutboundDependencies(outbound);

@@ -1,14 +1,13 @@
-import { ContentTypeName } from '@enonic/lib-admin-ui/schema/content/ContentTypeName';
 import { Button } from '@enonic/ui';
 import { ReactElement, useCallback } from 'react';
 import { DependencyItem } from '.';
+import { createDependencyLabel } from './createDependencyLabel';
 import { DependencyParams } from '../../../../../app/browse/DependencyParams';
 import { DependencyType } from '../../../../../app/browse/DependencyType';
 import { ShowDependenciesEvent } from '../../../../../app/browse/ShowDependenciesEvent';
 import { ContentId } from '../../../../../app/content/ContentId';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
 import { ContentIcon } from '../../../../shared/ui/icons/ContentIcon';
-import { capitalize } from '../../../../shared/lib/format/capitalize';
 
 type DependenciesProps = {
     type: DependencyType;
@@ -84,7 +83,7 @@ const DependenciesList = ({ type, dependencies, contentId }: DependenciesProps) 
                         size="sm"
                         className="flex justify-start items-center gap-2.5 w-full"
                         onClick={() => onDependencyClick(dependency)}
-                        label={createLabel(dependency.contentType, dependency.itemCount)}
+                        label={createDependencyLabel(dependency.contentType, dependency.itemCount, dependency.title)}
                     >
                         <ContentIcon
                             contentType={dependency.contentType.toString()}
@@ -115,16 +114,3 @@ const ShowAllButton = ({ type, contentId, total }: ShowAllButtonProps) => {
 };
 
 ShowAllButton.displayName = 'ShowAllButton';
-
-function createLabel(contentType: ContentTypeName, itemCount: number): string {
-    const name = contentType.toString().split(':').pop();
-
-    if (!name) return contentType.toString();
-
-    const ctyName = name
-        .split('-')
-        .map((s) => capitalize(s))
-        .join(' ');
-
-    return `${ctyName} (${itemCount})`;
-}

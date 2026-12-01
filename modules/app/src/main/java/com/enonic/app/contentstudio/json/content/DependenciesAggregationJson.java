@@ -12,19 +12,15 @@ public class DependenciesAggregationJson
 
     private final String iconUrl;
 
+    private final String title;
+
     public DependenciesAggregationJson( final ContentDependenciesAggregation aggregation,
-                                        final ContentTypeIconUrlResolver contentTypeIconUrlResolver )
+                                        final ContentTypeIconUrlResolver contentTypeIconUrlResolver, final String title )
     {
         this.type = aggregation.getType().toString();
         this.count = aggregation.getCount();
         this.iconUrl = contentTypeIconUrlResolver.resolve( ContentTypeName.from( this.type ) );
-    }
-
-    public DependenciesAggregationJson( final String type, final Long count, final String iconUrl )
-    {
-        this.type = type;
-        this.count = count;
-        this.iconUrl = iconUrl;
+        this.title = title;
     }
 
     public String getType()
@@ -40,5 +36,10 @@ public class DependenciesAggregationJson
     public String getIconUrl()
     {
         return iconUrl;
+    }
+
+    public String getTitle()
+    {
+        return title;
     }
 }

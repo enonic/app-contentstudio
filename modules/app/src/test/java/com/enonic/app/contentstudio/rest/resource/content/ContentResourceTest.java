@@ -46,6 +46,8 @@ import com.enonic.app.contentstudio.json.content.ContentTreeSelectorListJson;
 import com.enonic.app.contentstudio.json.content.ContentVersionJson;
 import com.enonic.app.contentstudio.json.content.ContentsExistByPathJson;
 import com.enonic.app.contentstudio.json.content.ContentsExistJson;
+import com.enonic.app.contentstudio.json.content.DependenciesAggregationJson;
+import com.enonic.app.contentstudio.json.content.DependenciesJson;
 import com.enonic.app.contentstudio.json.content.GetContentVersionsResultJson;
 import com.enonic.app.contentstudio.json.content.attachment.AttachmentJson;
 import com.enonic.app.contentstudio.json.task.TaskResultJson;
@@ -147,6 +149,8 @@ import com.enonic.xp.descriptor.DescriptorKey;
 import com.enonic.xp.extractor.BinaryExtractor;
 import com.enonic.xp.extractor.ExtractedData;
 import com.enonic.xp.form.Form;
+import com.enonic.xp.i18n.LocaleService;
+import com.enonic.xp.i18n.MessageBundle;
 import com.enonic.xp.icon.Icon;
 import com.enonic.xp.index.ChildOrder;
 import com.enonic.xp.jaxrs.impl.MockRestResponse;
@@ -1818,6 +1822,7 @@ public class ContentResourceTest
     public void getDependencies()
     {
         ContentResource contentResource = getResourceInstance();
+        contentResource.setLocaleService( mock( LocaleService.class ) );
 
         Content content1 = createContent( "content-id1", "content-name1", "myapplication:content-type" );
         Content content2 = createContent( "content-id2", "content-name2", "myapplication:content-type" );
@@ -1847,6 +1852,77 @@ public class ContentResourceTest
         assertEquals( 1L, result.getDependencies().get( content1.getId().toString() ).getOutbound().get( 0 ).getCount() );
         assertEquals( ContentTypeName.media().toString(),
                       result.getDependencies().get( content1.getId().toString() ).getOutbound().get( 0 ).getType() );
+    }
+
+    @Test
+    public void getDependencies_content_type_titles()
+    {
+        ContentResource contentResource = getResourceInstance();
+
+        final Locale norwegian = Locale.forLanguageTag( "no" );
+        when( request.getLocales() ).thenReturn( Collections.enumeration( List.of( norwegian ) ) );
+
+        final ApplicationKey blogApp = ApplicationKey.from( "com.example.blog" );
+        final ApplicationKey shopApp = ApplicationKey.from( "com.example.shop" );
+
+        final MessageBundle blogBundle = mock( MessageBundle.class );
+        when( blogBundle.localize( "article.title" ) ).thenReturn( "Artikkel" );
+
+        final MessageBundle shopBundle = mock( MessageBundle.class );
+        when( shopBundle.localize( "product.title" ) ).thenReturn( "Produkt" );
+
+        final LocaleService localeService = mock( LocaleService.class );
+        when( localeService.getSupportedLocale( List.of( norwegian ), blogApp ) ).thenReturn( norwegian );
+        when( localeService.getSupportedLocale( List.of( norwegian ), shopApp ) ).thenReturn( norwegian );
+        when( localeService.getBundle( blogApp, norwegian ) ).thenReturn( blogBundle );
+        when( localeService.getBundle( shopApp, norwegian ) ).thenReturn( shopBundle );
+        contentResource.setLocaleService( localeService );
+
+        knownContentTypes.add( createContentType( "com.example.blog:article", "Article", "article.title" ) );
+        knownContentTypes.add( createContentType( "com.example.shop:product", "Product", "product.title" ) );
+        knownContentTypes.add( createContentType( "com.example.blog:note", "Note", "note.title" ) );
+        knownContentTypes.add( createContentType( "com.example.blog:plain", "Plain type", null ) );
+
+        Content content = createContent( "content-id1", "content-name1", "myapplication:content-type" );
+
+        when( contentService.getDependencies( content.getId() ) ).thenReturn( ContentDependencies.create()
+                                                                                  .inboundDependencies(
+                                                                                      List.of( createAggregation( "com.example.blog:article" ),
+                                                                                               createAggregation(
+                                                                                                   "com.example.shop:product" ) ) )
+                                                                                  .outboundDependencies(
+                                                                                      List.of( createAggregation( "com.example.shop:product" ),
+                                                                                               createAggregation( "com.example.blog:article" ),
+                                                                                               createAggregation( "com.example.blog:note" ),
+                                                                                               createAggregation( "com.example.blog:plain" ),
+                                                                                               createAggregation(
+                                                                                                   "com.example.blog:removed" ) ) )
+                                                                                  .build() );
+
+        GetDependenciesResultJson result = contentResource.getDependencies(
+            new GetDependenciesJson( List.of( content.getId().toString() ), ContentConstants.BRANCH_DRAFT.getValue() ), request );
+
+        final DependenciesJson dependencies = result.getDependencies().get( content.getId().toString() );
+
+        assertEquals( List.of( "Artikkel", "Produkt" ),
+                      dependencies.getInbound().stream().map( DependenciesAggregationJson::getTitle ).toList() );
+        assertEquals( Arrays.asList( "Produkt", "Artikkel", "Note", "Plain type", null ),
+                      dependencies.getOutbound().stream().map( DependenciesAggregationJson::getTitle ).toList() );
+    }
+
+    private ContentDependenciesAggregation createAggregation( final String contentTypeName )
+    {
+        return new ContentDependenciesAggregation( ContentTypeName.from( contentTypeName ), 1L );
+    }
+
+    private ContentType createContentType( final String name, final String title, final String titleI18nKey )
+    {
+        return ContentType.create()
+            .superType( ContentTypeName.structured() )
+            .name( name )
+            .title( title )
+            .titleI18nKey( titleI18nKey )
+            .build();
     }
 
     @Test
