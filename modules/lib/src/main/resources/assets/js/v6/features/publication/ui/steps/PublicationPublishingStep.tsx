@@ -1,0 +1,34 @@
+// Second step of the publication dialog: assignees, schedule, title and comment.
+
+import { Dialog } from '@enonic/ui';
+import { useStore } from '@nanostores/preact';
+import { type ReactElement } from 'react';
+import { $isPublicationNextAllowed, type PublicationDialogStep } from '../../model/publicationDialog.store';
+import { $publicationFieldStates } from '../../model/publicationFields.store';
+import { PublicationAssignField } from '../fields/PublicationAssignField';
+import { PublicationCommentField } from '../fields/PublicationCommentField';
+import { PublicationScheduleField } from '../fields/PublicationScheduleField';
+import { PublicationTitleField } from '../fields/PublicationTitleField';
+
+const PUBLICATION_PUBLISHING_STEP_NAME = 'PublicationPublishingStep';
+
+const STEP: PublicationDialogStep = 'publishing';
+
+export const PublicationPublishingStep = (): ReactElement => {
+    const isNextAllowed = useStore($isPublicationNextAllowed);
+    const { assign, schedule, title, comment } = useStore($publicationFieldStates);
+
+    return (
+        // Locked, the step cannot be moved to: "Next" and its dot disable themselves.
+        <Dialog.StepContent step={STEP} locked={!isNextAllowed}>
+            <div className="flex flex-col gap-7.5">
+                {assign.visible && <PublicationAssignField />}
+                {schedule.visible && <PublicationScheduleField />}
+                {title.visible && <PublicationTitleField />}
+                {comment.visible && <PublicationCommentField />}
+            </div>
+        </Dialog.StepContent>
+    );
+};
+
+PublicationPublishingStep.displayName = PUBLICATION_PUBLISHING_STEP_NAME;
