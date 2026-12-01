@@ -36,6 +36,7 @@ export const ContentTypeFilterInput = ({
     const loadingLabel: string = useI18n('field.search.loading');
     const emptyLabel = useI18n('field.option.noitems');
     const errorLabel = useI18n('field.search.error');
+    const applyLabel = useI18n('action.apply');
 
     // Constants
     const resolvedSelectionMode = occurrences.getMaximum() === 1 ? 'single' : 'staged';
@@ -77,7 +78,7 @@ export const ContentTypeFilterInput = ({
                             <Combobox.Search>
                                 <Combobox.SearchIcon />
                                 <Combobox.Input placeholder={placeholder} />
-                                {resolvedSelectionMode === 'staged' && <Combobox.Apply />}
+                                {resolvedSelectionMode === 'staged' && <Combobox.Apply label={applyLabel} />}
                                 <Combobox.Toggle />
                             </Combobox.Search>
                         </Combobox.Control>

@@ -17,6 +17,7 @@ import { $projects } from '../../../entities/project';
 import { projectsToTreeListItems, searchProjectsToListItems } from '../../../shared/lib/url/projects';
 import { ProjectLabel } from '../../../entities/project/ui/ProjectLabel';
 import { useComboboxCollapse } from './shared/useComboboxCollapse';
+import { useI18n } from '../../../shared/lib/hooks/useI18n';
 
 type ProjectSelectorProps = {
     selection: readonly string[];
@@ -48,6 +49,7 @@ export const ProjectSelector = (props: ProjectSelectorProps): ReactElement => {
     // Hooks
     const { projects } = useStore($projects);
     const baseId = useId();
+    const applyLabel = useI18n('action.apply');
     const inputId = `${PROJECT_SELECTOR_NAME}-${baseId}-input`;
     const [searchValue, setSearchValue] = useState<string | undefined>();
     const [expanded, setExpanded] = useState<string[]>([]);
@@ -113,7 +115,7 @@ export const ProjectSelector = (props: ProjectSelectorProps): ReactElement => {
                             <Combobox.Search>
                                 <Combobox.SearchIcon />
                                 <Combobox.Input ref={inputRef} id={inputId} placeholder={placeholder} />
-                                <Combobox.Apply />
+                                <Combobox.Apply label={applyLabel} />
                                 <Combobox.Toggle />
                             </Combobox.Search>
                         </Combobox.Control>

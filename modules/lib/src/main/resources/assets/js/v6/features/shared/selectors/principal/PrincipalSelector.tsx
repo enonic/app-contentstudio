@@ -1,6 +1,7 @@
 import { Combobox, IconButton, ListItem, Listbox, cn } from '@enonic/ui';
 import { X } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { useI18n } from '../../../../shared/lib/hooks/useI18n';
 import { createDebounce } from '../../../../shared/lib/timing/createDebounce';
 import { useComboboxCollapse } from '../shared/useComboboxCollapse';
 import { PrincipalOptionItem } from './PrincipalOptionItem';
@@ -79,6 +80,7 @@ export const PrincipalSelector = ({
     debounceMs = DEFAULT_DEBOUNCE_MS,
     className,
 }: PrincipalSelectorProps): ReactElement => {
+    const defaultApplyLabel = useI18n('action.apply');
     const [open, setOpen] = useState(false);
     const [inputValue, setInputValue] = useState('');
     // Null until this instance has searched. The option source can outlive the selector — the issue
@@ -197,7 +199,9 @@ export const PrincipalSelector = ({
                                     placeholder={searchPlaceholder ?? placeholder}
                                     aria-label={ariaLabel}
                                 />
-                                {selectionMode === 'staged' && <Combobox.Apply label={applyLabel} />}
+                                {selectionMode === 'staged' && (
+                                    <Combobox.Apply label={applyLabel ?? defaultApplyLabel} />
+                                )}
                                 <Combobox.Toggle />
                             </Combobox.Search>
                         </Combobox.Control>
