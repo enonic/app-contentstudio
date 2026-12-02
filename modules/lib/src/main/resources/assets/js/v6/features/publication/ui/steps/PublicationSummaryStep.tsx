@@ -1,11 +1,12 @@
 // Third step of the publication dialog: the summary of what is about to be submitted.
-// Empty for now.
 
 import { Dialog } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
 import { type ReactElement } from 'react';
+import { Timeline } from '../../../../shared/ui/timeline';
 import { type PublicationDialogStep } from '../../model/publicationDialog.store';
 import { $isPublicationSubmitAllowed } from '../../model/publicationFields.store';
+import { PublicationSummaryItemsEntry } from '../summary/PublicationSummaryItemsEntry';
 
 const PUBLICATION_SUMMARY_STEP_NAME = 'PublicationSummaryStep';
 
@@ -16,7 +17,11 @@ export const PublicationSummaryStep = (): ReactElement => {
 
     return (
         // Locked, the step cannot be moved to: "Next" and its dot disable themselves.
-        <Dialog.StepContent step={STEP} locked={!isSubmitAllowed} />
+        <Dialog.StepContent step={STEP} locked={!isSubmitAllowed}>
+            <Timeline>
+                <PublicationSummaryItemsEntry />
+            </Timeline>
+        </Dialog.StepContent>
     );
 };
 
