@@ -12,6 +12,7 @@ import { PublicationDialogHeader } from './PublicationDialogHeader';
 import { PublicationProgressContent } from './PublicationProgressContent';
 import { PublicationItemsStep } from './steps/PublicationItemsStep';
 import { PublicationPublishingStep } from './steps/PublicationPublishingStep';
+import { PublicationSummaryStep } from './steps/PublicationSummaryStep';
 
 const PUBLICATION_DIALOG_NAME = 'PublicationDialog';
 
@@ -49,6 +50,7 @@ export const PublicationDialog = (): ReactElement => {
                         <Dialog.Body className="p-2 -m-2">
                             <PublicationItemsStep />
                             <PublicationPublishingStep />
+                            <PublicationSummaryStep />
                         </Dialog.Body>
 
                         <Dialog.Footer className="flex flex-col">

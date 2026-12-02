@@ -13,6 +13,7 @@ const PUBLICATION_DIALOG_HEADER_NAME = 'PublicationDialogHeader';
 const STEP_TITLE_KEYS: Record<PublicationDialogStep, string> = {
     items: 'dialog.publication.step.items',
     publishing: 'dialog.publication.step.publishing',
+    summary: 'dialog.publication.step.summary',
 };
 
 export const PublicationDialogHeader = (): ReactElement => {
