@@ -56,11 +56,11 @@ export const PublicationSummaryPublishingEntry = (): ReactElement => {
                 </Timeline.Icon>
             </Timeline.Entry>
 
-            {scheduleFrom != null ? (
-                <ScheduleRow label={fromLabel} text={formatDate(scheduleFrom)} note={note} />
-            ) : (
-                <ScheduleRow label={fromLabel} text={nowLabel} />
-            )}
+            <ScheduleRow
+                label={fromLabel}
+                text={scheduleFrom != null ? formatDate(scheduleFrom) : nowLabel}
+                note={note}
+            />
             {scheduleTo != null && <ScheduleRow label={toLabel} text={formatDate(scheduleTo)} note={note} />}
         </>
     );
