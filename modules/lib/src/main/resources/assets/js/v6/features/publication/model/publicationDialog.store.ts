@@ -16,7 +16,7 @@ import {
 } from '../../../shared/lib/cms/content/dependantsSelection';
 import { hasContentIdInIds, isIdsEqual } from '../../../shared/lib/cms/content/ids';
 
-export const PUBLICATION_DIALOG_STEPS = ['items', 'publishing'] as const;
+export const PUBLICATION_DIALOG_STEPS = ['items', 'publishing', 'summary'] as const;
 
 export type PublicationDialogStep = (typeof PUBLICATION_DIALOG_STEPS)[number];
 

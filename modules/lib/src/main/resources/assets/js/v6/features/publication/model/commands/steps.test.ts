@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ContentId } from '../../../../../app/content/ContentId';
 import { $publicationDialog, INITIAL_PUBLICATION_DIALOG_STATE } from '../publicationDialog.store';
+import { $publicationFields, INITIAL_PUBLICATION_FIELDS_STATE } from '../publicationFields.store';
 import { setPublicationDialogStep } from './steps';
 
 vi.mock('../../../../../app/settings/data/project/ProjectHelper', () => ({
@@ -15,6 +16,7 @@ describe('publication dialog step commands', () => {
             open: true,
             publishableIds: [new ContentId('a')],
         });
+        $publicationFields.set({ ...INITIAL_PUBLICATION_FIELDS_STATE });
     });
 
     afterEach(() => {
@@ -37,7 +39,7 @@ describe('publication dialog step commands', () => {
         });
 
         it('should ignore an unknown step', () => {
-            setPublicationDialogStep('summary');
+            setPublicationDialogStep('review');
 
             expect($publicationDialog.get().step).toBe('items');
         });
@@ -71,6 +73,31 @@ describe('publication dialog step commands', () => {
             setPublicationDialogStep('publishing');
 
             $publicationDialog.setKey('failed', true);
+
+            expect($publicationDialog.get().step).toBe('publishing');
+        });
+
+        it('should show the summary when the dialog can be submitted', () => {
+            setPublicationDialogStep('publishing');
+
+            setPublicationDialogStep('summary');
+
+            expect($publicationDialog.get().step).toBe('summary');
+        });
+
+        it('should refuse the summary while a field asked for is empty', () => {
+            setPublicationDialogStep('publishing');
+            $publicationFields.setKey('assignChecked', true);
+
+            setPublicationDialogStep('summary');
+
+            expect($publicationDialog.get().step).toBe('publishing');
+        });
+
+        it('should go back from the summary', () => {
+            setPublicationDialogStep('summary');
+
+            setPublicationDialogStep('publishing');
 
             expect($publicationDialog.get().step).toBe('publishing');
         });

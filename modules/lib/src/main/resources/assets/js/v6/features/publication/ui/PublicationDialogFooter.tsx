@@ -33,6 +33,7 @@ export const PublicationDialogFooter = (): ReactElement => {
     const publishNowCountLabel = useI18n('action.publishNowCount', publishableCount);
 
     const isFirstStep = step === 'items';
+    const isLastStep = step === 'summary';
     const publishNowLabel = publishableCount > 1 ? publishNowCountLabel : publishNowSingleLabel;
 
     return (
@@ -63,13 +64,13 @@ export const PublicationDialogFooter = (): ReactElement => {
                     />
                 )}
 
-                {isFirstStep ? (
+                {isLastStep ? (
+                    <SubmitButton />
+                ) : (
                     // ? Disables itself while the next step is locked.
                     <Stepper.Next asChild>
                         <Button size="lg" variant="solid" label={nextLabel} />
                     </Stepper.Next>
-                ) : (
-                    <SubmitButton />
                 )}
             </div>
         </div>
