@@ -23,6 +23,13 @@ export type PublicationDialogStep = (typeof PUBLICATION_DIALOG_STEPS)[number];
 /** What the user may do with the items the dialog was opened with. */
 export type PublicationCapability = 'publish' | 'request' | 'publish-request' | 'none';
 
+/** How many of the listed items fail each check. All zero when every check passes. */
+export type PublicationCheckCounts = {
+    inProgress: number;
+    invalid: number;
+    notPublishable: number;
+};
+
 /** What is being sent to the server. A publish and a schedule run as a task; a request does not. */
 export type PublicationSubmitting = 'publish' | 'schedule' | 'request';
 
@@ -231,6 +238,19 @@ export const $publicationCapability = computed(
 
         return canRequest ? 'request' : 'none';
     },
+);
+
+/**
+ * The checks as the user is told about them. Who can only request publishing is not held back
+ * by what they cannot publish, so that check counts nothing for them.
+ */
+export const $publicationCheckCounts = computed(
+    [$publicationDialog, $publicationCapability],
+    ({ inProgressIds, invalidIds, notPublishableIds }, capability): PublicationCheckCounts => ({
+        inProgress: inProgressIds.length,
+        invalid: invalidIds.length,
+        notPublishable: capability === 'request' ? 0 : notPublishableIds.length,
+    }),
 );
 
 /**
