@@ -3,6 +3,7 @@ import { useStore } from '@nanostores/preact';
 import { type ReactElement, useMemo } from 'react';
 import { DescriptorBasedComponent } from '../../../../../../../app/page/region/DescriptorBasedComponent';
 import { FormRenderer } from '../../../../../../features/shared/form/FormRenderer';
+import { $savedRevision } from '../../../../../../features/shared/form/savedRevision.store';
 import { getAiFieldRegistry } from '../../../../../../features/ai/ai.field-registry';
 import { $inspectedItem, $inspectedPath, $isPageLocked } from '../../../../model/page-editor';
 import { $componentConfigDescriptor } from '../../../../model/component-inspection.store';
@@ -20,6 +21,7 @@ export const ComponentInspectionPanel = ({ componentType }: ComponentInspectionP
     const inspectedPath = useStore($inspectedPath);
     const isPageLocked = useStore($isPageLocked);
     const descriptor = useStore($componentConfigDescriptor);
+    const savedRevision = useStore($savedRevision);
 
     const isDescriptorComponent = item instanceof DescriptorBasedComponent;
     const hasDescriptor = isDescriptorComponent && item.hasDescriptor();
@@ -49,6 +51,7 @@ export const ComponentInspectionPanel = ({ componentType }: ComponentInspectionP
                         propertySet={configRoot}
                         enabled={!isPageLocked}
                         applicationKey={applicationKey}
+                        savedRevision={savedRevision}
                     />
                 </FieldRegistryProvider>
             )}

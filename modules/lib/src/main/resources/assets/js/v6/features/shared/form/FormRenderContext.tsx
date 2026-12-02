@@ -1,9 +1,10 @@
-import type {ApplicationKey} from '@enonic/lib-admin-ui/application/ApplicationKey';
-import {type ReactElement, type ReactNode, createContext, useContext, useMemo} from 'react';
+import type { ApplicationKey } from '@enonic/lib-admin-ui/application/ApplicationKey';
+import { type ReactElement, type ReactNode, createContext, useContext, useMemo } from 'react';
 
 type FormRenderContextValue = {
     enabled: boolean;
     applicationKey?: ApplicationKey;
+    savedRevision?: number;
 };
 
 const FormRenderContext = createContext<FormRenderContextValue | undefined>(undefined);
@@ -11,17 +12,19 @@ const FormRenderContext = createContext<FormRenderContextValue | undefined>(unde
 type FormRenderProviderProps = {
     enabled: boolean;
     applicationKey?: ApplicationKey;
+    savedRevision?: number;
     children: ReactNode;
 };
 
-export const FormRenderProvider = ({enabled, applicationKey, children}: FormRenderProviderProps): ReactElement => {
-    const value = useMemo(() => ({enabled, applicationKey}), [enabled, applicationKey]);
+export const FormRenderProvider = ({
+    enabled,
+    applicationKey,
+    savedRevision,
+    children,
+}: FormRenderProviderProps): ReactElement => {
+    const value = useMemo(() => ({ enabled, applicationKey, savedRevision }), [enabled, applicationKey, savedRevision]);
 
-    return (
-        <FormRenderContext.Provider value={value}>
-            {children}
-        </FormRenderContext.Provider>
-    );
+    return <FormRenderContext.Provider value={value}>{children}</FormRenderContext.Provider>;
 };
 
 FormRenderProvider.displayName = 'FormRenderProvider';

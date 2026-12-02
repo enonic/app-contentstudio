@@ -49,6 +49,8 @@ import { SiteConfiguratorDescriptor } from '../../../features/shared/form/input-
 // * State
 //
 
+export { $savedRevision, markFormSaved } from '../../../features/shared/form/savedRevision.store';
+
 export const $validationVisibility = atom<ValidationVisibility>('none');
 
 // Tracks which tabs have invalid forms. Values are tab keys: 'content', 'page', or mixin name.

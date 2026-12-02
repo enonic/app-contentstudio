@@ -1,10 +1,11 @@
-import type {PropertySet} from '@enonic/lib-admin-ui/data/PropertySet';
-import type {FormOptionSet} from '@enonic/lib-admin-ui/form/set/optionset/FormOptionSet';
-import type {FormOptionSetOption} from '@enonic/lib-admin-ui/form/set/optionset/FormOptionSetOption';
-import {FieldError, useValidationVisibility, ValidationVisibilityProvider} from '@enonic/lib-admin-ui/form2';
-import {Checkbox} from '@enonic/ui';
-import {type ReactElement, useCallback, useMemo, useState} from 'react';
-import {FormItemRenderer} from '../../../FormItemRenderer';
+import type { PropertySet } from '@enonic/lib-admin-ui/data/PropertySet';
+import type { FormOptionSet } from '@enonic/lib-admin-ui/form/set/optionset/FormOptionSet';
+import type { FormOptionSetOption } from '@enonic/lib-admin-ui/form/set/optionset/FormOptionSetOption';
+import { FieldError, useValidationVisibility, ValidationVisibilityProvider } from '@enonic/lib-admin-ui/form2';
+import { Checkbox } from '@enonic/ui';
+import { type ReactElement, useCallback, useEffect, useMemo, useState } from 'react';
+import { FormItemRenderer } from '../../../FormItemRenderer';
+import { useFormRender } from '../../../FormRenderContext';
 
 type MultiSelectOptionsBodyProps = {
     enabled: boolean;
@@ -32,6 +33,11 @@ export const MultiSelectOptionsBody = ({
     // start in 'interactive' mode — errors only surface after the user touches a field.
     const [freshlySelected, setFreshlySelected] = useState<Set<string>>(new Set());
     const parentVisibility = useValidationVisibility();
+    const { savedRevision } = useFormRender();
+
+    useEffect(() => {
+        setFreshlySelected((prev) => (prev.size === 0 ? prev : new Set()));
+    }, [savedRevision]);
 
     const handleToggle = useCallback(
         (name: string) => {
@@ -71,7 +77,11 @@ export const MultiSelectOptionsBody = ({
                             <ValidationVisibilityProvider visibility={optionVisibility}>
                                 <div className="ml-1.75 flex flex-col gap-7.5 border-l border-l-bdr-soft pl-5">
                                     {formItems.map((formItem) => (
-                                        <FormItemRenderer key={formItem.getName()} formItem={formItem} propertySet={optionDataSet} />
+                                        <FormItemRenderer
+                                            key={formItem.getName()}
+                                            formItem={formItem}
+                                            propertySet={optionDataSet}
+                                        />
                                     ))}
                                 </div>
                             </ValidationVisibilityProvider>

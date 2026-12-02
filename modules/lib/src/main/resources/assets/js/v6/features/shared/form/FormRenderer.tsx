@@ -20,6 +20,7 @@ type FormRendererProps = {
     enabled?: boolean;
     applicationKey?: ApplicationKey;
     excludeInputTypes?: string[];
+    savedRevision?: number;
 };
 
 export const FormRenderer = ({
@@ -28,6 +29,7 @@ export const FormRenderer = ({
     enabled = true,
     applicationKey,
     excludeInputTypes,
+    savedRevision,
 }: FormRendererProps): ReactElement => {
     const existingHtmlAreaContext = useOptionalHtmlAreaContext();
 
@@ -45,7 +47,7 @@ export const FormRenderer = ({
               });
 
     const renderedForm = (
-        <FormRenderProvider enabled={enabled} applicationKey={applicationKey}>
+        <FormRenderProvider enabled={enabled} applicationKey={applicationKey} savedRevision={savedRevision}>
             <div className="flex flex-col gap-7.5" data-component="FormRenderer">
                 {items.map((item) => (
                     <FormItemRenderer key={item.getName()} formItem={item} propertySet={propertySet} />
