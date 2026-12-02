@@ -4,6 +4,7 @@
 
 import { Button, cn, Stepper } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
+import { LoaderCircle } from 'lucide-react';
 import { type ReactElement } from 'react';
 import { useI18n } from '../../../shared/lib/hooks/useI18n';
 import { publishPublicationItemsNow, submitPublicationDialog } from '../model/commands/submit';
@@ -84,7 +85,9 @@ PublicationDialogFooter.displayName = PUBLICATION_DIALOG_FOOTER_NAME;
 // *
 
 // The button of the last step: named after what the dialog does, with the count when above one.
+// A request is sent with the steps still on screen, so the button tells it is on its way.
 function SubmitButton(): ReactElement {
+    const { submitting } = useStore($publicationDialog, { keys: ['submitting'] });
     const action = useStore($publicationAction);
     const publishableCount = useStore($publicationPublishableCount);
     const isSubmitAllowed = useStore($isPublicationSubmitAllowed);
@@ -101,6 +104,8 @@ function SubmitButton(): ReactElement {
             ? { publish: publishCountLabel, schedule: scheduleCountLabel, request: requestCountLabel }
             : { publish: publishLabel, schedule: scheduleLabel, request: requestLabel };
 
+    const isSending = submitting === 'request';
+
     return (
         <Button
             size="lg"
@@ -108,6 +113,8 @@ function SubmitButton(): ReactElement {
             disabled={!isSubmitAllowed}
             onClick={submitPublicationDialog}
             label={labels[action]}
+            startIcon={isSending ? LoaderCircle : undefined}
+            startIconClassName={isSending ? 'animate-spin' : undefined}
         />
     );
 }
