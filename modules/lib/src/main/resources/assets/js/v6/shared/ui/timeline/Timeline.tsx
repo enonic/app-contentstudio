@@ -7,6 +7,7 @@
 // - Icons are opaque: the line runs behind them.
 // - Size an icon on its slot (`*:size-10`), not on the icon: the slot gives them all one size.
 // - The parts align by their first line, so keep one line height across an entry (`text-sm/6`).
+// - Set a run of entries apart from the one above with a group, padded: the line runs through it.
 
 import { cn } from '@enonic/ui';
 import { type ComponentPropsWithoutRef, type ReactElement } from 'react';
@@ -46,14 +47,16 @@ export type TimelineEntryProps = ComponentPropsWithoutRef<'li'> & {
 
 const TIMELINE_ENTRY_NAME = 'Timeline.Entry';
 
-// ? The line is placed in the icon column and spans the padding of the entry, so the pieces
-// ? of two entries meet. On the first entry it starts at the middle of the first line.
-const ENTRY_LINE_CLASS_NAME = cn(
+// ? The line is placed in the icon column and spans the padding of what draws it, so the
+// ? pieces of two entries meet.
+const LINE_CLASS_NAME = cn(
     'before:absolute before:inset-0 before:col-start-1 before:col-end-2',
     'before:mx-auto before:w-px before:bg-bdr-soft',
-    'first:before:top-[0.5lh]',
     'sm:before:col-start-2 sm:before:col-end-3',
 );
+
+// ? On the first entry the line starts at the middle of the first line.
+const ENTRY_LINE_CLASS_NAME = cn(LINE_CLASS_NAME, 'first:before:top-[0.5lh]');
 
 const TimelineEntry = ({
     className,
@@ -72,6 +75,35 @@ const TimelineEntry = ({
 );
 
 TimelineEntry.displayName = TIMELINE_ENTRY_NAME;
+
+//
+// * TimelineGroup
+//
+
+export type TimelineGroupProps = ComponentPropsWithoutRef<'li'> & {
+    'data-component'?: string;
+};
+
+const TIMELINE_GROUP_NAME = 'Timeline.Group';
+
+// ? Draws the line over its whole box, padding included. Its first entry starts its own piece
+// ? half a line down, as the first of a list, and the line of the group fills that in.
+const TimelineGroup = ({
+    className,
+    children,
+    'data-component': componentName = TIMELINE_GROUP_NAME,
+    ...props
+}: TimelineGroupProps): ReactElement => (
+    <li
+        data-component={componentName}
+        className={cn('relative col-span-full grid grid-cols-subgrid', LINE_CLASS_NAME, className)}
+        {...props}
+    >
+        <ol className="col-span-full grid grid-cols-subgrid">{children}</ol>
+    </li>
+);
+
+TimelineGroup.displayName = TIMELINE_GROUP_NAME;
 
 //
 // * TimelineLabel
@@ -180,6 +212,7 @@ TimelineText.displayName = TIMELINE_TEXT_NAME;
 
 export const Timeline = Object.assign(TimelineRoot, {
     Entry: TimelineEntry,
+    Group: TimelineGroup,
     Label: TimelineLabel,
     Icon: TimelineIcon,
     Dot: TimelineDot,
