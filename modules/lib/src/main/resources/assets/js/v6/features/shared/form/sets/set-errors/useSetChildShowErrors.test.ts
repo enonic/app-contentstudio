@@ -56,17 +56,17 @@ function setup(visibility: ValidationVisibility) {
 }
 
 describe('useSetChildShowErrors', () => {
-    it('keeps a fresh occurrence at none until it is edited', () => {
+    it('shows a fresh occurrence with the interactive visibility before it is edited', () => {
         const { view, addOccurrence } = setup('all');
 
         addOccurrence();
 
         expect(view.result.current.childValidationVisibility.get(0)).toBe('all');
-        expect(view.result.current.childValidationVisibility.get(1)).toBe('none');
+        expect(view.result.current.childValidationVisibility.get(1)).toBe('interactive');
         expect(view.result.current.childShowErrors.get(1)).toBe(false);
     });
 
-    it('moves an edited fresh occurrence to interactive without the header error', () => {
+    it('keeps an edited fresh occurrence at interactive without the header error', () => {
         const { view, addOccurrence, edit } = setup('all');
 
         edit(addOccurrence());
@@ -86,6 +86,6 @@ describe('useSetChildShowErrors', () => {
 
         addOccurrence();
 
-        expect(view.result.current.childValidationVisibility.get(2)).toBe('none');
+        expect(view.result.current.childValidationVisibility.get(2)).toBe('interactive');
     });
 });

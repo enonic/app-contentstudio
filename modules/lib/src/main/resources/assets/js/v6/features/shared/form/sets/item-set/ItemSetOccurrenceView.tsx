@@ -4,7 +4,7 @@ import { useI18n } from '../../../../../shared/lib/hooks/useI18n';
 import type { FormItem } from '@enonic/lib-admin-ui/form/FormItem';
 import type { PropertySet } from '@enonic/lib-admin-ui/data/PropertySet';
 import { useCloseOnScroll } from '../../../../../shared/lib/hooks/useCloseOnScroll';
-import { useIsNewOccurrence, useSetOccurrenceLabel } from '../set-occurrence';
+import { useIsNewOccurrence, useKeepBodyMounted, useSetOccurrenceLabel } from '../set-occurrence';
 import { MoreVertical } from 'lucide-react';
 import { SetConfirmDelete, SetConfirmOverlay, useConfirmPosition } from '../set-confirmation';
 import { Occurrences } from '@enonic/lib-admin-ui/form/Occurrences';
@@ -21,6 +21,7 @@ type ItemSetOccurrenceViewProps = {
     canRemove: boolean;
     occurrences: Occurrences;
     hasErrors: boolean;
+    keepMounted?: boolean;
     onAddAbove: (index: number) => void;
     onAddBelow: (index: number) => void;
     onToggle: (index: number) => void;
@@ -44,6 +45,7 @@ export const ItemSetOccurrenceView = forwardRef<HTMLDivElement, ItemSetOccurrenc
             canRemove,
             occurrences,
             hasErrors,
+            keepMounted = false,
             onAddAbove,
             onAddBelow,
             onToggle,
@@ -59,6 +61,8 @@ export const ItemSetOccurrenceView = forwardRef<HTMLDivElement, ItemSetOccurrenc
         const [menuOpen, setMenuOpen] = useState(false);
 
         const showHeader = occurrences.getMinimum() !== 1 || occurrences.getMaximum() !== 1;
+        const showBody = expanded || !showHeader;
+        const keepBody = useKeepBodyMounted(showBody, keepMounted);
         const label = useSetOccurrenceLabel(propertySet, formItems, fallbackLabel);
         const isNew = useIsNewOccurrence(isNewProp);
         const confirmationPosition = useConfirmPosition({
@@ -195,10 +199,11 @@ export const ItemSetOccurrenceView = forwardRef<HTMLDivElement, ItemSetOccurrenc
                         </div>
                     )}
 
-                    {(expanded || !showHeader) && (
+                    {(showBody || keepBody) && (
                         <div
                             className={cn(
-                                'flex flex-col gap-7.5 border px-4 py-4 border-bdr-soft',
+                                'flex-col gap-7.5 border px-4 py-4 border-bdr-soft',
+                                showBody ? 'flex' : 'hidden',
                                 showHeader ? 'border-t-0' : 'rounded',
                             )}
                         >

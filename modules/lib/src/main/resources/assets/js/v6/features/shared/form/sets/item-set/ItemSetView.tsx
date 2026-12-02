@@ -164,6 +164,7 @@ export const ItemSetView = ({ itemSet, propertySet }: ItemSetViewProps): ReactEl
                                 onRemove={handleRemove}
                                 onToggle={handleToggleSingle}
                                 occurrences={occurrences}
+                                keepMounted={childValidationVisibility.get(index) === 'interactive'}
                                 hasErrors={
                                     (childShowErrors.get(index) && childErrors.get(index)) ||
                                     childServerErrors.get(index) === true

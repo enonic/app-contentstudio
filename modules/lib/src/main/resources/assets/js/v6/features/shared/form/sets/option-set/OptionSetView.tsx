@@ -251,6 +251,7 @@ export const OptionSetView = ({ optionSet, propertySet }: OptionSetViewProps): R
                                 onRemove={handleRemove}
                                 onReset={isRadio && !state.canRemove ? handleReset : undefined}
                                 onToggle={handleToggleSingle}
+                                keepMounted={childValidationVisibility.get(index) === 'interactive'}
                                 hasErrors={
                                     (childShowErrors.get(index) && childErrors.get(index) === true) ||
                                     childServerErrors.get(index) === true

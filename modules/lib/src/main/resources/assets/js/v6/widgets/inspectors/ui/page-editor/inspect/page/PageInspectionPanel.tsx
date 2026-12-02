@@ -6,6 +6,7 @@ import { useI18n } from '../../../../../../shared/lib/hooks/useI18n';
 import { ConfirmationDialog } from '../../../../../../shared/ui/dialogs/ConfirmationDialog';
 import { EditLockOverlay } from '../../../../../../shared/ui/EditLockOverlay';
 import { FormRenderer } from '../../../../../../features/shared/form/FormRenderer';
+import { $savedRevision } from '../../../../../../features/shared/form/savedRevision.store';
 import { getAiFieldRegistry } from '../../../../../../features/ai/ai.field-registry';
 import {
     $contentContext,
@@ -38,6 +39,7 @@ export const PageInspectionPanel = (): ReactElement => {
     const isCustomizeVisible = useStore($isCustomizeVisible);
     const isEmpty = useStore($isPageInspectionEmpty);
     const readOnly = useStore($wizardReadOnly);
+    const savedRevision = useStore($savedRevision);
 
     const customizeLabel = useI18n('action.page.customize');
     const customizeQuestion = useI18n('dialog.page.customize.confirmation');
@@ -88,6 +90,7 @@ export const PageInspectionPanel = (): ReactElement => {
                             propertySet={configRoot}
                             enabled={!isPageLocked}
                             applicationKey={ctx?.applicationKey ?? undefined}
+                            savedRevision={savedRevision}
                         />
                     </FieldRegistryProvider>
                 )}

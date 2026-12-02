@@ -17,10 +17,10 @@ type UseSetChildShowErrorsReturn = {
 };
 
 /**
- * Tracks per-occurrence interaction so errors surface only after the user
- * touches an occurrence (or when the form-wide visibility is `'all'`). Needed
- * because freshly-added occurrences must not show validation errors until
- * edited, and the form-level `ValidationVisibility` is not per-occurrence.
+ * Tracks per-occurrence visibility: an occurrence added during the session
+ * shows the errors of the fields the user touched and no others, until the
+ * form's `savedRevision` changes. Needed because the form-level
+ * `ValidationVisibility` is not per-occurrence.
  */
 export function useSetChildShowErrors(
     propertyArray: PropertyArray,
@@ -58,7 +58,7 @@ export function useSetChildShowErrors(
                 return;
             const ps = property.getPropertySet();
             if (ps == null) return;
-            occurrenceInteractions.set(ps, { validationVisibility: 'none' });
+            occurrenceInteractions.set(ps, { validationVisibility: 'interactive' });
             setSetInteracted(true);
             setTick((t) => t + 1);
         };
