@@ -59,6 +59,10 @@ type ListIssuesResponseJson = {
     metadata: ResultMetadataJson;
 };
 
+type FindIssuesResponseJson = {
+    issues: IssueJson[];
+};
+
 type ListIssueCommentsResponseJson = {
     issueComments: IssueCommentJson[];
     metadata: ResultMetadataJson;
@@ -120,6 +124,28 @@ export function createIssue({
 export function fetchIssue(issueId: string, projectName?: string): ResultAsync<Issue, AppError> {
     const url = `${getCmsProjectUrl('issue/id', projectName)}?id=${encodeURIComponent(issueId)}`;
     return requestJson<IssueJson>(url).map(Issue.fromJson);
+}
+
+const FIND_ISSUES_SIZE = 10;
+
+/**
+ * Find issues that contain the content, most recently modified first (project-scoped, non-content endpoint).
+ * Used by: pages/wizard/model/wizardPublishRequest.service.
+ */
+export function findIssuesByContent(contentId: string, status: IssueStatus): ResultAsync<Issue[], AppError> {
+    const body = {
+        status: IssueStatus[status],
+        from: 0,
+        size: FIND_ISSUES_SIZE,
+        contentIds: [contentId],
+    };
+
+    return requestJson<FindIssuesResponseJson>(getCmsProjectUrl('issue/findIssues'), { method: 'POST', body }).map(
+        (json) =>
+            json.issues
+                .map(Issue.fromJson)
+                .sort((a, b) => b.getModifiedTime().getTime() - a.getModifiedTime().getTime()),
+    );
 }
 
 /**

@@ -20,6 +20,7 @@ import { i18n } from '@enonic/lib-admin-ui/util/Messages';
 import Q from 'q';
 import { LiveEditModel } from '../../page-editor/LiveEditModel';
 import { cleanupWizardMixinsService, initWizardMixinsService } from '../../v6/pages/wizard/model/wizardMixins.service';
+import { onWizardPublishRequestChecked } from '../../v6/pages/wizard/model/wizardPublishRequest.service';
 import {
     applyOwnContentUpdate,
     cleanupWizardContentSyncService,
@@ -119,7 +120,6 @@ import { ContentContext } from './ContentContext';
 import { ContentWizardDataLoader } from './ContentWizardDataLoader';
 import { ContentWizardHeader } from './ContentWizardHeader';
 import { type ContentWizardPanelParams } from './ContentWizardPanelParams';
-import { type ContentWizardToolbarPublishControls } from './ContentWizardToolbarPublishControls';
 import { DisplayNameResolver } from './DisplayNameResolver';
 import { type RoutineContext } from './Flow';
 import { MaskContentWizardPanelEvent } from './MaskContentWizardPanelEvent';
@@ -611,12 +611,10 @@ export class ContentWizardPanel extends WizardPanel<Content> {
                     .refreshState();
             });
 
-            this.getContentWizardToolbarPublishControls()
-                .getPublishButton()
-                .onPublishRequestActionChanged((added: boolean) => {
-                    this.wizardActions.setHasPublishRequest(added);
-                    this.wizardActions.refreshState();
-                });
+            onWizardPublishRequestChecked((hasPublishRequest: boolean) => {
+                this.wizardActions.setHasPublishRequest(hasPublishRequest);
+                this.wizardActions.refreshState();
+            });
 
             if (this.livePanel) {
                 this.livePanel.addClass('rendering');
@@ -1559,10 +1557,6 @@ export class ContentWizardPanel extends WizardPanel<Content> {
 
     private isLiveView(): boolean {
         return $wizardViewMode.get() === 'live';
-    }
-
-    getContentWizardToolbarPublishControls(): ContentWizardToolbarPublishControls {
-        return this.getContentWizardToolbar().getContentWizardToolbarPublishControls();
     }
 
     getContent(): ContentSummaryAndCompareStatus {
