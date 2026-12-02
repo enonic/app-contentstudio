@@ -15,6 +15,11 @@ vi.mock('../../v6/shared/ui/dialogs/ConfirmationDialog', () => ({
     useConfirmationDialog: vi.fn(),
 }));
 
+// ! Loads the preview widgets over the network on import.
+vi.mock('../../v6/widgets/inspectors/model/liveViewWidgets.store', () => ({
+    $activeWidget: { get: () => undefined },
+}));
+
 type SearchListener = (query?: ContentQuery, requestId?: number) => void;
 
 function createPanel() {
