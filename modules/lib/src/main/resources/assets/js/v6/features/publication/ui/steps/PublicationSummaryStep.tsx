@@ -6,6 +6,7 @@ import { type ReactElement } from 'react';
 import { Timeline } from '../../../../shared/ui/timeline';
 import { type PublicationDialogStep } from '../../model/publicationDialog.store';
 import { $isPublicationSubmitAllowed } from '../../model/publicationFields.store';
+import { PublicationSummaryEditingEntry } from '../summary/PublicationSummaryEditingEntry';
 import { PublicationSummaryItemsEntry } from '../summary/PublicationSummaryItemsEntry';
 
 const PUBLICATION_SUMMARY_STEP_NAME = 'PublicationSummaryStep';
@@ -20,6 +21,7 @@ export const PublicationSummaryStep = (): ReactElement => {
         <Dialog.StepContent step={STEP} locked={!isSubmitAllowed}>
             <Timeline>
                 <PublicationSummaryItemsEntry />
+                <PublicationSummaryEditingEntry />
             </Timeline>
         </Dialog.StepContent>
     );
