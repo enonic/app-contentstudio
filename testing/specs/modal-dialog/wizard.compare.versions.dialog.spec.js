@@ -22,7 +22,7 @@ describe(`wizard.compare.versions.dialog.spec - tests for 'Show changes' modal d
     it('Preconditions: new folder should be created using UI', async () => {
         const folderName = contentBuilder.generateRandomName('folder');
         FOLDER = contentBuilder.buildFolder(folderName);
-        await studioUtils.doAddFolderByApi(FOLDER);
+        await studioUtils.doAddFolder(FOLDER);
     });
 
     it(`GIVEN the latest 'Edited' and 'Created' version items have been selected WHEN 'Show changes' button has been clicked THEN the modified 'displayName' property should be displayed with the expected new value`, async () => {

@@ -26,8 +26,8 @@ describe('browse.panel.mark.as.ready.multiselection.spec - select 2 folders and 
         TEST_FOLDER1 = contentBuilder.buildFolder(name1);
         TEST_FOLDER2 = contentBuilder.buildFolder(name2);
         // 1. Two folders have been added:
-        await studioUtils.doAddFolder(TEST_FOLDER1);
-        await studioUtils.doAddFolder(TEST_FOLDER2);
+        await studioUtils.doAddFolderByApi(TEST_FOLDER1);
+        await studioUtils.doAddFolderByApi(TEST_FOLDER2);
         // 2. Click on checkboxes and select both folders:
         await studioUtils.findContentAndClickCheckBox(name1);
         await studioUtils.findContentAndClickCheckBox(name2);
