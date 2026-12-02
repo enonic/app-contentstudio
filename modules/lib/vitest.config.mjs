@@ -6,6 +6,12 @@ export default defineConfig({
         globals: true,
         clearMocks: false,
         environment: 'happy-dom',
+        environmentOptions: {
+            happyDOM: {
+                // Script and stylesheet tags otherwise print a NotSupportedError stack each, bypassing `onConsoleLog`.
+                settings: { handleDisabledFileLoadingAsSuccess: true },
+            },
+        },
         setupFiles: ['./vitest.setup.ts'],
         reporters: ['minimal'],
         onConsoleLog: () => false,
@@ -35,14 +41,14 @@ export default defineConfig({
     },
     resolve: {
         alias: {
-            '@': path.resolve(__dirname, './src/main/resources/assets/js'),
+            '@': path.resolve(import.meta.dirname, './src/main/resources/assets/js'),
             // Force ESM builds so React imports follow the Preact aliases instead of requiring real React.
             '@dnd-kit/core': '@dnd-kit/core/dist/core.esm.js',
             '@dnd-kit/sortable': '@dnd-kit/sortable/dist/sortable.esm.js',
             '@dnd-kit/utilities': '@dnd-kit/utilities/dist/utilities.esm.js',
             '@dnd-kit/accessibility': '@dnd-kit/accessibility/dist/accessibility.esm.js',
             'react-resizable-panels': 'react-resizable-panels/dist/react-resizable-panels.js',
-            'lucide-react': path.resolve(__dirname, './node_modules/lucide-react/dist/esm/lucide-react.mjs'),
+            'lucide-react': path.resolve(import.meta.dirname, './node_modules/lucide-react/dist/esm/lucide-react.mjs'),
             // Preact compat aliases for @testing-library/react
             react: 'preact/compat',
             'react-dom': 'preact/compat',
