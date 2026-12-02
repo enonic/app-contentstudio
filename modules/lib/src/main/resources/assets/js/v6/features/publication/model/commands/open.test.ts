@@ -27,6 +27,7 @@ const excludeChildrenIds = (): string[] => $publicationDialog.get().excludeChild
 const FILLED_FIELDS: PublicationFieldsStore = {
     assignChecked: true,
     assigneeIds: ['user:system:a'],
+    assignees: [{ id: 'user:system:a', label: 'User A' }],
     scheduleChecked: true,
     scheduleFrom: new Date('2030-01-01T08:00:00Z'),
     scheduleTo: new Date('2030-02-01T08:00:00Z'),

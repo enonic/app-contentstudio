@@ -6,6 +6,7 @@
 
 import { computed, map } from 'nanostores';
 import { $config } from '../../../shared/config/config.store';
+import type { PrincipalOption } from '../../shared/selectors/principal';
 import {
     $hasPublicationFailedChecks,
     $isPublicationNextAllowed,
@@ -19,6 +20,9 @@ export type PublicationFieldsStore = {
     // Assign to: the user's choice to assign, kept while the field is required
     assignChecked: boolean;
     assigneeIds: string[];
+
+    // The assignees as they were picked, with their names. Set together with their keys
+    assignees: PrincipalOption[];
 
     // Scheduled publish: the user's choice to schedule
     scheduleChecked: boolean;
@@ -48,10 +52,20 @@ export type PublicationScheduleProblem = 'to-in-past' | 'to-not-after-from';
 /** What the dialog does with the items: publishes them now, at the dates entered, or asks someone to. */
 export type PublicationAction = 'publish' | 'schedule' | 'request';
 
+/** What the summary tells of the fields: only what is sent with the action, trimmed. */
+export type PublicationSummaryDetails = {
+    title: string | undefined;
+    comment: string | undefined;
+    assigneeNames: string[];
+};
+
 export const INITIAL_PUBLICATION_FIELDS_STATE: PublicationFieldsStore = {
     // Assign to: the user's choice to assign, kept while the field is required
     assignChecked: false,
     assigneeIds: [],
+
+    // The assignees as they were picked, with their names. Set together with their keys
+    assignees: [],
 
     // Scheduled publish: the user's choice to schedule
     scheduleChecked: false,
@@ -153,6 +167,19 @@ export const $isPublicationSubmitAllowed = computed(
         isFieldsFilled && (action === 'request' ? isNextAllowed : isPublishNowAllowed),
 );
 
+/**
+ * What the summary tells of the fields. A value typed in a field that no longer shows is not
+ * sent, so it is not told.
+ */
+export const $publicationSummaryDetails = computed(
+    [$publicationFields, $publicationFieldStates, $isPublicationAssignOpen],
+    (fields, { title, comment }, isAssignOpen): PublicationSummaryDetails => ({
+        title: title.visible ? toText(fields.title) : undefined,
+        comment: comment.visible ? toText(fields.comment) : undefined,
+        assigneeNames: isAssignOpen ? fields.assignees.map(({ label }) => label) : [],
+    }),
+);
+
 // *
 // * Internal
 // *
@@ -221,6 +248,11 @@ function isScheduleFilled(
 
 function isBlank(value: string): boolean {
     return value.trim().length === 0;
+}
+
+// The value as it is sent: trimmed, and nothing when blank.
+function toText(value: string): string | undefined {
+    return isBlank(value) ? undefined : value.trim();
 }
 
 // A hidden field is never open. A required one is open whatever the user ticked.
