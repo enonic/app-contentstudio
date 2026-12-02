@@ -19,13 +19,11 @@ import { DateRangeAggregationQuery } from '@enonic/lib-admin-ui/query/aggregatio
 import { DateRange } from '@enonic/lib-admin-ui/query/aggregation/DateRange';
 import { i18n } from '@enonic/lib-admin-ui/util/Messages';
 import { type ContentId } from '../../content/ContentId';
-import { ContentAggregation, MODIFIED_BUCKET_KEY } from './ContentAggregation';
+import { ContentAggregation } from './ContentAggregation';
 import { WorkflowState } from '../../../v6/shared/lib/cms/content/WorkflowState';
 
-// Helper aggregations for the "Modified" count: contents having `publish.from`
-// minus contents having `publish.time`. They are not filter sections.
-// The normal publish flow never keeps `publish.time` without `publish.from`.
-export const PUBLISH_FROM_COUNT_AGGREGATION = 'publishFromCount';
+// Helper aggregation for the "Ready" count: contents having `publish.time`.
+// It is not a filter section.
 export const PUBLISH_TIME_COUNT_AGGREGATION = 'publishTimeCount';
 
 export class SearchContentQueryCreator {
@@ -269,26 +267,27 @@ export class SearchContentQueryCreator {
         const booleanFilter: BooleanFilter = new BooleanFilter();
 
         selectedBuckets.forEach((bucket: Bucket) => {
-            if (bucket.getKey() === MODIFIED_BUCKET_KEY) {
-                booleanFilter.addShould(this.createModifiedFilter());
+            if (bucket.getKey() === WorkflowState.READY.toString()) {
+                booleanFilter.addShould(this.createReadyFilter());
                 return;
             }
 
             booleanFilter.addShould(new ValueFilter('workflow.state', bucket.getKey().toUpperCase()));
-
-            if (bucket.key === WorkflowState.READY.toString()) {
-                booleanFilter.addShould(this.createWorkflowNotExistsFilter());
-            }
         });
 
         this.contentQuery.addQueryFilter(booleanFilter);
     }
 
-    private createModifiedFilter(): BooleanFilter {
-        const modifiedFilter: BooleanFilter = new BooleanFilter();
-        modifiedFilter.addMust(new ExistsFilter('publish.from'));
-        modifiedFilter.addMustNot(new ExistsFilter('publish.time'));
-        return modifiedFilter;
+    // Ready (or without workflow) content that has no `publish.time`
+    private createReadyFilter(): BooleanFilter {
+        const stateFilter: BooleanFilter = new BooleanFilter();
+        stateFilter.addShould(new ValueFilter('workflow.state', WorkflowState.READY.toUpperCase()));
+        stateFilter.addShould(this.createWorkflowNotExistsFilter());
+
+        const readyFilter: BooleanFilter = new BooleanFilter();
+        readyFilter.addMust(stateFilter);
+        readyFilter.addMustNot(new ExistsFilter('publish.time'));
+        return readyFilter;
     }
 
     private createWorkflowNotExistsFilter(): BooleanFilter {
@@ -366,7 +365,6 @@ export class SearchContentQueryCreator {
 
     private appendWorkflowAggregationQuery() {
         this.addTermsAggregation(ContentAggregation.WORKFLOW, 'workflow.state');
-        this.appendExistsCountAggregationQuery(PUBLISH_FROM_COUNT_AGGREGATION, 'publish.from');
         this.appendExistsCountAggregationQuery(PUBLISH_TIME_COUNT_AGGREGATION, 'publish.time');
     }
 

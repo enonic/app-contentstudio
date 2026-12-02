@@ -104,20 +104,20 @@ const createLangDSLQuery = (lang) => {
 
 const createWorkflowDSLQuery = (state) => {
     const states = state.split(',');
-    const workflowStates = states.filter((value) => value !== 'modified');
+    const otherStates = states.filter((value) => value !== 'ready');
     const queries = [];
 
-    if (workflowStates.length > 0) {
+    if (otherStates.length > 0) {
         queries.push({
             in: {
                 field: 'workflow.state',
-                values: workflowStates.map((value) => value.toUpperCase()),
+                values: otherStates.map((value) => value.toUpperCase()),
             },
         });
     }
 
-    if (workflowStates.length < states.length) {
-        queries.push(createModifiedDSLQuery());
+    if (otherStates.length < states.length) {
+        queries.push(createReadyDSLQuery());
     }
 
     return {
@@ -127,13 +127,29 @@ const createWorkflowDSLQuery = (state) => {
     };
 };
 
-// 'modified' is not a workflow state: it is published content without 'publish.time'
-const createModifiedDSLQuery = () => {
+// 'ready' is ready (or without workflow) content that has no 'publish.time'
+const createReadyDSLQuery = () => {
     return {
         boolean: {
             must: {
-                exists: {
-                    field: 'publish.from',
+                boolean: {
+                    should: [
+                        {
+                            term: {
+                                field: 'workflow.state',
+                                value: 'READY',
+                            },
+                        },
+                        {
+                            boolean: {
+                                mustNot: {
+                                    exists: {
+                                        field: 'workflow',
+                                    },
+                                },
+                            },
+                        },
+                    ],
                 },
             },
             mustNot: {

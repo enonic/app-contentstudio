@@ -3,11 +3,7 @@ import { AggregationSelection } from '@enonic/lib-admin-ui/aggregation/Aggregati
 import { SearchInputValues } from '@enonic/lib-admin-ui/query/SearchInputValues';
 import Q from 'q';
 import { type ContentQuery } from '../../content/ContentQuery';
-import {
-    PUBLISH_FROM_COUNT_AGGREGATION,
-    PUBLISH_TIME_COUNT_AGGREGATION,
-    SearchContentQueryCreator,
-} from './SearchContentQueryCreator';
+import { PUBLISH_TIME_COUNT_AGGREGATION, SearchContentQueryCreator } from './SearchContentQueryCreator';
 import { ContentQueryRequest } from '../../resource/ContentQueryRequest';
 import { type ContentSummaryJson } from '../../content/ContentSummaryJson';
 import { type ContentSummary } from '../../content/ContentSummary';
@@ -15,7 +11,7 @@ import { Expand } from '@enonic/lib-admin-ui/rest/Expand';
 import { type ContentQueryResult } from '../../resource/ContentQueryResult';
 import { type ContentId } from '../../content/ContentId';
 import { type BucketAggregation } from '@enonic/lib-admin-ui/aggregation/BucketAggregation';
-import { ContentAggregation, MODIFIED_BUCKET_KEY } from './ContentAggregation';
+import { ContentAggregation } from './ContentAggregation';
 import { Bucket } from '@enonic/lib-admin-ui/aggregation/Bucket';
 import { WorkflowState } from '../../../v6/shared/lib/cms/content/WorkflowState';
 import { AggregationsQueryResult } from './AggregationsQueryResult';
@@ -68,7 +64,7 @@ export class ContentAggregationsFetcher {
         return this.sendQueryRequest(this.createContentQuery(this.searchInputValues).setSize(0)).then(
             (queryResult: ContentQueryResult<ContentSummary, ContentSummaryJson>) => {
                 queryResult.getAggregations().forEach((aggregation: Aggregation) => {
-                    if (this.isModifiedCountAggregation(aggregation)) {
+                    if (aggregation.getName() === PUBLISH_TIME_COUNT_AGGREGATION) {
                         return;
                     }
 
@@ -121,18 +117,12 @@ export class ContentAggregationsFetcher {
         );
     }
 
-    private isModifiedCountAggregation(aggregation: Aggregation): boolean {
-        const name: string = aggregation.getName();
-        return name === PUBLISH_FROM_COUNT_AGGREGATION || name === PUBLISH_TIME_COUNT_AGGREGATION;
-    }
+    private getPublishTimeCount(aggregations: Aggregation[]): number {
+        const aggregation = aggregations.find(
+            (aggr: Aggregation) => aggr.getName() === PUBLISH_TIME_COUNT_AGGREGATION,
+        ) as BucketAggregation;
 
-    private getModifiedCount(aggregations: Aggregation[]): number {
-        const countContents = (name: string): number => {
-            const aggregation = aggregations.find((aggr: Aggregation) => aggr.getName() === name) as BucketAggregation;
-            return aggregation?.getBuckets()[0]?.getDocCount() ?? 0;
-        };
-
-        return countContents(PUBLISH_FROM_COUNT_AGGREGATION) - countContents(PUBLISH_TIME_COUNT_AGGREGATION);
+        return aggregation?.getBuckets()[0]?.getDocCount() ?? 0;
     }
 
     private sendQueryRequest(
@@ -185,22 +175,15 @@ export class ContentAggregationsFetcher {
         const result: Bucket[] = [];
 
         const inProgressCount: number = inProgressBucket?.docCount || 0;
-        const readyCount: number = total - inProgressCount;
+        // ? Assumes in progress content never has `publish.time`
+        const readyCount: number = total - inProgressCount - this.getPublishTimeCount(queryResult.getAggregations());
 
-        // skipping for now because published items are also ending up in this bucket
-        // if (readyCount > 0) {
-        //     const readyBucket: Bucket = new Bucket(WorkflowState.READY, readyCount);
-        //     result.push(readyBucket);
-        // }
+        if (readyCount > 0) {
+            result.push(new Bucket(WorkflowState.READY, readyCount));
+        }
 
         if (inProgressBucket) {
             result.push(inProgressBucket);
-        }
-
-        const modifiedCount: number = this.getModifiedCount(queryResult.getAggregations());
-
-        if (modifiedCount > 0) {
-            result.push(new Bucket(MODIFIED_BUCKET_KEY, modifiedCount));
         }
 
         aggregation.setBuckets(result);
