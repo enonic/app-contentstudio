@@ -7,7 +7,8 @@
 // - Icons are opaque: the line runs behind them.
 // - Size an icon on its slot (`*:size-10`), not on the icon: the slot gives them all one size.
 // - The parts align by their first line, so keep one line height across an entry (`text-sm/6`).
-// - Set a run of entries apart from the one above with a group, padded: the line runs through it.
+// - Tie a run of entries together with a group. Pad it to set it apart from the entry above:
+//   the line runs through the padding.
 
 import { cn } from '@enonic/ui';
 import { type ComponentPropsWithoutRef, type ReactElement } from 'react';
@@ -162,20 +163,28 @@ TimelineIcon.displayName = TIMELINE_ICON_NAME;
 //
 
 export type TimelineDotProps = ComponentPropsWithoutRef<'span'> & {
+    /** A stage that is reached. Without it the dot is hollow. */
+    filled?: boolean;
     'data-component'?: string;
 };
 
 const TIMELINE_DOT_NAME = 'Timeline.Dot';
 
-// The icon of a stage not reached yet: hollow, in the colour of the line. Goes in the icon slot.
+// The icon of a stage: filled once it is reached, hollow in the colour of the line until then.
+// Goes in the icon slot.
 const TimelineDot = ({
+    filled = false,
     className,
     'data-component': componentName = TIMELINE_DOT_NAME,
     ...props
 }: TimelineDotProps): ReactElement => (
     <span
         data-component={componentName}
-        className={cn('rounded-full border-2 border-bdr-soft bg-surface-neutral', className)}
+        className={cn(
+            'rounded-full',
+            filled ? 'bg-btn-tertiary' : 'border-2 border-bdr-soft bg-surface-neutral',
+            className,
+        )}
         {...props}
     />
 );
