@@ -10,7 +10,7 @@ const WizardContextPanel = require('../../page_objects/wizardpanel/details/wizar
 const WizardDependenciesWidget = require('../../page_objects/wizardpanel/details/wizard.dependencies.widget');
 const ImageSelectorForm = require('../../page_objects/wizardpanel/imageselector.form.panel');
 const SiteFormPanel = require('../../page_objects/wizardpanel/site.form.panel');
-const SiteConfiguratorDialog = require('../../page_objects/wizardpanel/site.configurator.dialog');
+const ContentTypesSiteConfiguratorDialog = require('../../page_objects/wizardpanel/site_configurator/content.types.site.configurator.dialog');
 const InsertImageDialog = require('../../page_objects/wizardpanel/html-area/insert.image.dialog.cke');
 const appConst = require('../../libs/app_const');
 
@@ -37,7 +37,7 @@ describe('Dependencies widget  - Select images and verify that Outbound dependen
             async () => {
                 let siteFormPanel = new SiteFormPanel();
                 let insertImageDialog = new InsertImageDialog();
-                let siteConfiguratorDialog = new SiteConfiguratorDialog();
+                let siteConfiguratorDialog = new ContentTypesSiteConfiguratorDialog();
                 let wizardDependenciesWidget = new WizardDependenciesWidget();
                 let contentWizard = new ContentWizard();
                 // 1. Open existing site:

@@ -6,8 +6,6 @@ const appConst = require('../../libs/app_const');
 const { COMMON, BUTTONS } = require('../../libs/elements');
 const XPATH = {
     removeButton: "//button[@class='remove-button']",
-    hideDetailsButton: "//button[contains(@id,'TogglerButton') and child::span[text()='Hide details']]",
-    showDetailsButton: "//button[contains(@id,'TogglerButton') and child::span[text()='Show details']]",
     validationBlock: "//div[contains(@class,'validation-block')]",
     // v6 SortableGridList layout: an occurrence row is any direct child div that holds an Input.
     // Matches both draggable rows (role='button') and single non-draggable rows; skips Dnd helper divs.
@@ -17,15 +15,6 @@ const XPATH = {
 class OccurrencesFormView extends Page {
     get formValidationRecording() {
         return COMMON.INPUTS.FORM_RENDERER_DATA_COMPONENT + COMMON.INPUTS.VALIDATION_RECORDING;
-    }
-
-    // Validation recording
-    get showDetailsButton() {
-        return lib.FORM_VIEW + XPATH.validationBlock + XPATH.showDetailsButton;
-    }
-
-    get inputOccurrenceErrorRecording() {
-        return COMMON.INPUTS.OCCURRENCES_DATA_COMPONENT + "//div[contains(@class,'text-error') and normalize-space()]";
     }
 
     get addButton() {

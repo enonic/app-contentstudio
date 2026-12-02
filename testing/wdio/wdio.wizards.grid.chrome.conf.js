@@ -11,7 +11,6 @@ exports.config = {
     exclude: [
         path.join(__dirname, '../specs/outbound.dependency.rollback.version.spec.js'),
         path.join(__dirname, '../specs/site.app.uninstalled.spec.js'),
-        path.join(__dirname, '../specs/site.configurator.htmlarea.spec.js'),
     ],
 
     maxInstances: 1,
