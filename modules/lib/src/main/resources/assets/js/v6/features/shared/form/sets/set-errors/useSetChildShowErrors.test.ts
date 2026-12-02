@@ -26,7 +26,7 @@ function setup(visibility: ValidationVisibility) {
             createElement(
                 ValidationVisibilityProvider,
                 { visibility },
-                createElement(FormRenderProvider, { enabled: true, savedRevision }, children),
+                createElement(FormRenderProvider, { enabled: true, savedRevision, children }),
             ),
     });
 
