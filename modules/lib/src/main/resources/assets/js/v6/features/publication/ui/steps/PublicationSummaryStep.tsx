@@ -10,6 +10,7 @@ import { PublicationSummaryAssigneesEntry } from '../summary/PublicationSummaryA
 import { PublicationSummaryCommentEntry } from '../summary/PublicationSummaryCommentEntry';
 import { PublicationSummaryEditingEntry } from '../summary/PublicationSummaryEditingEntry';
 import { PublicationSummaryItemsEntry } from '../summary/PublicationSummaryItemsEntry';
+import { PublicationSummaryPublishingEntry } from '../summary/PublicationSummaryPublishingEntry';
 import { PublicationSummaryTitleEntry } from '../summary/PublicationSummaryTitleEntry';
 
 const PUBLICATION_SUMMARY_STEP_NAME = 'PublicationSummaryStep';
@@ -28,6 +29,7 @@ export const PublicationSummaryStep = (): ReactElement => {
             <Timeline>
                 <PublicationSummaryItemsEntry />
                 <PublicationSummaryEditingEntry />
+                <PublicationSummaryPublishingEntry />
                 {hasDetails && (
                     <Timeline.Group className="pt-6">
                         <PublicationSummaryTitleEntry />
