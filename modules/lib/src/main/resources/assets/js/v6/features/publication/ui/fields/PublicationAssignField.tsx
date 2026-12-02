@@ -6,7 +6,7 @@ import { Checkbox } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
 import { type ReactElement, useId } from 'react';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
-import { PrincipalSelector, usePrincipalSearch, usePrincipalSelection } from '../../../shared/selectors/principal';
+import { type PrincipalOption, PrincipalSelector, usePrincipalSearch } from '../../../shared/selectors/principal';
 import { setPublicationAssignChecked, setPublicationAssignees } from '../../model/commands/fields';
 import {
     $isPublicationAssignOpen,
@@ -69,10 +69,9 @@ type AssigneesSelectorProps = {
 
 // The selector of the assignees. Apart from the field, so the users load only once it shows.
 function AssigneesSelector({ className }: AssigneesSelectorProps): ReactElement {
-    const { assigneeIds } = useStore($publicationFields, { keys: ['assigneeIds'] });
+    const { assigneeIds, assignees } = useStore($publicationFields, { keys: ['assigneeIds', 'assignees'] });
 
     const { options, handleSearchChange } = usePrincipalSearch();
-    const selectedOptions = usePrincipalSelection({ principalIds: assigneeIds });
 
     const assigneesLabel = useI18n('field.assignees');
     const applyLabel = useI18n('action.apply');
@@ -83,12 +82,18 @@ function AssigneesSelector({ className }: AssigneesSelectorProps): ReactElement 
             className={className}
             ariaLabel={assigneesLabel}
             options={options}
-            selectedOptions={selectedOptions}
+            selectedOptions={assignees}
             selection={assigneeIds}
             applyLabel={applyLabel}
             emptyLabel={noResultsLabel}
-            onSelectionChange={setPublicationAssignees}
+            onSelectionChange={(ids) => setPublicationAssignees(findOptions(ids, [...assignees, ...options]))}
             onSearchChange={handleSearchChange}
         />
     );
+}
+
+// The selector hands back keys. Each one was picked from the users listed or was picked
+// before, so its name is known here, and is kept with it. A key that is not: named by itself.
+function findOptions(ids: readonly string[], known: PrincipalOption[]): PrincipalOption[] {
+    return ids.map((id) => known.find((option) => option.id === id) ?? { id, label: id });
 }
