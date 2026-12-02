@@ -12,6 +12,7 @@ import {
     $publicationFieldStates,
     $publicationFields,
     $publicationScheduleProblem,
+    $publicationSummaryDetails,
     INITIAL_PUBLICATION_FIELDS_STATE,
 } from './publicationFields.store';
 
@@ -29,6 +30,8 @@ const NOW = new Date('2030-01-10T12:00:00Z');
 const YESTERDAY = new Date('2030-01-09T12:00:00Z');
 const TOMORROW = new Date('2030-01-11T12:00:00Z');
 const NEXT_WEEK = new Date('2030-01-17T12:00:00Z');
+
+const USER_A = { id: 'user:system:a', label: 'User A' };
 
 const MAIN_ITEM = { getId: () => 'main', getContentId: () => new ContentId('main') } as unknown as ContentSummary;
 
@@ -50,6 +53,7 @@ const fillRequest = (): void => {
         ...$publicationFields.get(),
         assignChecked: true,
         assigneeIds: ['user:system:a'],
+        assignees: [USER_A],
         title: 'Title',
         comment: 'Comment',
     });
@@ -81,6 +85,7 @@ describe('publication fields store', () => {
             expect($publicationFields.get()).toEqual({
                 assignChecked: false,
                 assigneeIds: [],
+                assignees: [],
                 scheduleChecked: false,
                 scheduleFrom: undefined,
                 scheduleTo: undefined,
@@ -799,6 +804,89 @@ describe('publication fields store', () => {
             $publicationFields.setKey('scheduleChecked', true);
 
             expect($publicationScheduleProblem.get()).toBe('to-not-after-from');
+        });
+    });
+
+    describe('$publicationSummaryDetails', () => {
+        describe('title', () => {
+            it('should be the title of a request, trimmed', () => {
+                fillRequest();
+                $publicationFields.setKey('title', '  Terms and pricing ');
+
+                expect($publicationSummaryDetails.get().title).toBe('Terms and pricing');
+            });
+
+            it('should be nothing while blank', () => {
+                fillRequest();
+                $publicationFields.setKey('title', '   ');
+
+                expect($publicationSummaryDetails.get().title).toBeUndefined();
+            });
+
+            it('should be nothing once "Assign to" is unticked, though still typed', () => {
+                fillRequest();
+
+                $publicationFields.setKey('assignChecked', false);
+
+                expect($publicationSummaryDetails.get().title).toBeUndefined();
+            });
+        });
+
+        describe('comment', () => {
+            it('should be the comment, trimmed, with its line breaks', () => {
+                $publicationFields.setKey('comment', '  First line\nSecond line \n');
+
+                expect($publicationSummaryDetails.get().comment).toBe('First line\nSecond line');
+            });
+
+            it('should be nothing while blank', () => {
+                $publicationFields.setKey('comment', ' \n ');
+
+                expect($publicationSummaryDetails.get().comment).toBeUndefined();
+            });
+
+            it.each([
+                { name: 'a publish', fill: (): void => undefined },
+                { name: 'a schedule', fill: fillSchedule },
+                { name: 'a request', fill: fillRequest },
+            ])('should be told on $name', ({ fill }) => {
+                fill();
+                $publicationFields.setKey('comment', 'Comment');
+
+                expect($publicationSummaryDetails.get().comment).toBe('Comment');
+            });
+        });
+
+        describe('assignees', () => {
+            it('should be the names of the assignees of a request', () => {
+                fillRequest();
+
+                expect($publicationSummaryDetails.get().assigneeNames).toEqual(['User A']);
+            });
+
+            it('should be no one once "Assign to" is unticked, though still picked', () => {
+                fillRequest();
+
+                $publicationFields.setKey('assignChecked', false);
+
+                expect($publicationSummaryDetails.get().assigneeNames).toEqual([]);
+            });
+
+            it('should be told without the tick for a user who can only request', () => {
+                setDialog(true, ['main']);
+
+                $publicationFields.setKey('assignees', [USER_A]);
+
+                expect($publicationSummaryDetails.get().assigneeNames).toEqual(['User A']);
+            });
+
+            it('should be no one for a user who cannot request', () => {
+                setDialog(false);
+
+                fillRequest();
+
+                expect($publicationSummaryDetails.get().assigneeNames).toEqual([]);
+            });
         });
     });
 });

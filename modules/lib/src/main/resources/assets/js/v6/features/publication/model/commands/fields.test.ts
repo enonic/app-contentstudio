@@ -12,6 +12,10 @@ import {
     setPublicationTitle,
 } from './fields';
 
+const USER_A = { id: 'user:system:a', label: 'User A' };
+const USER_B = { id: 'user:system:b', label: 'User B' };
+const USER_C = { id: 'user:system:c', label: 'User C' };
+
 const FROM = new Date('2030-01-01T08:00:00Z');
 const TO = new Date('2030-02-01T08:00:00Z');
 
@@ -33,31 +37,35 @@ describe('publication dialog fields commands', () => {
 
         it('should keep the assignees when the field is unticked', () => {
             setPublicationAssignChecked(true);
-            setPublicationAssignees(['user:system:a']);
+            setPublicationAssignees([USER_A]);
 
             setPublicationAssignChecked(false);
 
             expect($publicationFields.get()).toMatchObject({
                 assignChecked: false,
                 assigneeIds: ['user:system:a'],
+                assignees: [USER_A],
             });
         });
 
         it('should replace the assignees', () => {
-            setPublicationAssignees(['user:system:a']);
+            setPublicationAssignees([USER_A]);
 
-            setPublicationAssignees(['user:system:b', 'user:system:c']);
+            setPublicationAssignees([USER_B, USER_C]);
 
-            expect($publicationFields.get().assigneeIds).toEqual(['user:system:b', 'user:system:c']);
+            expect($publicationFields.get()).toMatchObject({
+                assigneeIds: ['user:system:b', 'user:system:c'],
+                assignees: [USER_B, USER_C],
+            });
         });
 
         it('should keep its own copy of the assignees', () => {
-            const assigneeIds = ['user:system:a'];
+            const assignees = [USER_A];
 
-            setPublicationAssignees(assigneeIds);
-            assigneeIds.push('user:system:b');
+            setPublicationAssignees(assignees);
+            assignees.push(USER_B);
 
-            expect($publicationFields.get().assigneeIds).toEqual(['user:system:a']);
+            expect($publicationFields.get().assignees).toEqual([USER_A]);
         });
     });
 

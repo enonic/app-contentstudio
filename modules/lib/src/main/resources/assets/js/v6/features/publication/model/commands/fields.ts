@@ -1,6 +1,7 @@
 // Commands that change what the user entered in the fields of the publication dialog's
 // second step. They only keep the values; nothing is checked or sent here.
 
+import type { PrincipalOption } from '../../../shared/selectors/principal';
 import { $publicationFields } from '../publicationFields.store';
 
 /** Keeps whether the user ticked "Assign to". The assignees stay as they are. */
@@ -8,9 +9,13 @@ export function setPublicationAssignChecked(checked: boolean): void {
     $publicationFields.setKey('assignChecked', checked);
 }
 
-/** Replaces the assignees with the given principal keys. */
-export function setPublicationAssignees(assigneeIds: readonly string[]): void {
-    $publicationFields.setKey('assigneeIds', [...assigneeIds]);
+/** Replaces the assignees with the given ones: their keys, and what they were picked with. */
+export function setPublicationAssignees(assignees: readonly PrincipalOption[]): void {
+    $publicationFields.set({
+        ...$publicationFields.get(),
+        assigneeIds: assignees.map(({ id }) => id),
+        assignees: [...assignees],
+    });
 }
 
 /** Keeps whether the user ticked "Scheduled publish". The dates stay as they are. */

@@ -48,17 +48,17 @@ export const PublicationSummaryEditingEntry = (): ReactElement => {
             data-component={PUBLICATION_SUMMARY_EDITING_ENTRY_NAME}
             className={cn(!isPassed && 'sm:items-center')}
         >
-            <Timeline.Label className="text-base/6 font-semibold">{label}</Timeline.Label>
+            <Timeline.Label className="text-sm/6 font-semibold">{label}</Timeline.Label>
             <Timeline.Icon className="*:size-5">
                 <StatusIcon status={isPassed ? 'ready' : isError ? 'invalid' : 'in-progress'} />
             </Timeline.Icon>
             <Timeline.Text>
                 {isPassed ? (
-                    <p className="text-base/6">{passedLabel}</p>
+                    <p className="text-sm/6">{passedLabel}</p>
                 ) : (
                     <p
                         className={cn(
-                            'w-fit rounded-md px-3 py-1.5 text-base/6',
+                            'w-fit rounded-md px-3 py-1.5 text-sm/6',
                             isError ? 'bg-surface-error' : 'bg-surface-warn',
                         )}
                     >

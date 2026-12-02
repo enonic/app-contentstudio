@@ -51,7 +51,7 @@ const TIMELINE_ENTRY_NAME = 'Timeline.Entry';
 // ? pieces of two entries meet.
 const LINE_CLASS_NAME = cn(
     'before:absolute before:inset-0 before:col-start-1 before:col-end-2',
-    'before:mx-auto before:w-px before:bg-bdr-soft',
+    'before:mx-auto before:w-0.5 before:bg-bdr-soft',
     'sm:before:col-start-2 sm:before:col-end-3',
 );
 
