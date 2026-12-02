@@ -11,6 +11,7 @@ import {
     $isPublicationSchedulable,
     $publicationDependantsSelection,
     $publicationCapability,
+    $publicationCheckCounts,
     $publicationDialog,
     $publicationPublishableCount,
     $publicationShownDependants,
@@ -201,6 +202,42 @@ describe('publication dialog store', () => {
             $publicationDialog.setKey('items', toItems('main'));
 
             expect($publicationCapability.get()).toBe('publish-request');
+        });
+    });
+
+    describe('$publicationCheckCounts', () => {
+        // The role is read when the state changes, so it is set before the state.
+        const setChecks = (canRequest: boolean, checks: Partial<PublicationDialogStore>): void => {
+            mockCanRequestPublish.mockReturnValue(canRequest);
+            $publicationDialog.set({ ...$publicationDialog.get(), items: toItems('main'), ...checks });
+        };
+
+        it('should count nothing while every check passes', () => {
+            setChecks(true, {});
+
+            expect($publicationCheckCounts.get()).toEqual({ inProgress: 0, invalid: 0, notPublishable: 0 });
+        });
+
+        it('should count the items of each check', () => {
+            setChecks(true, {
+                inProgressIds: toIds('a', 'b'),
+                invalidIds: toIds('c'),
+                notPublishableIds: toIds('a', 'b', 'c'),
+            });
+
+            expect($publicationCheckCounts.get()).toEqual({ inProgress: 2, invalid: 1, notPublishable: 3 });
+        });
+
+        it('should leave out what cannot be published for a user who can only request', () => {
+            setChecks(true, { inProgressIds: toIds('a'), notPublishableIds: toIds('main', 'a') });
+
+            expect($publicationCheckCounts.get()).toEqual({ inProgress: 1, invalid: 0, notPublishable: 0 });
+        });
+
+        it('should keep what cannot be published for a user who can do nothing', () => {
+            setChecks(false, { notPublishableIds: toIds('main') });
+
+            expect($publicationCheckCounts.get()).toEqual({ inProgress: 0, invalid: 0, notPublishable: 1 });
         });
     });
 
