@@ -5,14 +5,13 @@ const Page = require('../page');
 const appConst = require('../../libs/app_const');
 const WidgetSelectorDropdown = require('../components/selectors/widget.selector.dropdown');
 const PageWidgetContextWindowPanel = require('../wizardpanel/liveform/page.widget.context.window');
-const {COMMON, DROPDOWN} = require('../../libs/elements');
+const { COMMON } = require('../../libs/elements');
 
 const xpath = {
     scheduleWidgetItem: "//div[contains(@id,'ExtensionOnlinePropertiesItemView')]",
 };
 
 class BaseContextWindowPanel extends Page {
-
     async waitForScheduleWidgetItemNotDisplayed() {
         return this.waitForElementNotDisplayed(xpath.scheduleWidgetItem, appConst.mediumTimeout);
     }
@@ -26,8 +25,12 @@ class BaseContextWindowPanel extends Page {
             let selector = this.container + COMMON.CONTEXT_WINDOW_WIDGET_SELECTOR_SEARCH_INPUT;
             await this.waitForElementDisplayed(selector);
             return await this.getTextInInput(selector);
-        }catch (err){
-            await this.handleError('Cannot get selected option in widget selector dropdown', 'err_get_selected_option_widget_selector', err);
+        } catch (err) {
+            await this.handleError(
+                'Cannot get selected option in widget selector dropdown',
+                'err_get_selected_option_widget_selector',
+                err,
+            );
         }
     }
 
@@ -38,7 +41,11 @@ class BaseContextWindowPanel extends Page {
             await this.clickOnElement(this.widgetSelectorDropdownHandle);
             await this.pause(300);
         } catch (err) {
-            await this.handleError('Tried to click on Widget Selector dropdown handle.', 'err_widget_selector_dropdown_handle', err);
+            await this.handleError(
+                'Tried to click on Widget Selector dropdown handle.',
+                'err_widget_selector_dropdown_handle',
+                err,
+            );
         }
     }
 
@@ -46,8 +53,11 @@ class BaseContextWindowPanel extends Page {
         try {
             await this.waitForElementDisplayed(this.widgetSelectorDropdownHandle, appConst.mediumTimeout);
         } catch (err) {
-            await this.handleError('Widget Selector dropdown handle is not displayed.', 'err_widget_selector_dropdown_handle_displayed',
-                err);
+            await this.handleError(
+                'Widget Selector dropdown handle is not displayed.',
+                'err_widget_selector_dropdown_handle_displayed',
+                err,
+            );
         }
     }
 
@@ -58,7 +68,11 @@ class BaseContextWindowPanel extends Page {
             await widgetSelectorDropdown.clickOnOptionByDisplayName(option);
             await this.pause(900);
         } catch (err) {
-            await this.handleError(`Error occurred in widget selector dropdown, option ${option}`, 'err_click_widget_option', err);
+            await this.handleError(
+                `Error occurred in widget selector dropdown, option ${option}`,
+                'err_click_widget_option',
+                err,
+            );
         }
     }
 
@@ -68,10 +82,8 @@ class BaseContextWindowPanel extends Page {
             let widgetSelectorDropdown = new WidgetSelectorDropdown();
             await this.clickOnWidgetSelectorDropdownHandle();
             await widgetSelectorDropdown.clickOnOptionByDisplayName(appConst.WIDGET_SELECTOR_OPTIONS.VERSION_HISTORY);
-            await this.pause(900);
         } catch (err) {
-            let screenshot = await this.saveScreenshotUniqueName('err_open_versions');
-            throw new Error(`Error occurred in widget selector dropdown, Version History, screenshot ${screenshot}: ` + err);
+            await this.handleError('Tried to open Version History widget', 'err_open_version_history_widget', err);
         }
     }
 
@@ -103,10 +115,6 @@ class BaseContextWindowPanel extends Page {
         return await widgetSelectorDropdown.getOptionsName();
     }
 
-    async getSelectedOptionsInExpandedList() {
-        let widgetSelectorDropdown = new WidgetSelectorDropdown();
-        return await widgetSelectorDropdown.getSelectedOptionsInListOptions();
-    }
     //clicks on dropdown handle and select the 'Dependencies' menu item
     async openDependenciesWidget() {
         let widgetSelectorDropdown = new WidgetSelectorDropdown();
@@ -137,7 +145,6 @@ class BaseContextWindowPanel extends Page {
         }
     }
 
-
     async getSelectedOptionsDisplayName() {
         let widgetSelectorDropdown = new WidgetSelectorDropdown();
         return await widgetSelectorDropdown.getSelectedOption();
@@ -153,11 +160,17 @@ class BaseContextWindowPanel extends Page {
     }
 
     async waitForWidgetSelected(optionName) {
-        let widgetSelectorDropdown  = new WidgetSelectorDropdown();
-        await this.getBrowser().waitUntil(async () => {
-            let result = await widgetSelectorDropdown.getSelectedOption();
-            return result === optionName;
-        }, {timeout: appConst.shortTimeout, timeoutMsg: `Option ${optionName} was not selected in widget selector dropdown`});
+        let widgetSelectorDropdown = new WidgetSelectorDropdown();
+        await this.getBrowser().waitUntil(
+            async () => {
+                let result = await widgetSelectorDropdown.getSelectedOption();
+                return result === optionName;
+            },
+            {
+                timeout: appConst.shortTimeout,
+                timeoutMsg: `Option ${optionName} was not selected in widget selector dropdown`,
+            },
+        );
     }
 }
 

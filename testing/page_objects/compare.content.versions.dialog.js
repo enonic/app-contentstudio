@@ -18,6 +18,9 @@ const XPATH = {
     modifiedProperty: key => `//li[contains(@class,'jsondiffpatch-modified') and @data-key='${key}']`,
     addedProperty: key => `//li[contains(@class,'jsondiffpatch-added') and @data-key='${key}']`,
     unchangedProperty: key => `//li[contains(@class,'jsondiffpatch-unchanged') and @data-key='${key}']`,
+    // <body> gets this class while unchanged properties are collapsed ('Show the entire content' is unchecked):
+    unchangedHiddenBody: `//body[contains(@class,'jsondiffpatch-unchanged-hidden')]`,
+    unchangedShownBody: `//body[not(contains(@class,'jsondiffpatch-unchanged-hidden'))]`,
     // Diff entry that contains nested properties ('x', 'page'...):
     nodeProperty: key => `//li[contains(@class,'jsondiffpatch-child-node-type-object') and @data-key='${key}']`,
 };
@@ -72,12 +75,6 @@ class CompareContentVersionsDialog extends Page {
         let checkBoxInput = XPATH.container + XPATH.showEntireContentCheckboxDiv + "//input[@type='checkbox']";
         await this.waitForElementDisplayed(this.showEntireContentCheckbox, appConst.mediumTimeout);
         return await this.isSelected(checkBoxInput);
-    }
-
-    async getTypeProperty() {
-        let locator = XPATH.container + "//li[@data-key='type']//pre";
-        await this.waitForElementDisplayed(locator, appConst.mediumTimeout);
-        return await this.getText(locator);
     }
 
     async getChildOrderProperty() {
@@ -136,10 +133,23 @@ class CompareContentVersionsDialog extends Page {
         }
     }
 
+    // Unchanged properties are always in the DOM. jsondiffpatch collapses them (max-height: 0) with the
+    // 'jsondiffpatch-unchanged-hidden' class on <body>, and WebDriver still reports such elements as displayed,
+    // so the state is read from that class:
     async waitForUnchangedPropertyDisplayed(propertyKey) {
         try {
-            let locator = XPATH.container + XPATH.unchangedProperty(propertyKey);
-            return await this.waitForElementDisplayed(locator, appConst.mediumTimeout);
+            let locator = XPATH.unchangedShownBody + XPATH.container + XPATH.unchangedProperty(propertyKey);
+            return await this.waitForExist(locator, appConst.mediumTimeout);
+        } catch (err) {
+            await this.handleError('Compare Versions dialog, unchanged property: ' + propertyKey, 'err_unchanged_prop', err);
+        }
+    }
+
+    // Unchanged properties are collapsed until 'Show the entire content' is checked:
+    async waitForUnchangedPropertyNotDisplayed(propertyKey) {
+        try {
+            let locator = XPATH.unchangedHiddenBody + XPATH.container + XPATH.unchangedProperty(propertyKey);
+            return await this.waitForExist(locator, appConst.mediumTimeout);
         } catch (err) {
             await this.handleError('Compare Versions dialog, unchanged property: ' + propertyKey, 'err_unchanged_prop', err);
         }

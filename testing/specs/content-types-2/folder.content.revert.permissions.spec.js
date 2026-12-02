@@ -9,6 +9,7 @@ const contentBuilder = require('../../libs/content.builder');
 const EditPermissionsGeneralStep = require('../../page_objects/permissions/edit.permissions.general.step');
 const EditPermissionsSummaryStep = require('../../page_objects/permissions/edit.permissions.summary.step');
 const ContentWizard = require('../../page_objects/wizardpanel/content.wizard.panel');
+const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
 const WizardVersionsWidget = require('../../page_objects/wizardpanel/details/wizard.versions.widget');
 const DetailsWidgetPermissionsSection = require('../../page_objects/browsepanel/detailspanel/details.widget.permissions.section');
 const WizardContextPanel = require('../../page_objects/wizardpanel/details/wizard.context.window.panel');
@@ -156,6 +157,57 @@ describe(`folder.content.revert.permissions.spec: tests for 'Permissions' versio
         // 7. Verify - 2 items with 'Permissions' header are displayed in the widget:
         let numberItems = await wizardVersionsWidget.countPermissionsUpdatedItems();
         assert.equal(numberItems, 2, "Two 'Permissions' items should be present in the widget");
+        // 8. Verify that both 'Permissions' items belong to the draft branch - '(D)' marker:
+        let markers = await wizardVersionsWidget.getBranchMarkersInItemsByHeader(
+            appConst.VERSIONS_ITEM_HEADER.PERMISSIONS,
+        );
+        assert.deepEqual(markers, ['(D)', '(D)'], "Both 'Permissions' items should be marked as draft - (D)");
+    });
+
+    it(`GIVEN existing folder has been published in the wizard WHEN an acl-entry has been removed in 'Edit Permissions' dialog AND the changes have been applied THEN 'Permissions' item with '(M)' marker should appear in Versions Widget AND the content remains 'Online' and 'Ready for publishing'`, async () => {
+        let wizardVersionsWidget = new WizardVersionsWidget();
+        let contentWizard = new ContentWizard();
+        let contentPublishDialog = new ContentPublishDialog();
+        let editPermissionsGeneralStep = new EditPermissionsGeneralStep();
+        let userAccessWidget = new DetailsWidgetPermissionsSection();
+        // 1. Select the existing folder and open it in the wizard:
+        await studioUtils.selectByDisplayNameAndOpenContent(FOLDER_NAME);
+        // 2. Publish the folder - click on 'Mark as ready', then 'Publish Now' in the opened dialog:
+        await contentWizard.clickOnMarkAsReadyButton();
+        await contentPublishDialog.waitForDialogOpened();
+        await contentPublishDialog.clickOnPublishNowButton();
+        await contentPublishDialog.waitForDialogClosed();
+        await contentWizard.waitForContentStatusInPreviewPanel(appConst.CONTENT_STATUS.PUBLISHED);
+        await contentWizard.openDetailsWidget();
+        // 3. Open 'Edit Permissions' dialog, remove an acl-entry, then apply the changes:
+        await userAccessWidget.clickOnEditPermissionsLinkAndWaitForDialog();
+        await editPermissionsGeneralStep.waitForLoaded();
+        await editPermissionsGeneralStep.removeAclEntry(appConst.SYSTEM_ROLES_NAME.ADMINISTRATOR);
+        await editPermissionsGeneralStep.clickOnNextButton();
+        let editPermissionsSummaryStep = new EditPermissionsSummaryStep();
+        await editPermissionsSummaryStep.waitForLoaded();
+        await editPermissionsSummaryStep.clickOnApplyChangesButton();
+        await editPermissionsSummaryStep.waitForDialogClosed();
+        await contentWizard.waitForNotificationMessage();
+        // 4. Open Versions Widget, click on 'Show all activities' checkbox:
+        await contentWizard.openVersionsHistoryPanel();
+        await wizardVersionsWidget.clickOnShowAllActivitiesCheckbox();
+        await studioUtils.saveScreenshot('permissions_updated_in_published_folder');
+        // 5. Verify that the latest 'Permissions' item belongs to the master branch - '(M)' marker:
+        let markers = await wizardVersionsWidget.getBranchMarkersInItemsByHeader(
+            appConst.VERSIONS_ITEM_HEADER.PERMISSIONS,
+        );
+        assert.equal(markers[0], '(M)', "The latest 'Permissions' item should be marked as master - (M)");
+        // 6. Verify that the content remains 'Online' in Versions Widget and 'Published' in the wizard toolbar:
+        await wizardVersionsWidget.waitForStatusDisplayedInVersionItems(appConst.CONTENT_STATUS.ONLINE);
+        await contentWizard.waitForContentStatusInPreviewPanel(appConst.CONTENT_STATUS.PUBLISHED);
+        // 7. Verify that the workflow state remains 'Ready for publishing':
+        let workflowState = await contentWizard.getContentWorkflowState();
+        assert.equal(
+            workflowState,
+            appConst.ICON_WORKFLOW_STATE.READY_FOR_PUBLISHING,
+            `The content should remain 'Ready for publishing'`,
+        );
     });
 
     beforeEach(() => studioUtils.navigateToContentStudioApp());

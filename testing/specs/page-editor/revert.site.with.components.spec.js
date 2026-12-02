@@ -12,7 +12,7 @@ const WizardVersionsWidget = require('../../page_objects/wizardpanel/details/wiz
 const appConst = require('../../libs/app_const');
 const TextComponentInspectionPanel = require('../../page_objects/wizardpanel/liveform/inspection/text.component.inspect.panel');
 
-describe('revert.site.with.components.spec: Insert Text component then revert the previous version and check Live Frame', function () {
+describe('revert.site.with.components.spec: Insert Text component then restore the previous version and check Live Frame', function () {
     this.timeout(appConst.SUITE_TIMEOUT);
     if (typeof browser === 'undefined') {
         webDriverHelper.setupBrowser();
@@ -24,15 +24,14 @@ describe('revert.site.with.components.spec: Insert Text component then revert th
 
     it(`Preconditions: new site should be created`, async () => {
         let displayName = contentBuilder.generateRandomName('site');
-        SITE = contentBuilder.buildSite(displayName, 'description', [appConst.APP_CONTENT_TYPES], CONTROLLER_NAME);
+        SITE = contentBuilder.buildSite(displayName, null, [appConst.APP_CONTENT_TYPES], CONTROLLER_NAME);
         await studioUtils.doAddSite(SITE);
     });
 
-    it(`Preconditions: GIVEN existing site is opened AND text component has been inserted`, async () => {
+    it(`Preconditions: text component should be inserted in the existing site AND the site should be saved`, async () => {
         let contentWizard = new ContentWizard();
         let pageComponentView = new PageComponentView();
         let textComponentInspectionPanel = new TextComponentInspectionPanel();
-        let liveFormPanel = new LiveFormPanel();
         await studioUtils.selectContentAndOpenWizard(SITE.displayName);
         // 1. Click on minimize-toggle, expand 'Live Edit' and open 'Page Component' modal dialog:
         await contentWizard.clickOnCollapseContentForm();
@@ -49,7 +48,7 @@ describe('revert.site.with.components.spec: Insert Text component then revert th
         await contentWizard.waitAndClickOnSave();
     });
 
-    it(`GIVEN existing site with text component is opened WHEN do right click on the text-component THEN component's context menu should appear`, async () => {
+    it(`GIVEN existing site with text component is opened WHEN right click on the text-component has been done in Live Edit frame THEN expected menu items should be present in the component's context menu`, async () => {
         let contentWizard = new ContentWizard();
         let liveFormPanel = new LiveFormPanel();
         // 1. Open the site with text component:
@@ -69,23 +68,23 @@ describe('revert.site.with.components.spec: Insert Text component then revert th
         assert.equal(result[6], 'Edit');
     });
 
-    it(`GIVEN existing site with text component is opened WHEN the version without the component has been reverted THEN the component should not be present in Live Edit frame`, async () => {
+    it(`GIVEN existing site with text component is opened WHEN the previous version (without the component) has been restored THEN 'Save' button should be disabled`, async () => {
         let contentWizard = new ContentWizard();
         let versionPanel = new WizardVersionsWidget();
         let liveFormPanel = new LiveFormPanel();
         await studioUtils.selectContentAndOpenWizard(SITE.displayName);
         // 1. Open  'Versions Panel':
         await contentWizard.openVersionsHistoryPanel();
-        // 2. Revert the previous version: click on the second item on the top (the first one is the current version)
+        // 2. Restore the previous version: click on the second item on the top (the first one is the current version)
         await versionPanel.clickOnVersionItemByHeader(appConst.VERSIONS_ITEM_HEADER.EDITED, 1);
         await versionPanel.clickOnRestoreButton();
         await studioUtils.saveScreenshot('site_reverted1');
         await contentWizard.switchToLiveEditFrame();
-        // 3. After reverting - text-component should not be present in Live Frame
+        // 3. After restoring - text-component should not be present in Live Frame (the check is disabled, see the issue below)
         // TODO https://github.com/enonic/app-contentstudio/issues/10753
         //await liveFormPanel.waitForTextComponentNotDisplayed(TEXT);
         await contentWizard.switchToMainFrame();
-        // 4.Verify - Save button should be disabled after the reverting:
+        // 4. Verify - 'Save' button should be disabled after restoring the version:
         await contentWizard.waitForSaveButtonDisabled();
     });
 
