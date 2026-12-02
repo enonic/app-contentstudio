@@ -214,7 +214,10 @@ export const OptionSetOccurrenceView = forwardRef<HTMLDivElement, OptionSetOccur
                                                 className="min-w-0"
                                             />
                                             {hasErrors && (
-                                                <FilledOctagonAlert size={16} className="text-error shrink-0" />
+                                                <FilledOctagonAlert
+                                                    size={16}
+                                                    className="text-error group-data-[tone=inverse]:not-dark:text-error-rev shrink-0"
+                                                />
                                             )}
                                         </button>
                                         <button

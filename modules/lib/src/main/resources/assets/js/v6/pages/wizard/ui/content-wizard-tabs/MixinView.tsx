@@ -12,7 +12,7 @@ import {
     notifyMixinMounted,
     setDraftMixinEnabled,
 } from '../../model/wizardContent.store';
-import { $validationVisibility, getMixinRawValueMap } from '../../model/wizardValidation.store';
+import { $savedRevision, $validationVisibility, getMixinRawValueMap } from '../../model/wizardValidation.store';
 import { EditLockOverlay } from '../../../../shared/ui/EditLockOverlay';
 import { FormRenderer } from '../../../../features/shared/form';
 
@@ -26,6 +26,7 @@ export const MixinView = ({ mixinName }: MixinViewProps): ReactElement | null =>
     const descriptors = useStore($mixinsDescriptors);
     const draftMixins = useStore($wizardDraftMixins);
     const visibility = useStore($validationVisibility);
+    const savedRevision = useStore($savedRevision);
     const readOnly = useStore($wizardReadOnly);
     const unknownMessage = useI18n('field.mixin.unavailable');
     const detachLabel = useI18n('action.mixin.detach');
@@ -81,7 +82,12 @@ export const MixinView = ({ mixinName }: MixinViewProps): ReactElement | null =>
             <ValidationVisibilityProvider visibility={visibility}>
                 <RawValueProvider map={rawValueMap}>
                     <FieldRegistryProvider registry={fieldRegistry}>
-                        <FormRenderer form={form} propertySet={mixinData.getRoot()} applicationKey={applicationKey} />
+                        <FormRenderer
+                            form={form}
+                            propertySet={mixinData.getRoot()}
+                            applicationKey={applicationKey}
+                            savedRevision={savedRevision}
+                        />
                     </FieldRegistryProvider>
                 </RawValueProvider>
             </ValidationVisibilityProvider>

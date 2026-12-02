@@ -161,7 +161,10 @@ export const ItemSetOccurrenceView = forwardRef<HTMLDivElement, ItemSetOccurrenc
                                         >
                                             <span className="truncate font-semibold text-base">{label.primary}</span>
                                             {hasErrors && (
-                                                <FilledOctagonAlert size={16} className="text-error shrink-0" />
+                                                <FilledOctagonAlert
+                                                    size={16}
+                                                    className="text-error group-data-[tone=inverse]:not-dark:text-error-rev shrink-0"
+                                                />
                                             )}
                                         </button>
                                         <button
