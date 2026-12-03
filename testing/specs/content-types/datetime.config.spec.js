@@ -14,7 +14,7 @@ const ContentWizard = require('../../page_objects/wizardpanel/content.wizard.pan
 const VersionsWidget = require('../../page_objects/wizardpanel/details/wizard.versions.widget');
 const ContentBrowsePanel = require('../../page_objects/browsepanel/content.browse.panel');
 
-describe('datetime.config.spec: tests for datetime content ', function () {
+describe(`datetime.config.spec: tests for DateTime, Date and Time inputs - default value, saving, validation and the date picker popup`, function () {
     this.timeout(appConst.SUITE_TIMEOUT);
     if (typeof browser === 'undefined') {
         webDriverHelper.setupBrowser();
@@ -38,7 +38,7 @@ describe('datetime.config.spec: tests for datetime content ', function () {
     const IMPORTED_SITE_NAME = appConst.TEST_DATA.IMPORTED_SITE_NAME;
 
     // Verifies the bug - DateTime field should be truncated to minutes lib-admin-ui#4645
-    it("GIVEN dateTime 2:4 with 'now' config is opened WHEN wizard loads THEN current time truncated to minutes should appear in both inputs", async () => {
+    it(`WHEN wizard for new DateTime(2:4) with 'now' default value has been opened THEN the current date and time truncated to minutes should be displayed in both inputs`, async () => {
         let dateTimeForm = new DateTimeForm();
         // 1. Open wizard for new dateTime 2:4 with configuration:
         await studioUtils.selectSiteAndOpenNewWizard(IMPORTED_SITE_NAME, appConst.contentTypes.DATE_TIME_NOW_CONFIG);
@@ -61,7 +61,7 @@ describe('datetime.config.spec: tests for datetime content ', function () {
         );
     });
 
-    it('GIVEN DateTime(1:1) wizard is opened WHEN valid datetime is saved THEN content should be valid', async () => {
+    it(`GIVEN wizard for new DateTime(1:1) is opened WHEN a name and valid dateTime have been typed AND 'Save' button has been clicked THEN validation message should not be displayed AND the content should be valid AND 'Mark as Ready' button should be displayed`, async () => {
         let dateTimeForm = new DateTimeForm();
         let contentWizard = new ContentWizard();
         // 1. Open wizard for new dateTime 1:1
@@ -79,7 +79,7 @@ describe('datetime.config.spec: tests for datetime content ', function () {
         await contentWizard.waitForMarkAsReadyButtonVisible();
     });
 
-    it('GIVEN saved Date(1:1) content WHEN reopened THEN date value should persist', async () => {
+    it(`GIVEN new Date(1:1) content with a date has been saved WHEN the content has been reopened THEN the saved date should be displayed in the input AND the content should be valid`, async () => {
         let dateForm = new DateForm();
         let contentWizard = new ContentWizard();
         let contentBrowsePanel = new ContentBrowsePanel();
@@ -105,7 +105,7 @@ describe('datetime.config.spec: tests for datetime content ', function () {
         await contentWizard.waitUntilInvalidIconDisappears();
     });
 
-    it('GIVEN Date(1:1) content with updated date WHEN previous version is restored THEN original date should appear', async () => {
+    it(`GIVEN the date has been updated in existing Date(1:1) content WHEN the previous 'Edited' version has been restored THEN the original date should be displayed in the input`, async () => {
         let dateForm = new DateForm();
         let contentWizard = new ContentWizard();
         let versionsWidget = new VersionsWidget();
@@ -127,7 +127,7 @@ describe('datetime.config.spec: tests for datetime content ', function () {
         assert.equal(result, DATE_IN_DECEMBER, 'The previous date should be displayed after reverting');
     });
 
-    it('GIVEN wizard for new Date(1:1) is opened WHEN incorrect date has been typed THEN date content should be invalid', async () => {
+    it(`GIVEN wizard for new Date(1:1) is opened WHEN incorrect date has been typed THEN 'Invalid value entered' message should be displayed AND the content should be invalid`, async () => {
         let dateForm = new DateForm();
         let contentWizard = new ContentWizard();
         // 1. Open wizard for new date 1:1
@@ -144,23 +144,28 @@ describe('datetime.config.spec: tests for datetime content ', function () {
         );
     });
 
-    it('GIVEN DateTime(1:1) wizard WHEN datetime input clicked THEN picker with timezone should appear', async () => {
+    it("GIVEN DateTime(1:1) wizard is opened WHEN 'Open date picker' button has been clicked THEN the button gets expanded AND picker popup with timezone, current time and month should appear AND the popup gets closed after clicking on the button again", async () => {
         let dateTimeForm = new DateTimeForm();
         let dateTimePickerPopup = new DateTimePickerPopup();
         // 1. Open wizard for new dateTime 1:1
         await studioUtils.selectSiteAndOpenNewWizard(IMPORTED_SITE_NAME, appConst.contentTypes.DATE_TIME_1_1);
-        // 2. Click on date time input and show the picker:
+        // 2. Verify the 'Open date picker' button: expected tooltip, the button is not expanded:
+        let title = await dateTimeForm.getPickerTriggerAttribute('title');
+        assert.equal(title, 'Open date picker', "Expected tooltip should be set for 'Open date picker' button");
+        await dateTimeForm.waitForPickerTriggerExpanded(false);
+        // 3. Click on 'Open date picker' button - the picker popup should be loaded and the button gets expanded:
         await dateTimeForm.showPicker();
         await dateTimePickerPopup.waitForLoaded();
+        await dateTimeForm.waitForPickerTriggerExpanded(true);
         await studioUtils.saveScreenshot('date_time_picker');
-        // 3. Verify that time zone is present in the popup:
+        // 4. Verify that time zone is present in the popup:
         await dateTimePickerPopup.waitForTimeZoneDisplayed();
         let timezone = await dateTimePickerPopup.getTimezone();
         assert.ok(
             /^UTC[+-]\d{2}:\d{2}$/.test(timezone),
             `Timezone should be displayed as 'UTC(+|-)hh:mm' but was '${timezone}'`,
         );
-        // 4. Verify that the time selectors are set to the current time (the input is empty):
+        // 5. Verify that the time selectors are set to the current time (the input is empty):
         let time = await dateTimePickerPopup.getTime();
         assert.ok(/^\d{2}:\d{2}$/.test(time), `Time should be displayed as 'hh:mm' but was '${time}'`);
         let now = new Date();
@@ -170,7 +175,7 @@ describe('datetime.config.spec: tests for datetime content ', function () {
             Math.min(diffMinutes, 24 * 60 - diffMinutes) <= 5,
             `Time in the popup ('${time}') should be close to the current time`,
         );
-        // 5. Verify that the calendar shows the current month and year:
+        // 6. Verify that the calendar shows the current month and year:
         let month = await dateTimePickerPopup.getMonth();
         let expectedMonth = now.toLocaleString('en-US', { month: 'short' });
         assert.ok(
@@ -179,14 +184,41 @@ describe('datetime.config.spec: tests for datetime content ', function () {
         );
         let year = await dateTimePickerPopup.getYear();
         assert.equal(year, String(now.getFullYear()), 'Current year should be displayed in the year selector');
-        // 6. Verify that 'OK' button is disabled while no date is selected:
+        // 7. Verify that 'OK' button is disabled while no date is selected:
         await dateTimePickerPopup.waitForOkButtonDisabled();
-        // 7. Click on the current day in the calendar and verify that 'OK' button gets enabled:
+        // 8. Click on the current day in the calendar and verify that 'OK' button gets enabled:
         await dateTimePickerPopup.clickOnDayInCalendar(now.getDate());
         await dateTimePickerPopup.waitForOkButtonEnabled();
+        // 9. Click on 'Open date picker' button again - the popup should be closed and the button gets collapsed:
+        await dateTimeForm.showPicker();
+        await dateTimePickerPopup.waitForClosed();
+        await dateTimeForm.waitForPickerTriggerExpanded(false);
     });
 
-    it('GIVEN DateTime(1:1) wizard WHEN saved with empty required field THEN content should be invalid', async () => {
+    it("GIVEN picker popup is opened in DateTime(1:1) wizard AND a day has been selected in the calendar WHEN 'Esc' key has been pressed THEN the popup should be closed AND the dateTime input should remain empty", async () => {
+        let dateTimeForm = new DateTimeForm();
+        let dateTimePickerPopup = new DateTimePickerPopup();
+        // 1. Open wizard for new dateTime 1:1
+        await studioUtils.selectSiteAndOpenNewWizard(IMPORTED_SITE_NAME, appConst.contentTypes.DATE_TIME_1_1);
+        // 2. Click on 'Open date picker' button - the picker popup should be loaded:
+        await dateTimeForm.showPicker();
+        await dateTimePickerPopup.waitForLoaded();
+        await dateTimeForm.waitForPickerTriggerExpanded(true);
+        // 3. Click on the current day in the calendar, the selection is not applied until 'OK' is clicked:
+        await dateTimePickerPopup.clickOnDayInCalendar(new Date().getDate());
+        await dateTimePickerPopup.waitForOkButtonEnabled();
+        // 4. Press 'Esc' key:
+        await dateTimeForm.pressEscKey();
+        await studioUtils.saveScreenshot('date_time_picker_closed_esc');
+        // 5. Verify that the popup is closed and the button gets collapsed:
+        await dateTimePickerPopup.waitForClosed();
+        await dateTimeForm.waitForPickerTriggerExpanded(false);
+        // 6. Verify that the selected day was not applied - the input remains empty:
+        let values = await dateTimeForm.getDateTimes();
+        assert.equal(values[0], '', "The dateTime input should remain empty after closing the popup with 'Esc'");
+    });
+
+    it(`GIVEN wizard for new DateTime(1:1) is opened WHEN the content has been saved with the empty required input THEN 'This field is required' message should be displayed AND the content should be invalid`, async () => {
         let dateTimeForm = new DateTimeForm();
         let contentWizard = new ContentWizard();
         await contentWizard.pause(1000);
@@ -208,29 +240,7 @@ describe('datetime.config.spec: tests for datetime content ', function () {
         assert.ok(isInValid, 'The content should be invalid, because the input is required');
     });
 
-    it("GIVEN wizard for new DateTime(1:1) opened WHEN name and valid date time have been typed in AND 'Save' button has been pressed THEN the content should be valid", async () => {
-        let dateTimeForm = new DateTimeForm();
-        let contentWizard = new ContentWizard();
-        // 1. Open wizard for new dateTime 1:1
-        await studioUtils.selectSiteAndOpenNewWizard(IMPORTED_SITE_NAME, appConst.contentTypes.DATE_TIME_1_1);
-        // 2. Fill in the name input and click on Save button:
-        await contentWizard.typeDisplayName(appConst.generateRandomName('dt'));
-        await dateTimeForm.typeDatetime(0, VALID_DATE_TIME1);
-        await contentWizard.waitAndClickOnSave();
-        await contentWizard.waitForNotificationMessage();
-        // 3. Verify the validation message is not displayed
-        await dateTimeForm.waitForFormValidationRecordingNotDisplayed();
-        // 4. Verify that the content is valid:
-        let isInValid = await contentWizard.isContentInvalid();
-        assert.ok(
-            isInValid === false,
-            'The content should be valid, because correct value inserted in the required input',
-        );
-        // 5. Verify that default action is 'Mark as Ready' now
-        await contentWizard.waitForMarkAsReadyButtonVisible();
-    });
-
-    it('GIVEN DateTime(1:1) wizard WHEN invalid datetime entered THEN content should be invalid', async () => {
+    it(`GIVEN wizard for new DateTime(1:1) is opened WHEN incorrect dateTime has been typed THEN 'Invalid value entered' message should be displayed AND the content should be invalid`, async () => {
         let dateTimeForm = new DateTimeForm();
         let contentWizard = new ContentWizard();
         // 1. Open wizard for new dateTime 1:1
@@ -247,7 +257,7 @@ describe('datetime.config.spec: tests for datetime content ', function () {
         await contentWizard.waitUntilInvalidIconAppears();
     });
 
-    it('GIVEN Time(0:1) wizard WHEN invalid time in optional field THEN content should stay valid', async () => {
+    it(`GIVEN wizard for new Time(0:1) is opened WHEN incorrect time has been typed in the optional input THEN 'Invalid value entered' message should be displayed AND 'Mark as Ready' button should remain displayed`, async () => {
         let timeForm = new TimeForm();
         let contentWizard = new ContentWizard();
         // 1. Open wizard for new not required Time 0:1

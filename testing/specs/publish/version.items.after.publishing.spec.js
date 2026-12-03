@@ -104,8 +104,8 @@ describe('version.items.after.publishing.spec: tests for version items after pub
         let permissionsItems = await wizardVersionsWidget.countPermissionsUpdatedItems();
         assert.equal(permissionsItems, 1, `One 'Permissions' item should be present in the widget`);
         // 4. Select 'Edited' and 'Renamed' versions for comparing:
-        await wizardVersionsWidget.clickOnCompareChangesCheckboxByHeader('Edited', 0);
-        await wizardVersionsWidget.clickOnCompareChangesCheckboxByHeader('Renamed', 0);
+        await wizardVersionsWidget.clickOnVersionCheckbox('Edited', 0);
+        await wizardVersionsWidget.clickOnVersionCheckbox('Renamed', 0);
         // 5. Click on 'Show changes' button:
         await wizardVersionsWidget.clickOnShowChangesButton();
         await compareWithPublishedVersionDialog.waitForDialogOpened();

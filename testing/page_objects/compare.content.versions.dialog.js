@@ -11,19 +11,21 @@ const XPATH = {
     dialogBody: `//div[@data-component='Dialog.Body']`,
     dialogFooter: `//footer[@data-component='Dialog.Footer']`,
     // Version card in the dialog body - the column with 'Older' or 'Newer' label:
-    versionCardByLabel: label => `//div[child::span[text()='${label}']]`,
+    versionCardByLabel: (label) => `//div[child::span[text()='${label}']]`,
     showEntireContentCheckboxDiv: `//div[@data-component='Checkbox' and descendant::span[text()='Show the entire content']]`,
     versionsIdenticalMessage: `//div[@data-component='Dialog.Body']//h3[text()='Versions are identical']`,
     // Diff entries - located by the exact 'data-key' attribute ('_name', 'language', 'workflow'...):
-    modifiedProperty: key => `//li[contains(@class,'jsondiffpatch-modified') and @data-key='${key}']`,
-    addedProperty: key => `//li[contains(@class,'jsondiffpatch-added') and @data-key='${key}']`,
-    unchangedProperty: key => `//li[contains(@class,'jsondiffpatch-unchanged') and @data-key='${key}']`,
+    modifiedProperty: (key) => `//li[contains(@class,'jsondiffpatch-modified') and @data-key='${key}']`,
+    addedProperty: (key) => `//li[contains(@class,'jsondiffpatch-added') and @data-key='${key}']`,
+    unchangedProperty: (key) => `//li[contains(@class,'jsondiffpatch-unchanged') and @data-key='${key}']`,
+    // <body> gets this class while unchanged properties are collapsed ('Show the entire content' is unchecked):
+    unchangedHiddenBody: `//body[contains(@class,'jsondiffpatch-unchanged-hidden')]`,
+    unchangedShownBody: `//body[not(contains(@class,'jsondiffpatch-unchanged-hidden'))]`,
     // Diff entry that contains nested properties ('x', 'page'...):
-    nodeProperty: key => `//li[contains(@class,'jsondiffpatch-child-node-type-object') and @data-key='${key}']`,
+    nodeProperty: (key) => `//li[contains(@class,'jsondiffpatch-child-node-type-object') and @data-key='${key}']`,
 };
 
 class CompareContentVersionsDialog extends Page {
-
     get closeButton() {
         return XPATH.container + XPATH.closeButton;
     }
@@ -39,7 +41,6 @@ class CompareContentVersionsDialog extends Page {
             await this.handleError('CompareContentVersions Dialog', 'err_compare_content_versions_dialog_loaded', err);
         }
     }
-
 
     async waitForDialogClosed() {
         try {
@@ -74,12 +75,6 @@ class CompareContentVersionsDialog extends Page {
         return await this.isSelected(checkBoxInput);
     }
 
-    async getTypeProperty() {
-        let locator = XPATH.container + "//li[@data-key='type']//pre";
-        await this.waitForElementDisplayed(locator, appConst.mediumTimeout);
-        return await this.getText(locator);
-    }
-
     async getChildOrderProperty() {
         let locator = XPATH.container + "//li[@data-key='childOrder']/div[contains(@class,'right-value')]//pre";
         await this.waitForElementDisplayed(locator, appConst.mediumTimeout);
@@ -105,7 +100,11 @@ class CompareContentVersionsDialog extends Page {
             let locator = XPATH.container + XPATH.modifiedProperty(propertyKey);
             return await this.waitForElementDisplayed(locator, appConst.mediumTimeout);
         } catch (err) {
-            await this.handleError('Compare Versions dialog, modified property: ' + propertyKey, 'err_modified_prop', err);
+            await this.handleError(
+                'Compare Versions dialog, modified property: ' + propertyKey,
+                'err_modified_prop',
+                err,
+            );
         }
     }
 
@@ -114,7 +113,11 @@ class CompareContentVersionsDialog extends Page {
             let locator = XPATH.container + XPATH.modifiedProperty(propertyKey);
             return await this.waitForElementNotDisplayed(locator, appConst.mediumTimeout);
         } catch (err) {
-            await this.handleError('Compare Versions dialog, modified property: ' + propertyKey, 'err_modified_prop', err);
+            await this.handleError(
+                'Compare Versions dialog, modified property: ' + propertyKey,
+                'err_modified_prop',
+                err,
+            );
         }
     }
 
@@ -136,45 +139,75 @@ class CompareContentVersionsDialog extends Page {
         }
     }
 
+    // Unchanged properties are always in the DOM. jsondiffpatch collapses them (max-height: 0) with the
+    // 'jsondiffpatch-unchanged-hidden' class on <body>, and WebDriver still reports such elements as displayed,
+    // so the state is read from that class:
     async waitForUnchangedPropertyDisplayed(propertyKey) {
         try {
-            let locator = XPATH.container + XPATH.unchangedProperty(propertyKey);
-            return await this.waitForElementDisplayed(locator, appConst.mediumTimeout);
+            let locator = XPATH.unchangedShownBody + XPATH.container + XPATH.unchangedProperty(propertyKey);
+            return await this.waitForExist(locator, appConst.mediumTimeout);
         } catch (err) {
-            await this.handleError('Compare Versions dialog, unchanged property: ' + propertyKey, 'err_unchanged_prop', err);
+            await this.handleError(
+                'Compare Versions dialog, unchanged property: ' + propertyKey,
+                'err_unchanged_prop',
+                err,
+            );
+        }
+    }
+
+    // Unchanged properties are collapsed until 'Show the entire content' is checked:
+    async waitForUnchangedPropertyNotDisplayed(propertyKey) {
+        try {
+            let locator = XPATH.unchangedHiddenBody + XPATH.container + XPATH.unchangedProperty(propertyKey);
+            return await this.waitForExist(locator, appConst.mediumTimeout);
+        } catch (err) {
+            await this.handleError(
+                'Compare Versions dialog, unchanged property: ' + propertyKey,
+                'err_unchanged_prop',
+                err,
+            );
         }
     }
 
     // Returns the left (old) value of a modified property:
     async getModifiedPropertyOldValue(propertyKey) {
-        let locator = XPATH.container + XPATH.modifiedProperty(propertyKey) + "//div[contains(@class,'left-value')]//pre";
+        let locator =
+            XPATH.container + XPATH.modifiedProperty(propertyKey) + "//div[contains(@class,'left-value')]//pre";
         await this.waitForElementDisplayed(locator, appConst.mediumTimeout);
         return await this.getText(locator);
     }
 
     // Returns the right (new) value of a modified property:
     async getModifiedPropertyNewValue(propertyKey) {
-        let locator = XPATH.container + XPATH.modifiedProperty(propertyKey) + "//div[contains(@class,'right-value')]//pre";
+        let locator =
+            XPATH.container + XPATH.modifiedProperty(propertyKey) + "//div[contains(@class,'right-value')]//pre";
         await this.waitForElementDisplayed(locator, appConst.mediumTimeout);
         return await this.getText(locator);
     }
 
     async getAddedPropertyValue(propertyKey) {
-        let locator = XPATH.container + XPATH.addedProperty(propertyKey) + "//div[contains(@class,'jsondiffpatch-value')]//pre";
+        let locator =
+            XPATH.container + XPATH.addedProperty(propertyKey) + "//div[contains(@class,'jsondiffpatch-value')]//pre";
         await this.waitForElementDisplayed(locator, appConst.mediumTimeout);
         return await this.getText(locator);
     }
 
     async getUnchangedPropertyValue(propertyKey) {
-        let locator = XPATH.container + XPATH.unchangedProperty(propertyKey) + "//div[contains(@class,'jsondiffpatch-value')]//pre";
+        let locator =
+            XPATH.container +
+            XPATH.unchangedProperty(propertyKey) +
+            "//div[contains(@class,'jsondiffpatch-value')]//pre";
         await this.waitForElementDisplayed(locator, appConst.mediumTimeout);
         return await this.getText(locator);
     }
 
     // Returns the value of a property added inside a nested node, e.g. ('x', 'com-enonic-uitest-contenttypes'):
     async getAddedPropertyValueInNode(nodeKey, propertyKey) {
-        let locator = XPATH.container + XPATH.nodeProperty(nodeKey) + XPATH.addedProperty(propertyKey) +
-                      "//div[contains(@class,'jsondiffpatch-value')]//pre";
+        let locator =
+            XPATH.container +
+            XPATH.nodeProperty(nodeKey) +
+            XPATH.addedProperty(propertyKey) +
+            "//div[contains(@class,'jsondiffpatch-value')]//pre";
         await this.waitForElementDisplayed(locator, appConst.mediumTimeout);
         return await this.getText(locator);
     }
@@ -190,8 +223,11 @@ class CompareContentVersionsDialog extends Page {
     }
 
     async getVersionCardTime(cardLabel) {
-        let locator = XPATH.container + XPATH.dialogBody + XPATH.versionCardByLabel(cardLabel) +
-                      "//div[contains(@class,'gap-1')]/span[1]";
+        let locator =
+            XPATH.container +
+            XPATH.dialogBody +
+            XPATH.versionCardByLabel(cardLabel) +
+            "//div[contains(@class,'gap-1')]/span[1]";
         await this.waitForElementDisplayed(locator, appConst.mediumTimeout);
         return await this.getText(locator);
     }
@@ -207,8 +243,11 @@ class CompareContentVersionsDialog extends Page {
     }
 
     async getVersionCardOperation(cardLabel) {
-        let locator = XPATH.container + XPATH.dialogBody + XPATH.versionCardByLabel(cardLabel) +
-                      "//div[contains(@class,'gap-1')]/span[last()]";
+        let locator =
+            XPATH.container +
+            XPATH.dialogBody +
+            XPATH.versionCardByLabel(cardLabel) +
+            "//div[contains(@class,'gap-1')]/span[last()]";
         await this.waitForElementDisplayed(locator, appConst.mediumTimeout);
         return await this.getText(locator);
     }
@@ -224,8 +263,11 @@ class CompareContentVersionsDialog extends Page {
     }
 
     async getVersionCardModifier(cardLabel) {
-        let locator = XPATH.container + XPATH.dialogBody + XPATH.versionCardByLabel(cardLabel) +
-                      "//div[contains(@class,'text-xs')]";
+        let locator =
+            XPATH.container +
+            XPATH.dialogBody +
+            XPATH.versionCardByLabel(cardLabel) +
+            "//div[contains(@class,'text-xs')]";
         await this.waitForElementDisplayed(locator, appConst.mediumTimeout);
         return await this.getText(locator);
     }
@@ -241,8 +283,11 @@ class CompareContentVersionsDialog extends Page {
     }
 
     async getVersionCardStatus(cardLabel) {
-        let locator = XPATH.container + XPATH.dialogBody + XPATH.versionCardByLabel(cardLabel) +
-                      "//div[contains(@class,'truncate')]";
+        let locator =
+            XPATH.container +
+            XPATH.dialogBody +
+            XPATH.versionCardByLabel(cardLabel) +
+            "//div[contains(@class,'truncate')]";
         await this.waitForElementDisplayed(locator, appConst.mediumTimeout);
         return await this.getText(locator);
     }

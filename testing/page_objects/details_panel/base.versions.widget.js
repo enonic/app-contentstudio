@@ -16,8 +16,8 @@ const xpath = {
     // Publish message is rendered only in the expanded item, as its direct child (see VersionsListItem.tsx):
     publishMessageDiv: "/div[contains(@class,'text-sm') and contains(@class,'font-normal')]",
     selectionToolbar: "//div[@data-component='VersionSelectionToolbar']",
-    // Compare checkbox inside a version item (relative locator, the input itself is hidden):
-    compareCheckboxDiv: ".//div[@data-component='Checkbox']",
+    // Selection checkbox inside a version item (relative locator, the input itself is hidden):
+    versionCheckboxDiv: ".//div[@data-component='Checkbox']",
     showAllActivitiesSection: "//div[@data-component='VersionsShowAllActivitiesSection']",
     // The checkbox input is visually hidden ('sr-only'), so it can be clicked only through its label:
     checkboxLabel: "//div[@data-component='Checkbox']//label",
@@ -26,6 +26,8 @@ const xpath = {
     versionItemStatusDiv: ".//div[contains(@class,'truncate')]",
     // A version that is published but is not the online one gets this icon instead of the text status:
     versionItemStatusIcon: ".//*[name()='svg' and contains(@class,'lucide-cloud')]",
+    // Branch marker next to the item header - '(D)' for draft, '(M)' for master (see VersionBranchMarker.tsx):
+    versionItemBranchMarker: ".//span[@data-component='VersionBranchMarker']",
 };
 
 class BaseVersionsWidget extends Page {
@@ -90,10 +92,6 @@ class BaseVersionsWidget extends Page {
     }
 
     // 'Cancel' button in the selection toolbar - resets the selection of versions:
-    get cancelSelectionButton() {
-        return this.extensionView + xpath.selectionToolbar + BUTTONS.buttonByLabel('Cancel');
-    }
-
     //Count version items that contain 'Revert' button
     async countVersionItems() {
         let items = await this.findElements(this.versionItems);
@@ -141,6 +139,40 @@ class BaseVersionsWidget extends Page {
             return items.length;
         } catch (err) {
             await this.handleError(`Error when counting 'Permissions updated' items`, 'err_perm_updated', err);
+        }
+    }
+
+    async getBranchMarkersInItemsByHeader(itemHeader) {
+        try {
+            let itemLocator = this.extensionView + xpath.versionsListItemByName(itemHeader);
+            await this.waitForElementDisplayed(itemLocator, appConst.mediumTimeout);
+            let versionItems = await this.findElements(itemLocator);
+            let markers = [];
+            for (const item of versionItems) {
+                let elements = await item.$$(xpath.versionItemBranchMarker);
+                markers.push(elements.length === 0 ? '' : (await elements[0].getText()).trim());
+            }
+            return markers;
+        } catch (err) {
+            await this.handleError(
+                `Versions Widget - getting branch markers in the items: ${itemHeader}`,
+                'err_version_branch_marker',
+                err,
+            );
+        }
+    }
+
+    // Waits for a version item with the publish status ('Online', 'Expired' or 'Scheduled'), in any position in the list:
+    async waitForStatusDisplayedInVersionItems(status) {
+        try {
+            let locator = this.versionItems + `//div[contains(@class,'truncate') and normalize-space(.)='${status}']`;
+            await this.waitForElementDisplayed(locator, appConst.mediumTimeout);
+        } catch (err) {
+            await this.handleError(
+                `Versions Widget - version item with the status '${status}' should be displayed`,
+                'err_version_item_status',
+                err,
+            );
         }
     }
 
@@ -366,78 +398,43 @@ class BaseVersionsWidget extends Page {
         }
     }
 
-    async moveCursorToVersionItemByHeader(itemHeader, index) {
-        try {
-            let i = index === undefined ? 0 : index;
-            let itemLocator = this.extensionView + xpath.versionsListItemByName(itemHeader);
-            let versionItems = await this.findElements(itemLocator);
-            await this.doPerformMoveToAction(versionItems[i]);
-            return await this.pause(200);
-        } catch (err) {
-            await this.handleError(
-                `Version Widget - moving cursor to version item: ${itemHeader}`,
-                'err_move_cursor_to_version',
-                err,
-            );
-        }
-    }
-
-    async waitForCompareChangesCheckboxDisplayed(itemHeader, index) {
+    async waitForVersionCheckboxDisplayed(itemHeader, index) {
         try {
             let i = index === undefined ? 0 : index;
             let itemLocator = this.extensionView + xpath.versionsListItemByName(itemHeader);
             await this.waitForElementDisplayed(itemLocator, appConst.mediumTimeout);
             let versionItems = await this.findElements(itemLocator);
-            let checkboxElements = await versionItems[i].$$(xpath.compareCheckboxDiv);
+            let checkboxElements = await versionItems[i].$$(xpath.versionCheckboxDiv);
             if (checkboxElements.length === 0) {
-                throw new Error(`No 'compare changes' checkbox found for itemHeader: ${itemHeader} at index: ${i}`);
+                throw new Error(`No version checkbox found for itemHeader: ${itemHeader} at index: ${i}`);
             }
             await checkboxElements[0].waitForDisplayed({ timeout: appConst.shortTimeout });
         } catch (err) {
             await this.handleError(
-                `Version Widget - compare changes checkbox should be displayed: ${itemHeader}`,
-                'err_compare_ch_checkbox',
+                `Versions Widget - version checkbox should be displayed: ${itemHeader}`,
+                'err_version_checkbox',
                 err,
             );
         }
     }
 
-    async clickOnCompareChangesCheckboxByHeader(itemHeader, index) {
+    async clickOnVersionCheckbox(itemHeader, index) {
         try {
             let i = index === undefined ? 0 : index;
             let itemLocator = this.extensionView + xpath.versionsListItemByName(itemHeader);
             await this.waitForElementDisplayed(itemLocator);
             let versionItems = await this.findElements(itemLocator);
             // the checkbox input is hidden, so click on its label element:
-            let labelElements = await versionItems[i].$$(xpath.compareCheckboxDiv + '//label');
+            let labelElements = await versionItems[i].$$(xpath.versionCheckboxDiv + '//label');
             if (labelElements.length === 0) {
-                throw new Error(`No 'compare changes' checkbox found for itemHeader: ${itemHeader} at index: ${i}`);
+                throw new Error(`No version checkbox found for itemHeader: ${itemHeader} at index: ${i}`);
             }
             await labelElements[0].click();
             return await this.pause(200);
         } catch (err) {
             await this.handleError(
-                'Versions Widget, tried to click on the compare changes checkbox...',
-                'err_click_on_show_changes',
-                err,
-            );
-        }
-    }
-
-    async isCompareChangesCheckboxSelectedByHeader(itemHeader, index) {
-        try {
-            let i = index === undefined ? 0 : index;
-            let itemLocator = this.extensionView + xpath.versionsListItemByName(itemHeader);
-            let versionItems = await this.findElements(itemLocator);
-            let checkboxElements = await versionItems[i].$$(xpath.compareCheckboxDiv + "//input[@type='checkbox']");
-            if (checkboxElements.length === 0) {
-                throw new Error(`No 'compare changes' checkbox found for itemHeader: ${itemHeader} at index: ${i}`);
-            }
-            return await checkboxElements[0].isSelected();
-        } catch (err) {
-            await this.handleError(
-                'Versions Widget, tried to check if the compare changes checkbox is selected...',
-                'err_check_show_changes_selected',
+                'Versions Widget, tried to click on the version checkbox...',
+                'err_click_version_checkbox',
                 err,
             );
         }
@@ -552,20 +549,7 @@ class BaseVersionsWidget extends Page {
             await this.waitForElementDisplayed(this.showChangesButton);
             return await this.clickOnElement(this.showChangesButton);
         } catch (err) {
-            await this.handleError('Version Widget - Compare versions button', 'err_compare_versions_button', err);
-        }
-    }
-
-    async clickOnCancelSelectionOfVersionItemButton() {
-        try {
-            await this.waitForElementDisplayed(this.cancelSelectionButton);
-            return await this.clickOnElement(this.cancelSelectionButton);
-        } catch (err) {
-            await this.handleError(
-                'Version Widget - Reset Compare versions button',
-                'err_cancel_selection_versions_button',
-                err,
-            );
+            await this.handleError("Versions Widget - 'Show changes' button", 'err_show_changes_button', err);
         }
     }
 }

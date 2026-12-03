@@ -244,7 +244,6 @@ module.exports = {
         await newContentDialog.clickOnContentType(contentType);
         //Switch to the new wizard:
         await this.doSwitchToNewWizard();
-        //return await contentWizardPanel.waitForDisplayNameInputFocused();
     },
     async selectAndOpenContentInWizard(contentName, checkFocused) {
         let contentWizardPanel = new ContentWizardPanel();
@@ -253,10 +252,6 @@ module.exports = {
         await browsePanel.clickOnEditButton();
         await this.switchToContentTabWindow(contentName);
         await contentWizardPanel.waitForOpened();
-        let waitForFocused = checkFocused === undefined ? true : checkFocused;
-        if (waitForFocused) {
-            //await contentWizardPanel.waitForDisplayNameInputFocused();
-        }
         return contentWizardPanel;
     },
 
@@ -267,10 +262,6 @@ module.exports = {
         await browsePanel.clickOnEditButton();
         await this.switchToContentTabWindow(contentDisplayName);
         await contentWizardPanel.waitForOpened();
-        // let waitForFocused = checkFocused === undefined ? true : checkFocused;
-        // if (waitForFocused) {
-        //     await contentWizardPanel.waitForDisplayNameInputFocused();
-        // }
         return contentWizardPanel;
     },
 
@@ -281,11 +272,6 @@ module.exports = {
         await browsePanel.clickOnEditButton();
         await this.switchToContentTabWindow(displayName);
         await contentWizardPanel.waitForOpened();
-        //timeout = ms === undefined ? appConst.longTimeout : ms;
-        let waitForFocused = checkFocused === undefined ? true : checkFocused;
-        if (waitForFocused) {
-            //await contentWizardPanel.waitForDisplayNameInputFocused();
-        }
         return contentWizardPanel;
     },
     async doAddShortcut(shortcut) {
@@ -552,7 +538,6 @@ module.exports = {
         //switch to the opened wizard:
         await this.switchToContentTabWindow(displayName);
         await contentWizardPanel.waitForOpened();
-        //await contentWizardPanel.waitForDisplayNameInputFocused();
         await contentWizardPanel.pause(100);
     },
     async findContentAndClickCheckBox(displayName) {

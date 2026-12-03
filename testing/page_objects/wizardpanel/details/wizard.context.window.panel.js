@@ -7,7 +7,6 @@ const { DROPDOWN } = require('../../../libs/elements');
 
 const xpath = {
     container: `//div[contains(@id,'ContentWizardPanel')]//div[@data-component='ContextPanelView']`,
-    widgetItem: `//div[contains(@id,'ExtensionContentItemView')]`,
 };
 
 class WizardContextWindowPanel extends BaseContextWindowPanel {
@@ -15,18 +14,8 @@ class WizardContextWindowPanel extends BaseContextWindowPanel {
         return xpath.container;
     }
 
-    get widgetSelectorDropdown() {
-        return xpath.container + DROPDOWN.WIDGET_COMBOBOX;
-    }
-
     get widgetSelectorDropdownHandle() {
         return xpath.container + DROPDOWN.WIDGET_COMBOBOX + "//button[@aria-label='Toggle']";
-    }
-
-    async isContentInvalid() {
-        let selector = xpath.container + xpath.widgetItem + lib.CONTENT_SUMMARY_AND_STATUS_VIEWER;
-        let attr = await this.getAttribute(selector, 'class');
-        return await attr.includes('invalid');
     }
 
     async waitForOpened() {
@@ -70,7 +59,6 @@ class WizardContextWindowPanel extends BaseContextWindowPanel {
     async openDependenciesWidget() {
         try {
             await super.openDependenciesWidget();
-            await this.pause(700);
         } catch (err) {
             await this.handleError('Wizard:', 'err_open_dependencies_widget', err);
         }

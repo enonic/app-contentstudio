@@ -15,7 +15,7 @@ const ConfirmationDialog = require('../../page_objects/confirmation.dialog');
 const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
 const DetailsWidgetContentSection = require('../../page_objects/details_panel/details.widget.content.section');
 
-describe('move.child.content.spec: Move a child content to another location then delete the parent folder', function () {
+describe(`move.child.content.spec: tests for moving a child folder - 'Move' dialog, deleting the former parent, 'Moved' version item and the status of the moved published folder`, function () {
     this.timeout(appConst.SUITE_TIMEOUT);
     if (typeof browser === 'undefined') {
         webDriverHelper.setupBrowser();
@@ -25,7 +25,7 @@ describe('move.child.content.spec: Move a child content to another location then
     let CHILD_FOLDER;
     let FOLDER;
 
-    it(`Preconditions: three folders should be added`, async () => {
+    it(`Preconditions: parent folder with a child folder and one more folder in the root should be added`, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
         let displayName1 = appConst.generateRandomName('parent');
         let displayName2 = appConst.generateRandomName('child');
@@ -33,11 +33,11 @@ describe('move.child.content.spec: Move a child content to another location then
         PARENT_FOLDER = contentBuilder.buildFolder(displayName1);
         CHILD_FOLDER = contentBuilder.buildFolder(displayName2);
         FOLDER = contentBuilder.buildFolder(displayName3);
-        // 1. Add parent folder
+        // 1. Add the parent folder:
         await studioUtils.doAddFolder(PARENT_FOLDER);
-        // 2. Add a child folder:
+        // 2. Select the parent folder:
         await studioUtils.findAndSelectItem(PARENT_FOLDER.displayName);
-        // 3. Add one more folder in the root directory
+        // 3. Add a child folder in the selected parent:
         await studioUtils.doAddFolder(CHILD_FOLDER);
         await contentBrowsePanel.pause(400);
         // 4. Unselect the parent folder and add one more folder in the root directory:
@@ -45,7 +45,7 @@ describe('move.child.content.spec: Move a child content to another location then
         await studioUtils.doAddFolder(FOLDER);
     });
 
-    it(`GIVEN Move dialog is opened WHEN 'remove selected option' has been clicked THEN 'Move' button gets disabled`, async () => {
+    it(`GIVEN a target folder is selected in 'Move' dialog WHEN the selected option has been removed THEN 'Move' button gets disabled`, async () => {
         let moveContentDialog = new MoveContentDialog();
         let contentBrowsePanel = new ContentBrowsePanel();
         // 1. Select the child folder:
@@ -62,7 +62,7 @@ describe('move.child.content.spec: Move a child content to another location then
     });
 
     // Verifies:  https://github.com/enonic/app-contentstudio/issues/10443
-    it(`GIVEN child folder has been moved to another folder WHEN parent has been deleted THEN moved folder should not be deleted`, async () => {
+    it(`GIVEN child folder has been moved to another folder WHEN its former parent folder has been deleted THEN the moved folder should not be deleted`, async () => {
         let moveContentDialog = new MoveContentDialog();
         let contentBrowsePanel = new ContentBrowsePanel();
         // 1. Select the child folder:
@@ -74,32 +74,32 @@ describe('move.child.content.spec: Move a child content to another location then
         await moveContentDialog.typeTextAndClickOnOption(FOLDER.displayName);
         await moveContentDialog.clickOnMoveButton();
         await moveContentDialog.waitForClosed();
-        // 4. Delete the parent folder
+        // 4. Delete the former parent folder:
         await studioUtils.doDeleteContent(PARENT_FOLDER.displayName);
-        // 5. Verify that moved folder was not deleted:
+        // 5. Verify that the moved folder was not deleted:
         await studioUtils.findAndSelectItem(CHILD_FOLDER.displayName);
     });
 
-    it(`GIVEN Edited and Moved items have been checked in the Versions Widget WHEN 'Compare Content Versions Dialog' has been opened THEN left revert menu buttons should be enabled`, async () => {
+    it(`GIVEN 'Edited' and 'Moved' items have been selected in Versions Widget WHEN 'Show changes' button has been clicked THEN the new path of the moved folder should be displayed in the dialog`, async () => {
         let wizardVersionsWidget = new WizardVersionsWidget();
         let contentWizard = new ContentWizard();
         let compareContentVersionsDialog = new CompareContentVersionsDialog();
-        // 1. open the existing moved content:
+        // 1. Open the moved folder:
         await studioUtils.selectAndOpenContentInWizard(CHILD_FOLDER.displayName);
         await contentWizard.openContextWindow();
-        // 2. open Versions Widget:
+        // 2. Open Versions Widget:
         await contentWizard.openVersionsHistoryPanel();
-        // 3. Click on the Edited-0 checkbox
-        await wizardVersionsWidget.clickOnCompareChangesCheckboxByHeader(appConst.VERSIONS_ITEM_HEADER.EDITED, 0);
+        // 3. Select the latest 'Edited' item:
+        await wizardVersionsWidget.clickOnVersionCheckbox(appConst.VERSIONS_ITEM_HEADER.EDITED, 0);
 
         let expectedNewPath = '/' + FOLDER.displayName + '/' + CHILD_FOLDER.displayName;
-        // 4. Click on Moved-0 checkbox
-        await wizardVersionsWidget.clickOnCompareChangesCheckboxByHeader(appConst.VERSIONS_ITEM_HEADER.MOVED, 0);
-        // 5. Open Compare versions dialog:
+        // 4. Select the 'Moved' item:
+        await wizardVersionsWidget.clickOnVersionCheckbox(appConst.VERSIONS_ITEM_HEADER.MOVED, 0);
+        // 5. Click on 'Show changes' button and wait for the modal dialog:
         await wizardVersionsWidget.clickOnShowChangesButton();
         await compareContentVersionsDialog.waitForDialogOpened();
         await studioUtils.saveScreenshot('moved_version_item_compare_versions');
-        // 6. Verify the changes:
+        // 6. Verify the new path in the dialog:
         let actualPath = await compareContentVersionsDialog.getPathProperty();
         assert.equal(
             actualPath,
@@ -109,7 +109,7 @@ describe('move.child.content.spec: Move a child content to another location then
         await studioUtils.saveScreenshot('moved_version_item_compare_versions');
     });
 
-    it(`WHEN the folder has been published THEN the folder should be Online`, async () => {
+    it(`Preconditions: the moved folder should be marked as ready and published in 'Publish' dialog`, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
         let contentPublishDialog = new ContentPublishDialog();
         // 1. Select the content, click on 'Publish...' and mark the content as ready in the Publish dialog:
@@ -121,13 +121,13 @@ describe('move.child.content.spec: Move a child content to another location then
         await contentPublishDialog.waitForDialogClosed();
     });
 
-    it(`GIVEN existing child content has been selected WHEN 'Move' button has been pressed THEN Confirmation dialog should not be loaded`, async () => {
+    it(`GIVEN published folder is selected WHEN the folder has been moved to 'Project root' THEN 'Online' status should be displayed in the grid AND 'Online Moved' status with 'Ready for publishing' state should be displayed in Details widget`, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
         let moveContentDialog = new MoveContentDialog();
 
-        // 1. Select  the content
+        // 1. Select the published folder:
         await studioUtils.findAndSelectItem(CHILD_FOLDER.displayName);
-        // 2. Move the content to '/'
+        // 2. Open 'Move' dialog and move the folder to 'Project root':
         await contentBrowsePanel.clickOnMoveButton();
         await moveContentDialog.waitForOpened();
         await moveContentDialog.clickOnDropdownHandle();
@@ -136,9 +136,11 @@ describe('move.child.content.spec: Move a child content to another location then
         await moveContentDialog.waitForClosed();
         await contentBrowsePanel.pause(1000);
 
+        // 3. Verify that the status remains 'Online' in the grid:
         let status = await contentBrowsePanel.getContentStatus(CHILD_FOLDER.displayName);
-        assert.equal(status, appConst.CONTENT_STATUS.ONLINE, "'Online' status should be in the top version item");
+        assert.equal(status, appConst.CONTENT_STATUS.ONLINE, "'Online' status should be displayed in the grid");
 
+        // 4. Select the folder again, then verify the status and the workflow state in Details widget:
         // TODO selection lost after moving the content:
         await contentBrowsePanel.clickCheckboxAndSelectRowByDisplayName(CHILD_FOLDER.displayName);
         let contentSection = new DetailsWidgetContentSection();

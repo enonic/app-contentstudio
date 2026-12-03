@@ -98,7 +98,6 @@ const WIZARD = {
     DISPLAY_NAME_CONTROL:
         "//*[(self::button or self::textarea) and (@data-component='DisplayNameInput' or @placeholder='Display Name')]",
     DISPLAY_NAME_INPUT: "//textarea[@data-component='DisplayNameInput' or @placeholder='Display Name']",
-    RENAME_CONTENT_SPAN: "//span[contains(@title,'Click to rename the content')]",
     PATH_INPUT: "//input[@name='name']",
 };
 const BUTTONS = {
@@ -145,14 +144,12 @@ const LIVE_VIEW = {
     PREVIEW_NOT_AVAILABLE_SPAN:
         "//div[@data-component='PreviewLabel'][.//*[name()='svg' and contains(@class,'lucide-eye-off')]]//span",
     NO_PREVIEW_MSG_SPAN: "//div[@class='no-preview-message']//span",
-    NO_CONTROLLER_NO_PREVIEW_MSG_SPAN: "//div[@class='no-selection-message']//span",
-    EMPTY_LIVE_FRAME_DIV: "//div[contains(@class,'frame-container')]//iframe[@class='live-edit-frame']",
+    NO_CONTROLLER_NO_PREVIEW_MSG_SPAN:
+        "//div[@data-component='PreviewLabel' and not(ancestor::div[@data-component='ContextPanelView'])]//span",
     LIVE_EDIT_FRAME:
         "//div[contains(@id,'FrameContainer')]//iframe[contains(@class,'text') or contains(@class,'application') and contains(@src,'http')]",
     MINIMIZE_BUTTON: `//button[@data-component='ToggleFormButton' and @aria-label='Collapse content form']`,
     EXPAND_CONTENT_BUTTON: `//button[@data-component='ToggleFormButton' and @aria-label='Expand content form']`,
-    PAGE_EDITOR_TOGGLE_BUTTON: "//button[contains(@id, 'CycleButton')]",
-    HIDE_PAGE_EDITOR_BUTTON: "//button[contains(@id,'ContentActionCycleButton') and @title='Hide Page Editor']",
 };
 const TREE_GRID = {
     DIV_ROLE_GRID: "//div[@role='grid']",

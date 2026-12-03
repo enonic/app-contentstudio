@@ -5,7 +5,7 @@ const Page = require('../page');
 const { COMMON, DROPDOWN } = require('../../libs/elements');
 const appConst = require('../../libs/app_const');
 const SiteConfiguratorComboBox = require('../components/selectors/site.configurator.combobox');
-const SiteConfigDialog = require('./site.configurator.dialog');
+const BaseSiteConfiguratorDialog = require('./site_configurator/base.site.configurator.dialog');
 
 const XPATH = {
     wizardSteps: `//div[contains(@id,'ContentWizardTabsToolbar')]`,
@@ -194,7 +194,7 @@ class SiteForm extends Page {
             let selector = XPATH.selectedAppByDisplayName(displayName) + XPATH.editIcon;
             await this.waitForElementDisplayed(selector, appConst.mediumTimeout);
             await this.clickOnElement(selector);
-            let siteConfigDialog = new SiteConfigDialog();
+            let siteConfigDialog = new BaseSiteConfiguratorDialog();
             await siteConfigDialog.waitForDialogOpened();
             return await siteConfigDialog.pause(1000);
         } catch (err) {

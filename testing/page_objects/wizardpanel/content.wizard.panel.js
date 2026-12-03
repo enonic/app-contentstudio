@@ -20,9 +20,6 @@ const { Key } = require('webdriverio');
 const XPATH = {
     container: `//div[contains(@id,'ContentWizardPanel')]`,
     projectViewerDiv: `//div[contains(@id,'ProjectViewer')]`,
-    wizardHeader: "//div[contains(@id,'ContentWizardHeader')]",
-    showPageEditorTogglerButton: "//button[contains(@id,'ContentActionCycleButton') and @title='Show Page Editor']",
-    displayNameInput: "//input[@name='displayName']",
     toolbar: `//div[@data-component='Toolbar.Container' and @role='toolbar']`,
     publishMenuItem: `//div[contains(@id,'ContentWizardToolbar') and @role='menu']`,
     contentItemPreviewToolbar: `//div[contains(@id,'PreviewToolbar')]`,
@@ -91,24 +88,12 @@ class ContentWizardPanel extends Page {
         return XPATH.container + WIZARD.DISPLAY_NAME_CONTROL;
     }
 
-    get modifyPathSpan() {
-        return XPATH.wizardHeader + COMMON.RENAME_CONTENT_SPAN;
-    }
-
-    get pathInput() {
-        return XPATH.container + WIZARD.PATH_INPUT;
-    }
-
     get collapseContentFormButton() {
         return COMMON.CONTENT_WIZARD_DATA_COMPONENT + LIVE_VIEW.MINIMIZE_BUTTON;
     }
 
     get expandContentFormButton() {
         return LIVE_VIEW.EXPAND_CONTENT_BUTTON;
-    }
-
-    get pageEditorTogglerButton() {
-        return XPATH.toolbar + LIVE_VIEW.PAGE_EDITOR_TOGGLE_BUTTON;
     }
 
     get detailsPanelToggleButton() {
@@ -151,10 +136,6 @@ class ContentWizardPanel extends Page {
         return XPATH.container + BUTTONS.buttonAriaLabel('Unpublish');
     }
 
-    get showChangesToolbarButton() {
-        return this.previewItemToolbar + XPATH.showChangesButtonToolbar;
-    }
-
     get workflowIconAndValidation() {
         return this.thumbnailUploader + `//div[contains(@class, 'workflow-status')]`;
     }
@@ -190,7 +171,7 @@ class ContentWizardPanel extends Page {
 
     async waitForMoveButtonEnabled() {
         try {
-            await this.waitForElementDisplayed(this.move);
+            await this.waitForElementDisplayed(this.moveButton);
             return await this.waitForElementEnabled(this.moveButton);
         } catch (err) {
             await this.handleError(`Move button is not enabled in the Content Wizard`, 'err_move_button_enabled', err);
@@ -199,7 +180,7 @@ class ContentWizardPanel extends Page {
 
     async waitForMoveButtonDisabled() {
         try {
-            await this.waitForElementDisplayed(this.move);
+            await this.waitForElementDisplayed(this.moveButton);
             return await this.waitForElementDisabled(this.moveButton);
         } catch (err) {
             await this.handleError(
@@ -227,10 +208,6 @@ class ContentWizardPanel extends Page {
         await this.waitForLocalizeButtonEnabled();
         await this.clickOnElement(this.localizeButton);
         await this.pause(500);
-    }
-
-    waitForShaderDisplayed() {
-        return this.waitForElementDisplayed(XPATH.shaderPage);
     }
 
     // opens 'Context Window' if it is not loaded
@@ -382,42 +359,6 @@ class ContentWizardPanel extends Page {
         }
     }
 
-    async waitForShowContextPanelButtonDisplayed() {
-        try {
-            return await this.waitForElementDisplayed(this.detailsPanelToggleButton);
-        } catch (err) {
-            await this.handleError(
-                'Context Window toggle button should be displayed',
-                'err_context_window_toggle_button',
-                err,
-            );
-        }
-    }
-
-    async waitForHideContextPanelButtonDisplayed() {
-        try {
-            return await this.waitForElementDisplayed(this.detailsPanelToggleButton);
-        } catch (err) {
-            await this.handleError(
-                'Context Window toggle button should be displayed',
-                'err_context_window_toggle_button',
-                err,
-            );
-        }
-    }
-
-    async waitForHidePageEditorTogglerButtonDisplayed() {
-        try {
-            return await this.waitForElementDisplayed(LIVE_VIEW.HIDE_PAGE_EDITOR_BUTTON);
-        } catch (err) {
-            await this.handleError(
-                `'Hide Page Editor' button is not displayed in the Content Wizard`,
-                'err_hide_page_editor_button',
-                err,
-            );
-        }
-    }
-
     async waitForOpened() {
         try {
             await this.waitForElementDisplayed(this.displayNameControl, appConst.longTimeout);
@@ -493,10 +434,6 @@ class ContentWizardPanel extends Page {
 
     switchToLiveEditFrame() {
         return this.switchToFrame(LIVE_VIEW.LIVE_EDIT_FRAME);
-    }
-
-    switchToEmptyLiveEditFrame() {
-        return this.switchToFrame(LIVE_VIEW.EMPTY_LIVE_FRAME_DIV);
     }
 
     waitForLiveEditVisible() {
@@ -595,11 +532,6 @@ class ContentWizardPanel extends Page {
         await contentPublishDialog.waitForDialogOpened();
         await contentPublishDialog.clickOnPublishNowButton();
         return await contentPublishDialog.waitForDialogClosed();
-    }
-
-    async openPublishMenu() {
-        await this.clickOnPublishMenuDropdownHandle();
-        await this.pause(300);
     }
 
     async waitForPublishMenuDropdownHandleDisabled() {
@@ -840,11 +772,6 @@ class ContentWizardPanel extends Page {
         } catch (err) {
             await this.handleError('Content Wizard, Failed to fill content data.', 'err_type_content_data', err);
         }
-    }
-
-    async openPublishMenu() {
-        await this.clickOnElement(this.showPublishMenuButton);
-        return await this.pause(500);
     }
 
     async clickOnPublishMenuDropdownHandle() {
@@ -1153,21 +1080,6 @@ class ContentWizardPanel extends Page {
         }
     }
 
-    // Clicks on Page Editor toggle (monitor icon). Show Page Editor
-    async clickOnPageEditorToggler() {
-        try {
-            await this.waitForElementDisplayed(this.pageEditorTogglerButton, appConst.mediumTimeout);
-            await this.clickOnElement(this.pageEditorTogglerButton);
-            return await this.pause(800);
-        } catch (err) {
-            await this.handleError(`Tried to click on Page Editor toggle`, 'err_page_editor_toggle', err);
-        }
-    }
-
-    waitForPageEditorTogglerDisplayed() {
-        return this.waitForElementDisplayed(this.pageEditorTogglerButton, appConst.mediumTimeout);
-    }
-
     async getProjectDisplayName() {
         try {
             let selector = XPATH.toolbar + `//*[@data-component='ContentWizardToolbar.ProjectName']`;
@@ -1256,42 +1168,11 @@ class ContentWizardPanel extends Page {
     }
 
     async clickOnRenameNameButton(name) {
-        //await this.waitForModifyPathSpanDisplayed();
         await this.clickOnRenameContentDialogButton(name);
         await this.pause(300);
-        //await this.clickOnElement(this.modifyPathSpan);
         let renamePublishedContentDialog = new RenamePublishedContentDialog();
         await renamePublishedContentDialog.waitForDialogLoaded();
         return renamePublishedContentDialog;
-    }
-
-    async moveMouseToModifyPathSpan() {
-        let result = await this.findElements(this.modifyPathSpan);
-        if (result.length > 0) {
-            await result[0].moveTo();
-        }
-    }
-
-    async waitForModifyPathTooltipDisplayed() {
-        try {
-            let locator = XPATH.wizardHeader + `//span[contains(@class,'path')]`;
-            await this.getBrowser().waitUntil(
-                async () => {
-                    let text = await this.getAttribute(locator, 'class');
-                    return text.includes('tooltip_ON');
-                },
-                {
-                    timeout: appConst.mediumTimeout,
-                    timeoutMsg: `'Click to rename the content' tooltip should be displayed`,
-                },
-            );
-        } catch (err) {
-            await this.handleError(`Verify tooltip in the Content Wizard`, 'err_path_input_tooltip', err);
-        }
-    }
-
-    async waitForModifyPathSpanNotDisplayed() {
-        return await this.waitForElementNotDisplayed(this.modifyPathSpan, appConst.mediumTimeout);
     }
 
     async openDetailsWidget() {
@@ -1332,30 +1213,6 @@ class ContentWizardPanel extends Page {
         return dialog;
     }
 
-    async getPageEditorWidth() {
-        let widthProperty = await this.getCSSProperty(lib.LIVE_EDIT_FRAME, 'width');
-        return widthProperty.value;
-    }
-
-    async getPageEditorHeight() {
-        let heightProperty = await this.getCSSProperty(lib.LIVE_EDIT_FRAME, 'height');
-        return heightProperty.value;
-    }
-
-    async waitForDisplayNameInputFocused() {
-        try {
-            let message = 'Display Name input is not focused in ' + appConst.mediumTimeout;
-            await this.getBrowser().waitUntil(
-                async () => {
-                    return await this.isFocused(this.displayNameInput);
-                },
-                { timeout: appConst.mediumTimeout, timeoutMsg: message },
-            );
-        } catch (err) {
-            await this.handleError(`Verify if Display Name input is focused`, 'err_display_name_focused', err);
-        }
-    }
-
     // Check for editor-shader in style attribute:
     async isLiveEditLocked() {
         await this.switchToLiveEditFrame();
@@ -1389,16 +1246,6 @@ class ContentWizardPanel extends Page {
                 err,
             );
         }
-    }
-
-    async waitForToolbarRoleAttribute(expectedRole) {
-        let locator = XPATH.container + XPATH.toolbar;
-        await this.waitForAttributeValue(locator, appConst.ACCESSIBILITY_ATTRIBUTES.ROLE, expectedRole);
-    }
-
-    async waitForToolbarAriaLabelAttribute() {
-        let locator = XPATH.container + XPATH.toolbar;
-        await this.waitForAttributeIsPresent(locator, appConst.ACCESSIBILITY_ATTRIBUTES.ARIA_LABEL);
     }
 
     async waitForPreviewWidgetDropdownDisplayed() {
@@ -1478,7 +1325,7 @@ class ContentWizardPanel extends Page {
     }
 
     async getNoPreviewMessageNoController() {
-        let locator = XPATH.container + lib.LIVE_VIEW.NO_CONTROLLER_NO_PREVIEW_MSG_SPAN;
+        let locator = XPATH.container + LIVE_VIEW.NO_CONTROLLER_NO_PREVIEW_MSG_SPAN;
         await this.waitForElementDisplayed(locator, appConst.mediumTimeout);
         return await this.getTextInDisplayedElements(locator);
     }
