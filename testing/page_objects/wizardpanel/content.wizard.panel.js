@@ -20,8 +20,6 @@ const { Key } = require('webdriverio');
 const XPATH = {
     container: `//div[contains(@id,'ContentWizardPanel')]`,
     projectViewerDiv: `//div[contains(@id,'ProjectViewer')]`,
-    wizardHeader: "//div[contains(@id,'ContentWizardHeader')]",
-    displayNameInput: "//input[@name='displayName']",
     toolbar: `//div[@data-component='Toolbar.Container' and @role='toolbar']`,
     publishMenuItem: `//div[contains(@id,'ContentWizardToolbar') and @role='menu']`,
     contentItemPreviewToolbar: `//div[contains(@id,'PreviewToolbar')]`,

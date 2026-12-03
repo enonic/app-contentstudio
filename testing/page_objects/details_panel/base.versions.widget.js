@@ -27,7 +27,7 @@ const xpath = {
     // A version that is published but is not the online one gets this icon instead of the text status:
     versionItemStatusIcon: ".//*[name()='svg' and contains(@class,'lucide-cloud')]",
     // Branch marker next to the item header - '(D)' for draft, '(M)' for master (see VersionBranchMarker.tsx):
-    versionItemBranchMarker: ".//span[contains(@class,'text-subtle') and contains(@class,'font-semibold')]",
+    versionItemBranchMarker: ".//span[@data-component='VersionBranchMarker']",
 };
 
 class BaseVersionsWidget extends Page {
@@ -92,10 +92,6 @@ class BaseVersionsWidget extends Page {
     }
 
     // 'Cancel' button in the selection toolbar - resets the selection of versions:
-    get cancelSelectionButton() {
-        return this.extensionView + xpath.selectionToolbar + BUTTONS.buttonByLabel('Cancel');
-    }
-
     //Count version items that contain 'Revert' button
     async countVersionItems() {
         let items = await this.findElements(this.versionItems);
@@ -444,25 +440,6 @@ class BaseVersionsWidget extends Page {
         }
     }
 
-    async isVersionCheckboxSelected(itemHeader, index) {
-        try {
-            let i = index === undefined ? 0 : index;
-            let itemLocator = this.extensionView + xpath.versionsListItemByName(itemHeader);
-            let versionItems = await this.findElements(itemLocator);
-            let checkboxElements = await versionItems[i].$$(xpath.versionCheckboxDiv + "//input[@type='checkbox']");
-            if (checkboxElements.length === 0) {
-                throw new Error(`No version checkbox found for itemHeader: ${itemHeader} at index: ${i}`);
-            }
-            return await checkboxElements[0].isSelected();
-        } catch (err) {
-            await this.handleError(
-                'Versions Widget, tried to check if the version checkbox is selected...',
-                'err_version_checkbox_selected',
-                err,
-            );
-        }
-    }
-
     // Returns the user-name line ('By Super User') for the version item with the header ('Sorted', 'Edited'...):
     async getUserNameInItemByHeader(itemHeader, index) {
         try {
@@ -573,19 +550,6 @@ class BaseVersionsWidget extends Page {
             return await this.clickOnElement(this.showChangesButton);
         } catch (err) {
             await this.handleError("Versions Widget - 'Show changes' button", 'err_show_changes_button', err);
-        }
-    }
-
-    async clickOnCancelSelectionButton() {
-        try {
-            await this.waitForElementDisplayed(this.cancelSelectionButton);
-            return await this.clickOnElement(this.cancelSelectionButton);
-        } catch (err) {
-            await this.handleError(
-                "Versions Widget - 'Cancel' selection button",
-                'err_cancel_selection_versions_button',
-                err,
-            );
         }
     }
 }

@@ -7,7 +7,6 @@ const { DROPDOWN } = require('../../../libs/elements');
 
 const xpath = {
     container: `//div[contains(@id,'ContentWizardPanel')]//div[@data-component='ContextPanelView']`,
-    widgetItem: `//div[contains(@id,'ExtensionContentItemView')]`,
 };
 
 class WizardContextWindowPanel extends BaseContextWindowPanel {

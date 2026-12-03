@@ -144,8 +144,8 @@ const LIVE_VIEW = {
     PREVIEW_NOT_AVAILABLE_SPAN:
         "//div[@data-component='PreviewLabel'][.//*[name()='svg' and contains(@class,'lucide-eye-off')]]//span",
     NO_PREVIEW_MSG_SPAN: "//div[@class='no-preview-message']//span",
-    NO_CONTROLLER_NO_PREVIEW_MSG_SPAN: "//div[@data-component='PreviewLabel']//span",
-    EMPTY_LIVE_FRAME_DIV: "//div[contains(@class,'frame-container')]//iframe[@class='live-edit-frame']",
+    NO_CONTROLLER_NO_PREVIEW_MSG_SPAN:
+        "//div[@data-component='PreviewLabel' and not(ancestor::div[@data-component='ContextPanelView'])]//span",
     LIVE_EDIT_FRAME:
         "//div[contains(@id,'FrameContainer')]//iframe[contains(@class,'text') or contains(@class,'application') and contains(@src,'http')]",
     MINIMIZE_BUTTON: `//button[@data-component='ToggleFormButton' and @aria-label='Collapse content form']`,

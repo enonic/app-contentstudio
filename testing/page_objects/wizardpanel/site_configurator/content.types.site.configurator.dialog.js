@@ -27,10 +27,6 @@ class ContentTypesSiteConfiguratorDialog extends BaseSiteConfiguratorDialog {
         );
     }
 
-    get maxPostsTextInput() {
-        return XPATH.container + COMMON.INPUTS.inputFieldByLabel('Max posts per page') + '//input';
-    }
-
     // 'Add' (new content) button in 'Posts folder' content selector:
     get addNewContentButton() {
         return XPATH.container + COMMON.INPUTS.inputFieldByLabel('Posts folder') + BUTTONS.buttonAriaLabel('Add');
@@ -84,24 +80,6 @@ class ContentTypesSiteConfiguratorDialog extends BaseSiteConfiguratorDialog {
         const locator =
             XPATH.container + COMMON.INPUTS.inputFieldByLabel('Background image') + XPATH.selectedImageDisplayName;
         return await this.getTextInDisplayedElements(locator);
-    }
-
-    async typeTextInMaxPostsInput(number) {
-        try {
-            await this.waitForElementDisplayed(this.maxPostsTextInput, appConst.shortTimeout);
-            return await this.typeTextInInput(this.maxPostsTextInput, number);
-        } catch (err) {
-            await this.handleError(`Site Configurator Dialog - 'Max posts per page' input`, 'err_site_conf_posts', err);
-        }
-    }
-
-    async getTextInMaxPostsInput() {
-        try {
-            await this.waitForElementDisplayed(this.maxPostsTextInput, appConst.shortTimeout);
-            return await this.getTextInInput(this.maxPostsTextInput);
-        } catch (err) {
-            await this.handleError(`Site Configurator Dialog - 'Max posts per page' input`, 'err_site_conf_posts', err);
-        }
     }
 
     async clickOnAddNewContentButton() {
