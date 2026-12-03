@@ -411,7 +411,7 @@ describe('projects.store selectProject', () => {
         store.selectProject(b);
 
         expect(store.$projects.get().activeProjectId).toBe('b');
-        expect(localStorage.getItem(LAST_SELECTED_STORAGE_KEY)).toBe(JSON.stringify('b'));
+        await vi.waitFor(() => expect(localStorage.getItem(LAST_SELECTED_STORAGE_KEY)).toBe(JSON.stringify('b')));
     });
 
     it('leaves active project and its persisted id untouched when the project is not in the store', async () => {
@@ -557,5 +557,69 @@ describe('projects.store host project override', () => {
         expect(store.$projects.get().activeProjectId).toBe('alpha');
         expect(errorSpy).toHaveBeenCalledTimes(1);
         expect(String(errorSpy.mock.calls[0][0])).toContain('beta');
+    });
+});
+
+describe('projects.store active project event', () => {
+    const ACTIVE_PROJECT_CHANGED = 'enonic:cs:active-project-changed';
+    let announced: string[];
+    const listener = (event: Event): void => {
+        announced.push((event as CustomEvent<{ projectName: string }>).detail.projectName);
+    };
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        createdHandlers.length = 0;
+        deletedHandlers.length = 0;
+        localStorage.clear();
+        announced = [];
+        window.addEventListener(ACTIVE_PROJECT_CHANGED, listener);
+    });
+
+    afterEach(() => {
+        window.removeEventListener(ACTIVE_PROJECT_CHANGED, listener);
+        vi.restoreAllMocks();
+        localStorage.clear();
+    });
+
+    it('announces the project resolved on load', async () => {
+        await loadStore([createProject('current'), createProject('other')], 'current');
+
+        expect(announced).toEqual(['current']);
+    });
+
+    it('announces the single accessible project selected automatically', async () => {
+        await loadStore([createProject('only')], '', { url: '/com.enonic.app.contentstudio/cms//browse' });
+
+        expect(announced).toEqual(['only']);
+    });
+
+    it('announces nothing when no project is resolved', async () => {
+        await loadStore([createProject('a'), createProject('b')], '', {
+            url: '/com.enonic.app.contentstudio/cms//browse',
+        });
+
+        expect(announced).toEqual([]);
+    });
+
+    it('announces the fallback project after the active one is deleted', async () => {
+        const store = await loadStore([createProject('parent'), createProject('current')], 'current');
+        announced = [];
+
+        store.markPendingDeletedProject('current', true);
+        emitDeleted('current');
+
+        expect(announced).toEqual(['parent']);
+    });
+
+    it('announces a project selected in the UI once', async () => {
+        const b = createProject('b');
+        const store = await loadStore([createProject('a'), b], 'a');
+        announced = [];
+
+        // @ts-expect-error MockProject does not implement the full Project interface but is structurally compatible for this code path.
+        store.selectProject(b);
+
+        expect(announced).toEqual(['b']);
     });
 });
