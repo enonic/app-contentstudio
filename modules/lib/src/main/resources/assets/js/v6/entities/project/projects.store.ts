@@ -53,7 +53,7 @@ export const $noProjectMode = computed($projects, (store) => {
     return !store.projects.some(isAvailableProject);
 });
 
-export const $hasMultipleProjects = computed($projects, ({projects}) => projects.length > 1);
+export const $hasMultipleProjects = computed($projects, ({ projects }) => projects.length > 1);
 
 //
 // * Internal writer: applies an id to $projects map AND publishes the
@@ -122,7 +122,9 @@ function selectProjectById(projectId: string | undefined): void {
     const project = $projects.get().projects.find((candidate) => getProjectId(candidate) === projectId);
 
     if (project) {
+        const previousProjectId = getProjectId($activeProject.get());
         applyActiveProjectId(project);
+        announceActiveProject(previousProjectId);
     } else {
         clearActiveProject();
     }
@@ -137,7 +139,19 @@ function refreshActiveProjectInstance(): void {
     const { projects, activeProjectId } = $projects.get();
     if (!activeProjectId) return;
     const canonical = projects.find((p) => getProjectId(p) === activeProjectId);
+    const previousProjectId = getProjectId($activeProject.get());
     setActiveProject(canonical && isAvailableProject(canonical) ? canonical : undefined);
+    announceActiveProject(previousProjectId);
+}
+
+// ? Listeners such as app-guillotine keep no project list and cannot resolve the project
+// ? themselves, so automatic resolution is announced like a selection in the UI.
+function announceActiveProject(previousProjectId: string | undefined): void {
+    const projectId = getProjectId($activeProject.get());
+
+    if (projectId && projectId !== previousProjectId) {
+        activeProjectChangedEvent.dispatch({ projectName: projectId });
+    }
 }
 
 function resolveFallbackProjectId(
