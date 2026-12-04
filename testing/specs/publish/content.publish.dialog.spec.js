@@ -164,7 +164,7 @@ describe('content.publish.dialog.spec - opens publish modal dialog and checks co
 
     // Verifies the bug  https://github.com/enonic/app-contentstudio/issues/11038
     // Publish menu is not updated after creating a child item #11038
-    it(`GIVEN 'Publish Tree' menu item has been clicked THEN 'All' checkbox should be visible and expected items to publish are present`, async () => {
+    it(`GIVEN 'Publish Tree' menu item has been clicked THEN the child item should be present in the main list`, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
         let contentPublishDialog = new ContentPublishDialog();
         let displayName1 = contentBuilder.generateRandomName('folder');
@@ -178,21 +178,18 @@ describe('content.publish.dialog.spec - opens publish modal dialog and checks co
         // 2. Click on 'Publish Tree' menu item:
         await contentBrowsePanel.openPublishMenuSelectItem(appConst.PUBLISH_MENU.PUBLISH_TREE);
         await contentPublishDialog.waitForDialogOpened();
-        // 3. Verify that 'All' checkbox is displayed:
-        await contentPublishDialog.waitForAllDependantsCheckboxDisplayed();
-        let isSelected = await contentPublishDialog.isAllDependantsCheckboxSelected();
-        assert.ok(isSelected, `'All' checkbox should be selected`);
-        // 4. Verify main items to publish:
-        let result = await contentPublishDialog.getMainItemsToPublish();
-        assert.ok(result.length === 1, '1 item to publish should be present in the dialog');
-        assert.equal(result[0], PARENT_FOLDER.displayName, 'Expected main item should be displayed');
-        let dependantItems = await contentPublishDialog.getDisplayNameInDependentItems();
-        // 5. Verify dependent item to publish:
-        assert.ok(dependantItems.length === 1, '1 dependent item should be present in the dialog');
-        assert.ok(dependantItems[0].includes(CHILD_FOLDER.displayName), 'Expected dependent item should be displayed');
+        // 3. Verify that the parent and its child are in the main list:
+        let result = await contentPublishDialog.waitForNumberOfMainItems(2);
+        assert.equal(result[0], PARENT_FOLDER.displayName, 'The parent folder should be the first item');
+        assert.ok(result[1].includes(CHILD_FOLDER.displayName), 'The child folder should follow its parent');
+        // 4. Verify that the child item is selected:
+        let isSelected = await contentPublishDialog.isMainItemCheckboxSelected(CHILD_FOLDER.displayName);
+        assert.ok(isSelected, 'The child item should be selected');
+        // 5. Verify that there are no dependencies:
+        await contentPublishDialog.waitForDependantsBlockNotDisplayed();
     });
 
-    it(`GIVEN 'Publish Tree' menu item has been clicked WHEN uncheck the 'Include child items' checkbox THEN 'All' checkbox gets not visible`, async () => {
+    it(`GIVEN 'Publish Tree' menu item has been clicked THEN 'Include child items' checkbox should not be displayed`, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
         let contentPublishDialog = new ContentPublishDialog();
         // 1. Select the parent folder (one child item)
@@ -200,14 +197,14 @@ describe('content.publish.dialog.spec - opens publish modal dialog and checks co
         // 2. Click on 'Publish Tree' menu item:
         await contentBrowsePanel.openPublishMenuSelectItem(appConst.PUBLISH_MENU.PUBLISH_TREE);
         await contentPublishDialog.waitForDialogOpened();
-        // 3. Uncheck the checkbox : Click on 'Include child items' checkbox icon
-        await contentPublishDialog.clickOnIncludeChildrenCheckbox();
-        // 4. Verify that 'All' checkbox gets not visible:
-        await contentPublishDialog.waitForAllDependantsCheckboxNotDisplayed();
+        await contentPublishDialog.waitForNumberOfMainItems(2);
+        // 3. Verify that 'Include child items' checkbox is not displayed, it is implied by 'Publish Tree':
+        let isDisplayed = await contentPublishDialog.isIncludeChildToggleDisplayed();
+        assert.ok(isDisplayed === false, "'Include child items' checkbox should not be displayed");
         await contentPublishDialog.waitForPublishNowButtonEnabled();
     });
 
-    it(`GIVEN 'Publish Wizard' is opened WHEN click on 'All' checkbox and unselect items THEN Apply button gets visible`, async () => {
+    it(`GIVEN 'Publish Wizard' is opened WHEN the child item has been unselected THEN Apply button gets visible`, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
         let contentPublishDialog = new ContentPublishDialog();
         // 1. Select the parent folder (one child item)
@@ -215,15 +212,15 @@ describe('content.publish.dialog.spec - opens publish modal dialog and checks co
         // 2. Click on 'Publish Tree' menu item:
         await contentBrowsePanel.openPublishMenuSelectItem(appConst.PUBLISH_MENU.PUBLISH_TREE);
         await contentPublishDialog.waitForDialogOpened();
-        // 3. Unselect  'All' checkbox
-        await contentPublishDialog.clickOnAllDependantsCheckbox();
+        // 3. Unselect the child item:
+        await contentPublishDialog.clickOnCheckboxInMainItem(CHILD_FOLDER.displayName);
         // 4. Verify that 'Apply' button gets visible:
         await contentPublishDialog.waitForApplySelectionButtonDisplayed();
         // 5. Verify that 'Publish Now' button gets disabled:
         await contentPublishDialog.waitForPublishNowButtonDisabled();
     });
 
-    it(`GIVEN 'Publish Wizard' is opened WHEN unselect then select all items THEN 'Apply' button should not be visible`, async () => {
+    it(`GIVEN 'Publish Wizard' is opened WHEN unselect then select the child item THEN 'Apply' button should not be visible`, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
         let contentPublishDialog = new ContentPublishDialog();
         // 1. Select the parent folder (one child item)
@@ -231,12 +228,12 @@ describe('content.publish.dialog.spec - opens publish modal dialog and checks co
         // 2. Click on 'Publish Tree' menu item:
         await contentBrowsePanel.openPublishMenuSelectItem(appConst.PUBLISH_MENU.PUBLISH_TREE);
         await contentPublishDialog.waitForDialogOpened();
-        // 3. Unselect  'All' checkbox
-        await contentPublishDialog.clickOnAllDependantsCheckbox();
+        // 3. Unselect the child item:
+        await contentPublishDialog.clickOnCheckboxInMainItem(CHILD_FOLDER.displayName);
         // 4. Verify that 'Apply' button gets visible:
         await contentPublishDialog.waitForApplySelectionButtonDisplayed();
-        // 5. Select 'All' checkbox again:
-        await contentPublishDialog.clickOnAllDependantsCheckbox();
+        // 5. Select the child item again:
+        await contentPublishDialog.clickOnCheckboxInMainItem(CHILD_FOLDER.displayName);
         // 6. Verify that 'Apply' button gets hidden and 'Publish Now' button gets enabled:
         await contentPublishDialog.waitForApplySelectionButtonNotDisplayed();
         await contentPublishDialog.waitForPublishNowButtonEnabled();
