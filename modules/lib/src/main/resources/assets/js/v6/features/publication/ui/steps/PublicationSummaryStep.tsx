@@ -8,7 +8,7 @@ import { type PublicationDialogStep } from '../../model/publicationDialog.store'
 import { $isPublicationSubmitAllowed } from '../../model/publicationFields.store';
 import { PublicationSummaryEditingEntry } from '../summary/PublicationSummaryEditingEntry';
 import { PublicationSummaryInfoEntry } from '../summary/PublicationSummaryInfoEntry';
-import { PublicationSummaryItemsEntry } from '../summary/PublicationSummaryItemsEntry';
+import { PublicationSummaryPublicationEntry } from '../summary/PublicationSummaryPublicationEntry';
 import { PublicationSummaryPublishingEntry } from '../summary/PublicationSummaryPublishingEntry';
 
 const PUBLICATION_SUMMARY_STEP_NAME = 'PublicationSummaryStep';
@@ -22,10 +22,10 @@ export const PublicationSummaryStep = (): ReactElement => {
         // Locked, the step cannot be moved to: "Next" and its dot disable themselves.
         <Dialog.StepContent step={STEP} locked={!isSubmitAllowed}>
             <Timeline>
-                <PublicationSummaryItemsEntry />
+                <PublicationSummaryPublicationEntry />
+                <PublicationSummaryInfoEntry />
                 <PublicationSummaryEditingEntry />
                 <PublicationSummaryPublishingEntry />
-                <PublicationSummaryInfoEntry />
             </Timeline>
         </Dialog.StepContent>
     );

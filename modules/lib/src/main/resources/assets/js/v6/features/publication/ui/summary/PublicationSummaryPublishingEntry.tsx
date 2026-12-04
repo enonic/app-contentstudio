@@ -1,4 +1,4 @@
-// Third entry of the publication dialog's summary: when the items go online, as a group of
+// Last entry of the publication dialog's summary: when the items go online, as a group of
 // stages. A filled dot is a stage reached on submit, a hollow one comes later.
 // - A publish: "Published", now.
 // - A schedule: "Scheduled", now; "Published" at its date, or now without one; "Expired" at
