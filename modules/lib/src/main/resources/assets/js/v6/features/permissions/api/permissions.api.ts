@@ -37,6 +37,16 @@ export function getDescendantsOfContents(contentPaths: ContentPath[]): ResultAsy
 }
 
 /**
+ * Fetch the permissions of a content (project-scoped).
+ * Used by: widgets/context-panel/widget/details/contentSettingsAccess.
+ */
+export function fetchContentPermissions(contentId: ContentId): ResultAsync<AccessControlList, AppError> {
+    const url = `${getCmsApiUrl('contentPermissions')}?id=${encodeURIComponent(contentId.toString())}`;
+
+    return requestJson<PermissionsJson>(url).map(AccessControlList.fromJson);
+}
+
+/**
  * Fetch the permissions of the content root.
  * Used by: features/permissions/model/permissionsDialog.store.
  */

@@ -3,9 +3,15 @@ import { AppError } from '@enonic/ui-utils';
 import { AccessControlList } from '../../../../app/access/AccessControlList';
 import { type ContentPath } from '../../../../app/content/ContentPath';
 import { type ContentId } from '../../../../app/content/ContentId';
+import { Permission } from '../../../shared/lib/cms/permissions/Permission';
 import { setActiveProjectResolver } from '../../../shared/lib/url/cms';
 import { errorResponse, jsonResponse, restoreFetch, stubFetch } from '../../../shared/lib/test/fetch.test.utils';
-import { applyContentPermissions, fetchRootPermissions, getDescendantsOfContents } from './permissions.api';
+import {
+    applyContentPermissions,
+    fetchContentPermissions,
+    fetchRootPermissions,
+    getDescendantsOfContents,
+} from './permissions.api';
 
 const contentPath = (path: string): ContentPath => ({ toString: () => path }) as ContentPath;
 const contentId = (id: string): ContentId => ({ toString: () => id }) as ContentId;
@@ -79,6 +85,32 @@ describe('fetchRootPermissions', () => {
         mockFetch.mockResolvedValue(errorResponse(500, 'Server Error'));
 
         const result = await fetchRootPermissions();
+
+        expect(result.isErr()).toBe(true);
+        expect(result._unsafeUnwrapErr()).toBeInstanceOf(AppError);
+    });
+});
+
+describe('fetchContentPermissions', () => {
+    it('should GET the content permissions of the active project with the encoded id and parse the entries', async () => {
+        mockFetch.mockResolvedValue(jsonResponse(aclJson));
+
+        const result = await fetchContentPermissions(contentId('a b/c'));
+
+        const [url, init] = mockFetch.mock.calls[0];
+        expect(url).toContain('/rest-v2/cs/cms/test-project/content/content/contentPermissions?id=a%20b%2Fc');
+        expect(init.method).toBe('GET');
+        expect(result.isOk()).toBe(true);
+        const entries = result._unsafeUnwrap().getEntries();
+        expect(entries).toHaveLength(1);
+        expect(entries[0].getPrincipalKey().toString()).toBe('role:cms.admin');
+        expect(entries[0].getAllowedPermissions()).toEqual([Permission.READ]);
+    });
+
+    it('should return an AppError for non-ok responses', async () => {
+        mockFetch.mockResolvedValue(errorResponse(500, 'Server Error'));
+
+        const result = await fetchContentPermissions(contentId('a'));
 
         expect(result.isErr()).toBe(true);
         expect(result._unsafeUnwrapErr()).toBeInstanceOf(AppError);
