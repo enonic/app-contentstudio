@@ -18,6 +18,7 @@ import {
 } from '../../model/wizardContent.store';
 import {
     $dataServerErrorEntries,
+    $savedRevision,
     $validationVisibility,
     clearServerErrorsAtPath,
     clearServerErrorsForField,
@@ -32,6 +33,7 @@ export const ContentForm = (): ReactElement | null => {
     const contentType = useStore($contentType);
     const draftData = useStore($wizardDraftData);
     const visibility = useStore($validationVisibility);
+    const savedRevision = useStore($savedRevision);
     const dataServerErrorEntries = useStore($dataServerErrorEntries);
     const readOnly = useStore($wizardReadOnly);
     const { lg } = useBreakpoints();
@@ -85,6 +87,7 @@ export const ContentForm = (): ReactElement | null => {
                                 propertySet={draftData.getRoot()}
                                 applicationKey={applicationKey}
                                 excludeInputTypes={excludeInputTypes}
+                                savedRevision={savedRevision}
                             />
                         </ServerErrorsProvider>
                     </FieldRegistryProvider>
