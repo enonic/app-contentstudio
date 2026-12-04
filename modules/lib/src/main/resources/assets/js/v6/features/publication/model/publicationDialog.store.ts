@@ -1,0 +1,304 @@
+// State of the publication dialog: whether it is open, which step it shows,
+// the items it was opened with, their dependencies resolved by the server,
+// and the selection over them: the one on screen and the one last applied.
+// The commands that change this state live in `./commands`.
+
+import { computed, map } from 'nanostores';
+import type { ContentId } from '../../../../app/content/ContentId';
+import type { ContentSummary } from '../../../../app/content/ContentSummary';
+import { ProjectHelper } from '../../../../app/settings/data/project/ProjectHelper';
+import {
+    calcDependantsSelection,
+    type DependantsSelection,
+    filterShownDependantIds,
+    filterShownDependants,
+    hasHideableExcludedDependants,
+} from '../../../shared/lib/cms/content/dependantsSelection';
+import { hasContentIdInIds, isIdsEqual } from '../../../shared/lib/cms/content/ids';
+
+export const PUBLICATION_DIALOG_STEPS = ['items', 'publishing', 'summary'] as const;
+
+export type PublicationDialogStep = (typeof PUBLICATION_DIALOG_STEPS)[number];
+
+/** What the user may do with the items the dialog was opened with. */
+export type PublicationCapability = 'publish' | 'request' | 'publish-request' | 'none';
+
+/** How many of the listed items fail each check. All zero when every check passes. */
+export type PublicationCheckCounts = {
+    inProgress: number;
+    invalid: number;
+    notPublishable: number;
+};
+
+/** What is being sent to the server. A publish and a schedule run as a task; a request does not. */
+export type PublicationSubmitting = 'publish' | 'schedule' | 'request';
+
+export type PublicationDialogStore = {
+    // Dialog
+    open: boolean;
+    step: PublicationDialogStep;
+
+    // Items the dialog was opened with
+    items: ContentSummary[];
+
+    // Items whose children are left out; the children of the others come as dependencies
+    excludeChildrenIds: ContentId[];
+
+    // Loading of the dependencies. `loaded` is set by the first answer and stays: until then
+    // what the user may do is not known.
+    loading: boolean;
+    failed: boolean;
+    loaded: boolean;
+
+    // Dependencies of the items, loaded a window at a time. Listed while the server reaches
+    // them with the applied selection, or while the user keeps them unticked.
+    dependants: ContentSummary[];
+    dependantIds: ContentId[];
+    dependantWindow: number;
+
+    // Dependencies that cannot be unticked
+    requiredDependantIds: ContentId[];
+
+    // Selection on screen: the dependencies the user has unticked
+    excludedDependantIds: ContentId[];
+
+    // Selection last applied: the one the server resolved the dependencies with
+    appliedExcludedDependantIds: ContentId[];
+
+    // Checks of the applied selection: what stands in the way of publishing.
+    // An item that is both invalid and in progress is listed as invalid only.
+    invalidIds: ContentId[];
+    inProgressIds: ContentId[];
+    notPublishableIds: ContentId[];
+
+    // Items that have something to publish, whatever is unticked
+    publishableIds: ContentId[];
+
+    // Whether the applied selection has something to schedule: an item that is offline or expired
+    schedulable: boolean;
+
+    // Whether the dependencies applied as excluded are listed ("Show / Hide excluded")
+    showExcluded: boolean;
+
+    // What is being submitted, if anything. A publish and a schedule run as a task on the
+    // server, known by its id once the server has taken it.
+    submitting: PublicationSubmitting | undefined;
+    taskId: string | undefined;
+};
+
+export const INITIAL_PUBLICATION_DIALOG_STATE: PublicationDialogStore = {
+    // Dialog
+    open: false,
+    step: 'items',
+
+    // Items the dialog was opened with
+    items: [],
+
+    // Items whose children are left out; the children of the others come as dependencies
+    excludeChildrenIds: [],
+
+    // Loading of the dependencies. `loaded` is set by the first answer and stays: until then
+    // what the user may do is not known.
+    loading: false,
+    failed: false,
+    loaded: false,
+
+    // Dependencies of the items, loaded a window at a time. Listed while the server reaches
+    // them with the applied selection, or while the user keeps them unticked.
+    dependants: [],
+    dependantIds: [],
+    dependantWindow: 0,
+
+    // Dependencies that cannot be unticked
+    requiredDependantIds: [],
+
+    // Selection on screen: the dependencies the user has unticked
+    excludedDependantIds: [],
+
+    // Selection last applied: the one the server resolved the dependencies with
+    appliedExcludedDependantIds: [],
+
+    // Checks of the applied selection: what stands in the way of publishing.
+    // An item that is both invalid and in progress is listed as invalid only.
+    invalidIds: [],
+    inProgressIds: [],
+    notPublishableIds: [],
+
+    // Items that have something to publish, whatever is unticked
+    publishableIds: [],
+
+    // Whether the applied selection has something to schedule: an item that is offline or expired
+    schedulable: false,
+
+    // Whether the dependencies applied as excluded are listed ("Show / Hide excluded")
+    showExcluded: true,
+
+    // What is being submitted, if anything. A publish runs as a task on the server, known by
+    // its id once the server has taken it.
+    submitting: undefined,
+    taskId: undefined,
+};
+
+export const $publicationDialog = map<PublicationDialogStore>({
+    ...INITIAL_PUBLICATION_DIALOG_STATE,
+});
+
+/** True while some dependencies are known by id but not loaded yet. */
+export const $hasMorePublicationDependants = computed(
+    $publicationDialog,
+    ({ dependantIds, dependantWindow }): boolean => dependantWindow < dependantIds.length,
+);
+
+/** True when some dependency is applied as excluded, i.e. there is something to hide. */
+export const $hasPublicationExcludedDependants = computed(
+    $publicationDialog,
+    ({ dependantIds, appliedExcludedDependantIds }): boolean =>
+        hasHideableExcludedDependants(dependantIds, appliedExcludedDependantIds),
+);
+
+/** The loaded dependencies to list: without the ones applied as excluded while those are hidden. */
+export const $publicationShownDependants = computed(
+    $publicationDialog,
+    ({ dependants, appliedExcludedDependantIds, showExcluded }): ContentSummary[] =>
+        filterShownDependants(dependants, appliedExcludedDependantIds, showExcluded),
+);
+
+/** State of the "All (N)" checkbox over the dependencies. Counts every listed id, loaded or not. */
+export const $publicationDependantsSelection = computed($publicationDialog, (state): DependantsSelection =>
+    calcDependantsSelection(
+        filterShownDependantIds(state.dependantIds, state.appliedExcludedDependantIds, state.showExcluded),
+        state.requiredDependantIds,
+        state.excludedDependantIds,
+    ),
+);
+
+/** True when the selection on screen is the applied one, i.e. there is nothing to apply. */
+export const $isPublicationSelectionSynced = computed(
+    $publicationDialog,
+    ({ excludedDependantIds, appliedExcludedDependantIds }): boolean =>
+        isIdsEqual(excludedDependantIds, appliedExcludedDependantIds),
+);
+
+/** How many items would be published with the selection on screen. Zero means nothing to publish. */
+export const $publicationPublishableCount = computed(
+    $publicationDialog,
+    ({ publishableIds, excludedDependantIds }): number =>
+        publishableIds.filter((id) => !hasContentIdInIds(id, excludedDependantIds)).length,
+);
+
+/**
+ * The given ids that can be unticked: the dependencies that are not required. A main item
+ * never is.
+ */
+export function getPublicationExcludableIds(
+    ids: ContentId[],
+    { dependantIds, requiredDependantIds }: PublicationDialogStore,
+): ContentId[] {
+    return ids.filter((id) => hasContentIdInIds(id, dependantIds) && !hasContentIdInIds(id, requiredDependantIds));
+}
+
+/** True when "Exclude" can untick some of the in progress items. The others stay listed. */
+export const $isPublicationInProgressExcludable = computed(
+    $publicationDialog,
+    (state): boolean => getPublicationExcludableIds(state.inProgressIds, state).length > 0,
+);
+
+/** True when "Exclude" can untick some of the invalid items. The others stay listed. */
+export const $isPublicationInvalidExcludable = computed(
+    $publicationDialog,
+    (state): boolean => getPublicationExcludableIds(state.invalidIds, state).length > 0,
+);
+
+/** True when "Exclude" can untick some of the items the user cannot publish. The others stay listed. */
+export const $isPublicationNotPublishableExcludable = computed(
+    $publicationDialog,
+    (state): boolean => getPublicationExcludableIds(state.notPublishableIds, state).length > 0,
+);
+
+/**
+ * True when a check fails: something listed, a main item or a dependency, is in progress,
+ * invalid, or not the user's to publish. Publishing is not possible then; requesting is.
+ */
+export const $hasPublicationFailedChecks = computed($publicationDialog, hasFailedCheck);
+
+/** True when a schedule can be set, i.e. when an item to publish is offline or has expired. */
+export const $isPublicationSchedulable = computed($publicationDialog, ({ schedulable }): boolean => schedulable);
+
+/**
+ * What the user may do: publishing takes the permission on every item the dialog was opened with,
+ * requesting a role in the project. Right only once the dependencies are resolved.
+ */
+export const $publicationCapability = computed(
+    $publicationDialog,
+    ({ items, notPublishableIds }): PublicationCapability => {
+        const canPublish = !items.some((item) => hasContentIdInIds(item.getContentId(), notPublishableIds));
+        const canRequest = ProjectHelper.canRequestPublish();
+
+        if (canPublish) return canRequest ? 'publish-request' : 'publish';
+
+        return canRequest ? 'request' : 'none';
+    },
+);
+
+/**
+ * The checks as the user is told about them. Who can only request publishing is not held back
+ * by what they cannot publish, so that check counts nothing for them.
+ */
+export const $publicationCheckCounts = computed(
+    [$publicationDialog, $publicationCapability],
+    ({ inProgressIds, invalidIds, notPublishableIds }, capability): PublicationCheckCounts => ({
+        inProgress: inProgressIds.length,
+        invalid: invalidIds.length,
+        notPublishable: capability === 'request' ? 0 : notPublishableIds.length,
+    }),
+);
+
+/**
+ * True when the user may go on to the next step. A failed check stands in the way only when
+ * they cannot request publishing: a request can be created whatever the checks say.
+ */
+export const $isPublicationNextAllowed = computed(
+    [$publicationDialog, $isPublicationSelectionSynced, $publicationPublishableCount, $publicationCapability],
+    (state, isSelectionSynced, publishableCount, capability): boolean => {
+        if (hasBlocker(state, isSelectionSynced, publishableCount)) return false;
+
+        const canRequest = capability === 'request' || capability === 'publish-request';
+
+        return canRequest || !hasFailedCheck(state);
+    },
+);
+
+/** True when "Publish now" is shown: the user can publish. Not before the first answer tells. */
+export const $isPublicationPublishNowShown = computed(
+    [$publicationDialog, $publicationCapability],
+    ({ loaded }, capability): boolean => loaded && (capability === 'publish' || capability === 'publish-request'),
+);
+
+/** True when the items can be published right away: nothing stands in the way and every check passes. */
+export const $isPublicationPublishNowAllowed = computed(
+    [$publicationDialog, $isPublicationSelectionSynced, $publicationPublishableCount],
+    (state, isSelectionSynced, publishableCount): boolean =>
+        !hasBlocker(state, isSelectionSynced, publishableCount) && !hasFailedCheck(state),
+);
+
+// *
+// * Internal
+// *
+
+// True when something stands in the way of going on, whatever the user may do: the items are not
+// resolved, the selection is not applied, there is nothing to publish, or the dialog is being
+// submitted already.
+function hasBlocker(
+    { loading, failed, submitting }: PublicationDialogStore,
+    isSelectionSynced: boolean,
+    publishableCount: number,
+): boolean {
+    if (loading || failed || submitting != null || !isSelectionSynced) return true;
+
+    return publishableCount === 0;
+}
+
+// True when something listed is in progress, invalid, or not the user's to publish.
+function hasFailedCheck({ inProgressIds, invalidIds, notPublishableIds }: PublicationDialogStore): boolean {
+    return inProgressIds.length > 0 || invalidIds.length > 0 || notPublishableIds.length > 0;
+}
