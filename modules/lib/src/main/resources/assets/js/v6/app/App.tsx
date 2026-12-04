@@ -16,7 +16,6 @@ import { start as startNewIssueDialogService } from '../features/issues/model/ne
 import { start as startProjectDialogService } from '../features/manage-project/model/projectDialog.service';
 import { start as startPublicationDialogService } from '../features/publication/model/publicationDialog.service';
 import { start as startPublishDialogService } from '../features/publish/model/publishDialog.service';
-import { start as startRequestPublishDialogService } from '../features/request-publish/model/requestPublishDialog.service';
 import { start as startSortDialogService } from '../features/sort/model/sortDialog.service';
 import { start as startUnpublishDialogService } from '../features/unpublish/model/unpublishDialog.service';
 import { start as startContextContentService } from '../widgets/context-panel/model/contextContent.service';
@@ -71,7 +70,6 @@ export function mountApp(): void {
     startProjectDialogService();
     startPublishDialogService();
     startPublicationDialogService();
-    startRequestPublishDialogService();
     startSortDialogService();
     startUnpublishDialogService();
 

@@ -10,7 +10,6 @@ import { ProjectDialog } from '../../features/manage-project/ui/ProjectDialog';
 import { ProjectSelectionDialog } from '../../features/manage-project/ui/ProjectSelectionDialog';
 import { PublishDialog } from '../../features/publish/ui/PublishDialog';
 import { PublicationDialog } from '../../features/publication/ui/PublicationDialog';
-import { RequestPublishDialog } from '../../features/request-publish/ui/RequestPublishDialog';
 import { SortDialog } from '../../features/sort/ui/SortDialog';
 import { UnpublishDialog } from '../../features/unpublish/ui/UnpublishDialog';
 import { PermissionsDialog } from '../../features/permissions/ui/PermissionsDialog';
@@ -31,7 +30,6 @@ export const BrowseDialogs = (): ReactElement => {
             <PermissionsDialog />
             <PublishDialog />
             <PublicationDialog />
-            <RequestPublishDialog />
             <SortDialog />
             <UnpublishDialog />
         </>
