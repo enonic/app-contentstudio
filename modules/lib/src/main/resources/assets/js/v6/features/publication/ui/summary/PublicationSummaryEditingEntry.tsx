@@ -1,4 +1,4 @@
-// Second entry of the publication dialog's summary: whether the checks of the items pass,
+// Third entry of the publication dialog's summary: whether the checks of the items pass,
 // and what fails when they do not. A failed check is seen here on a request only: publishing
 // and scheduling do not get this far with one.
 // Items in progress make it a warning; invalid ones, or ones the user cannot publish, an error.
