@@ -19,7 +19,6 @@ const mocks = vi.hoisted(() => ({
     subscriptions: [] as Subscription[],
     lookups: [] as string[][],
     projects: [] as { getName(): string }[],
-    projectListFails: false,
     projectUpdatedListeners: [] as ((event: { getProjectName(): string }) => void)[],
     lookup: (keys: string[]): Promise<Named[]> =>
         Promise.resolve(keys.map((key) => ({ key, displayName: `Name of ${key}` }))),
@@ -127,18 +126,6 @@ vi.mock('../../v6/pages/wizard/model/wizardPublishRequest.service', () => ({
     watchWizardPublishRequest: vi.fn(),
     unwatchWizardPublishRequest: vi.fn(),
 }));
-
-vi.mock('../settings/resource/ProjectListRequest', async () => {
-    const { default: Q } = await import('q');
-
-    class ProjectListRequest {
-        sendAndParse() {
-            return mocks.projectListFails ? Q.reject(new Error('no projects')) : Q(mocks.projects);
-        }
-    }
-
-    return { ProjectListRequest };
-});
 
 vi.mock('../settings/resource/ProjectGetRequest', async () => {
     const { default: Q } = await import('q');
@@ -295,7 +282,6 @@ describe('ContentWizardToolbar header (characterization of the legacy rules)', (
     beforeEach(() => {
         mocks.collaborationEnabled = false;
         mocks.projects = [];
-        mocks.projectListFails = false;
         mocks.projectUpdatedListeners = [];
         $wizardDraftName.set(null);
         useProjects(createProject());
