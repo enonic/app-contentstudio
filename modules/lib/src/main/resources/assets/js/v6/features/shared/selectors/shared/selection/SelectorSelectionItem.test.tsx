@@ -48,13 +48,7 @@ const Selection = ({ items, disabled = false, status = 'invalid', variant = 'sta
                 project={undefined}
                 context={{ ...context, itemCount: items.length }}
                 disabled={disabled}
-                status={
-                    variant === 'media'
-                        ? getMediaSelectorStatus(context.item, hideStatus)
-                        : variant === 'status'
-                          ? status
-                          : null
-                }
+                status={variant === 'status' ? status : getMediaSelectorStatus(context.item, hideStatus)}
                 selection={items.map((content) => content.getId())}
                 onSelectionChange={vi.fn()}
                 renderContent={(content) =>
@@ -132,7 +126,11 @@ it.each(['keyboard', 'pointer'])(
 );
 
 it.each([
-    { name: 'image', variant: 'image' as const, item: contents[0] },
+    {
+        name: 'published image',
+        variant: 'image' as const,
+        item: new ContentSummaryBuilder(contents[0]).setPublishTime(new Date()).build(),
+    },
     {
         name: 'published media',
         variant: 'media' as const,
@@ -152,6 +150,13 @@ it.each([
     expect(row.hasAttribute('role')).toBe(false);
     expect(row.hasAttribute('aria-describedby')).toBe(false);
     expect(row.querySelector('[data-component="StatusIcon"]')).toBeNull();
+});
+
+it('shows the workflow icon of an unpublished image and describes its row with it', () => {
+    render(<Selection items={[contents[0]]} variant="image" />);
+    const [row] = getItems();
+    expect(screen.getByRole('group', { name: 'first', description: 'field.invalid' })).toBe(row);
+    expect(row.querySelector('[data-component="StatusIcon"]')?.getAttribute('data-status')).toBe('invalid');
 });
 
 it('names and describes a single media row only while its status is available and the selector is enabled', () => {

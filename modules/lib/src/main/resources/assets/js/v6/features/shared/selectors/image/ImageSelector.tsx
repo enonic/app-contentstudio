@@ -7,6 +7,7 @@ import { SelectorSelection, SelectorSelectionItem } from '../shared/selection';
 import { useFormScope } from '../../form/FormScopeContext';
 import { ContentRow, type ContentRowProps } from '../shared/combobox/ContentRow';
 import { ImageSelectorItemView } from './ImageSelectorItemView';
+import { getMediaSelectorStatus } from '../media/media-selector.utils';
 import { useAcceptMimeTypes } from '../../../../entities/schema';
 import { CONTENT_TYPE } from '../../../../shared/lib/cms/schema/contentTypeName';
 
@@ -144,6 +145,7 @@ export const ImageSelector = ({
                         disabled={disabled}
                         selection={selection}
                         onSelectionChange={onSelectionChange}
+                        status={getMediaSelectorStatus(context.item)}
                         renderContent={(content) => <ImageSelectorItemView content={content} />}
                     />
                 )}

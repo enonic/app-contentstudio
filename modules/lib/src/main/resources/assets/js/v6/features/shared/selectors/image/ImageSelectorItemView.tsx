@@ -5,6 +5,8 @@ import { buildImagePreviewUrl } from '../../../../shared/lib/url/images';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
 import { useFormScope } from '../../form/FormScopeContext';
 import { calcTreePublishStatus } from '../../../../shared/lib/cms/content/status';
+import { StatusIcon } from '../../../../shared/ui/icons/StatusIcon';
+import { getMediaSelectorStatus } from '../media/media-selector.utils';
 import { StatusBadge } from '../../status/StatusBadge';
 
 export type ImageSelectorItemViewProps = {
@@ -32,6 +34,7 @@ export const ImageSelectorItemView = ({
     const isRemoved = !content.getPath();
 
     const contentId = content.getId();
+    const status = getMediaSelectorStatus(content, hideStatus);
 
     if (isRemoved) {
         return (
@@ -82,7 +85,12 @@ export const ImageSelectorItemView = ({
                     </span>
                 </Tooltip>
 
-                {!hideStatus && <StatusBadge status={calcTreePublishStatus(content)} />}
+                {!hideStatus && (
+                    <div className="mt-2 flex items-center gap-1.5">
+                        {status && <StatusIcon status={status} withTooltip />}
+                        <StatusBadge status={calcTreePublishStatus(content)} />
+                    </div>
+                )}
             </div>
         </div>
     );
