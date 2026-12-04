@@ -6,10 +6,18 @@ import { useI18n } from '../../../../shared/lib/hooks/useI18n';
 import { StatusIcon } from '../../../../shared/ui/icons/StatusIcon';
 import { DiffStatusBadge } from '../../../../features/shared/status/DiffStatusBadge';
 import { DetailsWidgetContentIcon } from './DetailsWidgetContentIcon';
-import { $contextContent, $contextContentCompareResult, $isContextCompareLoading } from '../../model/contextContent.store';
+import {
+    $contextContent,
+    $contextContentCompareResult,
+    $isContextCompareLoading,
+} from '../../model/contextContent.store';
 import { formatCompareResult } from '../../../../entities/content';
 import { formatContentPath } from '../../../../shared/lib/cms/content/paths';
-import { calcSecondaryStatus, calcTreePublishStatus, createContentStateKey } from '../../../../shared/lib/cms/content/status';
+import {
+    calcSecondaryStatus,
+    calcTreePublishStatus,
+    createContentStateKey,
+} from '../../../../shared/lib/cms/content/status';
 import { calcContentState } from '../../../../shared/lib/cms/content/workflow';
 
 function createDisplayName(content: ContentSummary): string {

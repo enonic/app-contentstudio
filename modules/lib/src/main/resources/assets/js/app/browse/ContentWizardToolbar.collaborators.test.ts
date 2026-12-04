@@ -125,18 +125,6 @@ vi.mock('../../v6/pages/wizard/model/wizardPublishRequest.service', () => ({
     unwatchWizardPublishRequest: vi.fn(),
 }));
 
-vi.mock('../settings/resource/ProjectListRequest', async () => {
-    const { default: Q } = await import('q');
-
-    class ProjectListRequest {
-        sendAndParse() {
-            return Q([]);
-        }
-    }
-
-    return { ProjectListRequest };
-});
-
 vi.mock('../settings/resource/ProjectGetRequest', () => ({ ProjectGetRequest: class {} }));
 vi.mock('../settings/event/ProjectUpdatedEvent', () => ({ ProjectUpdatedEvent: { on: vi.fn() } }));
 vi.mock('../../v6/features/rename/model/renameContentDialog.store', () => ({ openRenameContentDialog: vi.fn() }));
