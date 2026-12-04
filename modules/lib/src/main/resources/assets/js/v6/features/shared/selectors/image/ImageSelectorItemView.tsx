@@ -6,6 +6,8 @@ import { buildImagePreviewUrl } from '../../../../shared/lib/url/images';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
 import { $activeProject } from '../../../../entities/project';
 import { calcTreePublishStatus } from '../../../../shared/lib/cms/content/status';
+import { StatusIcon } from '../../../../shared/ui/icons/StatusIcon';
+import { calcContentState } from '../../../../shared/lib/cms/content/workflow';
 import { StatusBadge } from '../../status/StatusBadge';
 
 export type ImageSelectorItemViewProps = {
@@ -28,6 +30,7 @@ export const ImageSelectorItemView = ({ content, hideStatus = false }: ImageSele
     const isRemoved = !content.getPath();
 
     const contentId = content.getId();
+    const status = hideStatus || isRemoved || !!content.getPublishTime() ? null : calcContentState(content);
 
     if (isRemoved) {
         return (
@@ -77,7 +80,12 @@ export const ImageSelectorItemView = ({ content, hideStatus = false }: ImageSele
                     </span>
                 </Tooltip>
 
-                {!hideStatus && <StatusBadge status={calcTreePublishStatus(content)} />}
+                {!hideStatus && (
+                    <div className="mt-2 flex items-center gap-1.5">
+                        {status && <StatusIcon status={status} withTooltip />}
+                        <StatusBadge status={calcTreePublishStatus(content)} />
+                    </div>
+                )}
             </div>
         </div>
     );
