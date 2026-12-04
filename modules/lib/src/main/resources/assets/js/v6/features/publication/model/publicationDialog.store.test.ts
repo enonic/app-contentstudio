@@ -14,6 +14,7 @@ import {
     $publicationCheckCounts,
     $publicationDialog,
     $publicationPublishableCount,
+    $publicationReadyCount,
     $publicationShownDependants,
     INITIAL_PUBLICATION_DIALOG_STATE,
     type PublicationDialogStore,
@@ -238,6 +239,53 @@ describe('publication dialog store', () => {
             setChecks(false, { notPublishableIds: toIds('main') });
 
             expect($publicationCheckCounts.get()).toEqual({ inProgress: 0, invalid: 0, notPublishable: 1 });
+        });
+    });
+
+    describe('$publicationReadyCount', () => {
+        // The role is read when the state changes, so it is set before the state.
+        const setChecks = (canRequest: boolean, checks: Partial<PublicationDialogStore>): void => {
+            mockCanRequestPublish.mockReturnValue(canRequest);
+            $publicationDialog.set({
+                ...$publicationDialog.get(),
+                items: toItems('main'),
+                publishableIds: toIds('main', 'a', 'b', 'c'),
+                ...checks,
+            });
+        };
+
+        it('should count every item to publish while every check passes', () => {
+            setChecks(true, {});
+
+            expect($publicationReadyCount.get()).toBe(4);
+        });
+
+        it('should leave out the items that fail a check, each once', () => {
+            setChecks(true, {
+                inProgressIds: toIds('a'),
+                invalidIds: toIds('b'),
+                notPublishableIds: toIds('a', 'b'),
+            });
+
+            expect($publicationReadyCount.get()).toBe(2);
+        });
+
+        it('should leave out the unticked ones, and ignore a check on what has nothing to publish', () => {
+            setChecks(true, { excludedDependantIds: toIds('c'), inProgressIds: toIds('other') });
+
+            expect($publicationReadyCount.get()).toBe(3);
+        });
+
+        it('should keep what cannot be published for a user who can only request', () => {
+            setChecks(true, { inProgressIds: toIds('a'), notPublishableIds: toIds('main', 'b') });
+
+            expect($publicationReadyCount.get()).toBe(3);
+        });
+
+        it('should leave out what cannot be published for a user who can do nothing', () => {
+            setChecks(false, { notPublishableIds: toIds('main') });
+
+            expect($publicationReadyCount.get()).toBe(3);
         });
     });
 
