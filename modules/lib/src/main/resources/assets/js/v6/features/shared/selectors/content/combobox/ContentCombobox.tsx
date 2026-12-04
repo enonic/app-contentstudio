@@ -36,6 +36,7 @@ export type ContentComboboxProps = {
     hideToggleIcon?: boolean;
     error?: boolean;
     'aria-label'?: string;
+    'aria-required'?: boolean;
 
     /** Row renderer */
     rowRenderer?: (props: ContentRowProps) => ReactElement;
@@ -87,6 +88,7 @@ export const ContentCombobox = ({
     error = false,
     hideToggleIcon = false,
     'aria-label': ariaLabel,
+    'aria-required': ariaRequired,
     rowRenderer,
     rowTreeHeight,
     rowFlatHeight,
@@ -224,7 +226,9 @@ export const ContentCombobox = ({
                                 </Tooltip>
                             )}
                             <Combobox.Input
+                                data-mobile-focus-target
                                 ref={inputRef}
+                                aria-required={ariaRequired}
                                 placeholder={resolvedSearchPlaceholder}
                                 aria-labelledby={label ? labelId : undefined}
                                 aria-label={!label ? resolvedAriaLabel : undefined}

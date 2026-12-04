@@ -82,6 +82,12 @@
 
 /* HACKS */
 @layer overrides {
+  /* Iframe focus does not match :focus-within in the outer document. CKEditor tracks its focus separately. */
+  [data-component="InputField"]:has([data-name="CKEditorWrapper"][data-focused="true"])
+    [data-component="RequiredFieldIndicator"] > span {
+    visibility: visible;
+  }
+
   /* Hide launcher buttons that is injected from Launcher app */
   #launcher-button {
     display: none !important;

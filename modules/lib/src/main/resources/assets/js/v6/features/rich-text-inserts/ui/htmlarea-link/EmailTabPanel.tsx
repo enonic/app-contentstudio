@@ -19,9 +19,10 @@ export const EmailTabPanel = (): ReactElement => {
     return (
         <div data-component={COMPONENT_NAME} className="flex flex-col gap-4 pt-4">
             <Input
-                label={`${emailLabel} *`}
+                label={emailLabel}
                 value={email}
                 required
+                aria-required={true}
                 error={errors.email}
                 onChange={(e) => setEmail((e.target as HTMLInputElement).value)}
             />
