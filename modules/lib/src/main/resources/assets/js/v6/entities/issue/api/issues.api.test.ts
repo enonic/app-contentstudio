@@ -192,6 +192,46 @@ describe('createIssue', () => {
         expect(Object.keys(body)).toEqual(['title', 'description', 'publishRequest', 'type', 'schedule']);
         expect(body.type).toBe('PUBLISH_REQUEST');
     });
+
+    it('should send the dates of the schedule', async () => {
+        mockFetch.mockResolvedValue(jsonResponse({ id: 'iss-new' }));
+
+        await createIssue({
+            title: 't',
+            description: '',
+            publishRequest: publishRequestStub,
+            schedule: { from: new Date('2030-01-01T08:00:00Z'), to: new Date('2030-02-01T08:00:00Z') },
+        });
+
+        expect(JSON.parse(mockFetch.mock.calls[0][1].body).schedule).toEqual({
+            from: '2030-01-01T08:00:00.000Z',
+            to: '2030-02-01T08:00:00.000Z',
+        });
+    });
+
+    it('should leave a date of the schedule empty when it is not given', async () => {
+        mockFetch.mockResolvedValue(jsonResponse({ id: 'iss-new' }));
+
+        await createIssue({
+            title: 't',
+            description: '',
+            publishRequest: publishRequestStub,
+            schedule: { to: new Date('2030-02-01T08:00:00Z') },
+        });
+
+        expect(JSON.parse(mockFetch.mock.calls[0][1].body).schedule).toEqual({
+            from: null,
+            to: '2030-02-01T08:00:00.000Z',
+        });
+    });
+
+    it('should send no schedule when it has no date', async () => {
+        mockFetch.mockResolvedValue(jsonResponse({ id: 'iss-new' }));
+
+        await createIssue({ title: 't', description: '', publishRequest: publishRequestStub, schedule: {} });
+
+        expect(JSON.parse(mockFetch.mock.calls[0][1].body).schedule).toBeNull();
+    });
 });
 
 describe('fetchIssue', () => {

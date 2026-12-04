@@ -17,7 +17,6 @@ export type BrowseActionId =
     | 'publish'
     | 'publishTree'
     | 'unpublish'
-    | 'requestPublish'
     | 'createIssue'
     | 'search';
 
@@ -69,7 +68,6 @@ export const BROWSE_ACTIONS: readonly BrowseAction[] = [
     { id: 'publish', shortcut: 'ctrl+alt+p' },
     { id: 'publishTree' },
     { id: 'unpublish' },
-    { id: 'requestPublish' },
     { id: 'createIssue' },
     { id: 'search', shortcut: 'shift+f' },
 ];
@@ -85,7 +83,6 @@ const LABEL_KEYS: Record<BrowseActionId, string> = {
     publish: 'action.publish',
     publishTree: 'action.publishTree',
     unpublish: 'action.unpublish',
-    requestPublish: 'action.requestPublish',
     createIssue: 'action.createIssue',
     search: '',
 };
@@ -152,15 +149,11 @@ export function needsChildrenAllowedCheck({ items, permissions }: BrowseActionFa
 }
 
 /**
- * Whether the current items need a check for unpublished descendants.
- * Never depends on the stash: nothing asks again when it lifts, and the answer would be missing then.
+ * Whether the items need a check for unpublished descendants.
+ * Asked along with the permissions, so it reads neither them nor the stash.
  */
-export function needsUnpublishedChildrenCheck(facts: BrowseActionFacts, canRequestPublish: boolean): boolean {
-    const summary = summarize(facts, false);
-    if (summary.empty || summary.allLeafs) return false;
-    if (summary.publishTreeAllowed) return true;
-
-    return summary.allOnline && summary.allValid && canRequestPublish;
+export function needsUnpublishedChildrenCheck(items: readonly ContentSummary[]): boolean {
+    return items.some((item) => item.hasChildren());
 }
 
 export function resolveBrowseActions(facts: BrowseActionFacts, env: BrowseActionEnvironment): BrowseActionsState {
@@ -171,6 +164,11 @@ export function resolveBrowseActions(facts: BrowseActionFacts, env: BrowseAction
     const childrenBlocked = s.single && childrenAllowed === false;
     const isPageTemplate = s.single && items[0].getType().isPageTemplate();
     const canRequest = s.allValid && env.canRequestPublish;
+    // "Publish" opens one dialog for publishing and for requesting it, so either rule enables it.
+    const publishAllowed = s.readyForPublishing;
+    const requestAllowed = some && canRequest && (!s.allOnline || hasUnpublishedChildren === true);
+    // "Publish tree" only brings the children along: whoever may publish or request may use it.
+    const publishTreeAllowed = s.publishTreeAllowed || (some && canRequest && !s.allLeafs);
 
     const enabled: Record<BrowseActionId, boolean> = {
         new: s.canCreate && (s.empty || s.single) && !isPageTemplate && !childrenBlocked,
@@ -180,10 +178,9 @@ export function resolveBrowseActions(facts: BrowseActionFacts, env: BrowseAction
         move: some && idle && s.canDelete,
         sort: s.single && s.canCreate && !childrenBlocked,
         preview: some && env.previewResolved,
-        publish: s.readyForPublishing && !contentTypeMissing,
-        publishTree: s.publishTreeAllowed && !contentTypeMissing && hasUnpublishedChildren !== false,
+        publish: (publishAllowed || requestAllowed) && !contentTypeMissing,
+        publishTree: publishTreeAllowed && !contentTypeMissing && hasUnpublishedChildren !== false,
         unpublish: some && idle && s.canPublish && s.anyPublished,
-        requestPublish: some && canRequest && (!s.allOnline || hasUnpublishedChildren === true),
         createIssue: true,
         search: true,
     };

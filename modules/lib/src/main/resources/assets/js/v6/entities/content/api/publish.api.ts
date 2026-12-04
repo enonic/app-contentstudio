@@ -66,8 +66,7 @@ export function findIdsByParents(contentIds: ContentId[]): ResultAsync<ContentId
 
 /**
  * Mark content items as ready for publishing.
- * Used by: features/publish/model/publishDialog.commands,
- * features/request-publish/model/requestPublishDialog.store.
+ * Used by: features/publish/model/publishDialog.commands.
  */
 export function markAsReady(contentIds: ContentId[]): ResultAsync<void, AppError> {
     if (contentIds.length === 0) {
@@ -119,8 +118,7 @@ export function publishContent(params: PublishContentParams): ResultAsync<string
  * Resolve publish dependencies for content items.
  * Returns dependants, required items, invalid items, and other publish-related info.
  * Used by: features/publish/model/publishDialog.commands,
- * features/issues/model/issueDialogDetails.store, features/issues/model/newIssueDialog.store,
- * features/request-publish/model/requestPublishDialog.store.
+ * features/issues/model/issueDialogDetails.store, features/issues/model/newIssueDialog.store.
  */
 export function resolvePublishDependencies(
     params: ResolvePublishParams,

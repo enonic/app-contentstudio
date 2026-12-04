@@ -1,0 +1,108 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ContentId } from '../../../../../app/content/ContentId';
+import type { ContentSummary } from '../../../../../app/content/ContentSummary';
+import { $publicationDialog, INITIAL_PUBLICATION_DIALOG_STATE } from '../publicationDialog.store';
+import { removePublicationItem, setPublicationItemChildrenIncluded } from './items';
+
+const { mockLoad } = vi.hoisted(() => ({ mockLoad: vi.fn() }));
+
+vi.mock('./load', () => ({ loadPublicationDialogData: mockLoad }));
+
+const createItem = (id: string): ContentSummary =>
+    ({ getId: () => id, getContentId: () => new ContentId(id) }) as unknown as ContentSummary;
+
+const openWith = (...ids: string[]): void => {
+    $publicationDialog.set({
+        ...INITIAL_PUBLICATION_DIALOG_STATE,
+        open: true,
+        items: ids.map(createItem),
+    });
+};
+
+const itemIds = (): string[] => $publicationDialog.get().items.map((item) => item.getId());
+
+const excludeChildrenIds = (): string[] => $publicationDialog.get().excludeChildrenIds.map(String);
+
+describe('publication dialog items commands', () => {
+    beforeEach(() => {
+        mockLoad.mockReset();
+        openWith('a', 'b', 'c');
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    describe('removePublicationItem', () => {
+        it('should remove the item and load the dependencies again', () => {
+            removePublicationItem(new ContentId('b'));
+
+            expect(itemIds()).toEqual(['a', 'c']);
+            expect(mockLoad).toHaveBeenCalledOnce();
+        });
+
+        it('should forget whether the children of the removed item were left out', () => {
+            $publicationDialog.setKey('excludeChildrenIds', [new ContentId('a'), new ContentId('b')]);
+
+            removePublicationItem(new ContentId('b'));
+
+            expect(excludeChildrenIds()).toEqual(['a']);
+        });
+
+        it('should keep the last item', () => {
+            openWith('a');
+
+            removePublicationItem(new ContentId('a'));
+
+            expect(itemIds()).toEqual(['a']);
+            expect(mockLoad).not.toHaveBeenCalled();
+        });
+
+        it('should ignore an item that is not listed', () => {
+            removePublicationItem(new ContentId('x'));
+
+            expect(itemIds()).toEqual(['a', 'b', 'c']);
+            expect(mockLoad).not.toHaveBeenCalled();
+        });
+
+        it('should keep the staged and the applied selection', () => {
+            const [applied, staged] = [new ContentId('d0'), new ContentId('d1')];
+            $publicationDialog.setKey('appliedExcludedDependantIds', [applied]);
+            $publicationDialog.setKey('excludedDependantIds', [applied, staged]);
+
+            removePublicationItem(new ContentId('b'));
+
+            const { excludedDependantIds, appliedExcludedDependantIds } = $publicationDialog.get();
+            expect(excludedDependantIds).toEqual([applied, staged]);
+            expect(appliedExcludedDependantIds).toEqual([applied]);
+        });
+    });
+
+    describe('setPublicationItemChildrenIncluded', () => {
+        beforeEach(() => {
+            $publicationDialog.setKey('excludeChildrenIds', [new ContentId('a'), new ContentId('b')]);
+        });
+
+        it('should include the children of the item and load the dependencies again', () => {
+            setPublicationItemChildrenIncluded(new ContentId('a'), true);
+
+            expect(excludeChildrenIds()).toEqual(['b']);
+            expect(mockLoad).toHaveBeenCalledOnce();
+        });
+
+        it('should leave out the children of the item and load the dependencies again', () => {
+            setPublicationItemChildrenIncluded(new ContentId('c'), false);
+
+            expect(excludeChildrenIds()).toEqual(['a', 'b', 'c']);
+            expect(mockLoad).toHaveBeenCalledOnce();
+        });
+
+        it('should do nothing when the children are already in the asked state', () => {
+            setPublicationItemChildrenIncluded(new ContentId('a'), false);
+            setPublicationItemChildrenIncluded(new ContentId('c'), true);
+
+            expect(excludeChildrenIds()).toEqual(['a', 'b']);
+            expect(mockLoad).not.toHaveBeenCalled();
+        });
+    });
+});
