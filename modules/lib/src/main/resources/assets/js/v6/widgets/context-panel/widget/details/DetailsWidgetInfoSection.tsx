@@ -1,12 +1,9 @@
 import { Button, IconButton, Separator, Tooltip } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
 import { Copy } from 'lucide-react';
-import { type ReactElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ContentSummaryAndCompareStatus } from '../../../../../app/content/ContentSummaryAndCompareStatus';
-import { ExtensionBasePropertiesItemViewHelper } from '../../../../../app/view/context/extension/details/ExtensionBasePropertiesItemViewHelper';
-import type { ExtensionPropertiesItemViewValue } from '../../../../../app/view/context/extension/details/ExtensionPropertiesItemViewValue';
-import { PropertiesWizardStepFormType } from '../../../../../app/view/context/extension/details/PropertiesWizardStepFormFactory';
+import { type ReactElement, useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
+import { handleError } from '../../../../shared/notifications';
 import { EditPropertiesDialog } from '../../../../features/edit-properties/ui/EditPropertiesDialog';
 import { $contextContent } from '../../model/contextContent.store';
 import {
@@ -14,17 +11,19 @@ import {
     openEditPropertiesDialog,
 } from '../../../../features/edit-properties/model/editPropertiesDialog.store';
 
-type ContentProps = Map<string, ExtensionPropertiesItemViewValue>;
+import { type ContentProperty } from './ContentProperty';
+import { loadPrincipalNames } from './contentPrincipalNames';
+import { createContentInfoProperties, getContentPrincipalKeys } from './contentProperties';
+import { canEditContentSettings } from './contentSettingsAccess';
 
 const DETAILS_WIDGET_INFO_SECTION_NAME = 'DetailsWidgetInfoSection';
 
 export const DetailsWidgetInfoSection = (): ReactElement => {
-    const helper = useMemo(() => new ExtensionBasePropertiesItemViewHelper(), []);
     const copyToClipboard = useCallback((text: string): void => {
         void navigator?.clipboard?.writeText(text);
     }, []);
     const content = useStore($contextContent);
-    const [props, setProps] = useState<ContentProps>(new Map());
+    const [properties, setProperties] = useState<ContentProperty[]>([]);
     const [canEditSettings, setCanEditSettings] = useState(false);
 
     const titleText = useI18n('field.contextPanel.details.sections.info');
@@ -36,7 +35,7 @@ export const DetailsWidgetInfoSection = (): ReactElement => {
 
     useEffect(() => {
         if (!content) {
-            setProps(new Map());
+            setProperties([]);
             setCanEditSettings(false);
             closeEditPropertiesDialog();
             prevContentId.current = undefined;
@@ -48,22 +47,35 @@ export const DetailsWidgetInfoSection = (): ReactElement => {
         }
         prevContentId.current = contentId;
 
-        helper.setItem(ContentSummaryAndCompareStatus.fromContentSummary(content));
-        void helper.generateProps().then(setProps);
-        void helper.getAllowedForms([PropertiesWizardStepFormType.SETTINGS]).then((allowedForms) => {
-            setCanEditSettings(allowedForms.length > 0);
-        });
-    }, [content, contentId, helper]);
+        // ? A newer content may be selected before the answers arrive.
+        let isCurrent = true;
+
+        void loadPrincipalNames(getContentPrincipalKeys(content)).match((names) => {
+            if (isCurrent) setProperties(createContentInfoProperties(content, names));
+        }, handleError);
+
+        void canEditContentSettings(content.getContentId()).match(
+            (canEdit) => {
+                if (isCurrent) setCanEditSettings(canEdit);
+            },
+            (error) => {
+                if (isCurrent) setCanEditSettings(false);
+                handleError(error);
+            },
+        );
+
+        return () => {
+            isCurrent = false;
+        };
+    }, [content, contentId]);
 
     const renderPropertyRow = useCallback(
-        (key: string, value: ExtensionPropertiesItemViewValue): ReactElement => {
-            const isId = key === 'Id';
-            const title = value.getTitle() ?? '';
-            const displayName = value.getDisplayName();
+        ({ id, label, value: displayName, title = '' }: ContentProperty): ReactElement => {
+            const isId = id === 'id';
 
             return (
-                <div key={key} className="contents">
-                    <dt className="text-xs text-subtle">{key}</dt>
+                <div key={id} className="contents">
+                    <dt className="text-xs text-subtle">{label}</dt>
                     <dd className="flex items-center justify-between gap-2 overflow-hidden">
                         <span className="text-xs truncate" title={title}>
                             {displayName}
@@ -94,7 +106,7 @@ export const DetailsWidgetInfoSection = (): ReactElement => {
             <Separator label={titleText} />
 
             <dl className="grid grid-cols-[max-content_1fr] items-center gap-x-7.5 gap-y-2.5">
-                {Array.from(props.entries()).map(([key, value]) => renderPropertyRow(key, value))}
+                {properties.map(renderPropertyRow)}
             </dl>
 
             <Button

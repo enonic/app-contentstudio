@@ -80,3 +80,17 @@ export function parseDateTimeInput(input: string): ParsedDateTime | null {
     const time = `${hoursStr}:${minutesStr}`;
     return { date, time };
 }
+
+const pad = (value: number): string => String(value).padStart(2, '0');
+
+/**
+ * Formats a date into local 'YYYY-MM-DD HH:mm:ss'.
+ * @param date - The date value.
+ * @returns The formatted date-time string.
+ */
+export function formatDateTimeWithSeconds(date: Date): string {
+    const day = `${String(date.getFullYear()).padStart(4, '0')}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    const time = `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+
+    return `${day} ${time}`;
+}
