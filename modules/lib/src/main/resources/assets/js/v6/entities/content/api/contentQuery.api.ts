@@ -84,7 +84,7 @@ export function listContentByParent(
 /**
  * Run a content query on the given branch (draft by default), expanding to
  * summaries. Aggregations are passed through raw for the caller's filter machinery.
- * Used by: entities/content/api/content-fetcher.
+ * Used by: entities/content/api/content-fetcher, features/search/api/contentFilterAggregations.api.
  */
 export function queryContent(params: QueryContentParams): ResultAsync<QueryContentResult, AppError> {
     const body = {

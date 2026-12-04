@@ -140,8 +140,8 @@ export const start = (): void => {
                 refreshBrowseActions();
             }
         }),
-        // ! The handlers run before the project store takes the new project id, which the request
-        // ! urls are built from: asking right away would read the permissions of the previous project.
+        // ! The handlers run before the project store leaves the no-project mode: asking right away
+        // ! would be skipped for the first project that appears after there was none.
         onActiveProjectChanged(() => queueMicrotask(refreshForProject)),
         ...CONTENT_CHANGES.map((store) => store.listen(handleContentChanged)),
         onApplicationEvent(clearAllowsChildContentCache),

@@ -23,7 +23,7 @@ import { start as startContextWidgetsService } from '../widgets/context-panel/mo
 import { start as startPreviewPanelService } from '../widgets/preview-panel/model/previewPanel.service';
 import { setActiveProjectResolver } from '../shared/lib/url/cms';
 import { $isWizard } from '../shared/app-state/app.store';
-import { $projects } from '../entities/project';
+import { getRequestProjectId } from '../entities/project';
 import { BrowsePage } from '../pages/browse/BrowsePage';
 import { WizardPage } from '../pages/wizard/ui/WizardPage';
 
@@ -53,7 +53,7 @@ export function mountApp(): void {
     }
 
     initFormTypes();
-    setActiveProjectResolver(() => $projects.get().activeProjectId);
+    setActiveProjectResolver(getRequestProjectId);
     startSocketService();
     startContentService();
     startProjectSwitchService();
