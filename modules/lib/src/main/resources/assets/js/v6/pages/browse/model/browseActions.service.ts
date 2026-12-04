@@ -1,5 +1,5 @@
+import { okAsync, type ResultAsync } from 'neverthrow';
 import type { ContentSummary } from '../../../../app/content/ContentSummary';
-import { ProjectHelper } from '../../../../app/settings/data/project/ProjectHelper';
 import { onApplicationEvent } from '../../../entities/application';
 import { $currentItems, hasUnpublishedChildren } from '../../../entities/content';
 import { type ContentPermission, fetchPermittedActions } from '../../../entities/content/api/permittedActions.api';
@@ -78,16 +78,22 @@ function checkChildrenAllowed(id: number, facts: BrowseActionFacts): void {
     );
 }
 
-function checkUnpublishedChildren(id: number, facts: BrowseActionFacts): void {
-    if (!needsUnpublishedChildrenCheck(facts, ProjectHelper.canRequestPublish())) return;
+/** Whether any item has unpublished descendants; `undefined` when not asked or when the check fails. */
+function fetchUnpublishedChildren(items: readonly ContentSummary[]): ResultAsync<boolean | undefined, never> {
+    if (!needsUnpublishedChildrenCheck(items)) return okAsync(undefined);
 
-    void hasUnpublishedChildren(facts.items.map((item) => item.getContentId())).match(
-        (result) => mergeFacts(id, { hasUnpublishedChildren: [...result.values()].some(Boolean) }),
-        handleError,
-    );
+    return hasUnpublishedChildren(items.map((item) => item.getContentId()))
+        .map((result): boolean | undefined => [...result.values()].some(Boolean))
+        .orElse((error) => {
+            handleError(error);
+            return okAsync(undefined);
+        });
 }
 
-/** Re-reads the facts for the current items; a newer call supersedes the answers of an older one. */
+/**
+ * Re-reads the facts for the current items; a newer call supersedes the answers of an older one.
+ * Permissions and unpublished descendants are asked together and written at once.
+ */
 export function refreshBrowseActions(): void {
     clearTimeout(pendingRefresh);
     pendingRefresh = undefined;
@@ -98,17 +104,27 @@ export function refreshBrowseActions(): void {
     const id = ++requestId;
     trackedItems = items;
 
+    // ! Started before the permissions are in: writing them first would show "Publish tree"
+    // ! as the main action until the descendants answer turns it into "Publish".
+    const unpublishedChildren = fetchUnpublishedChildren(items);
+
     void fetchPermittedActions(
         items.map((item) => item.getId()),
         items.length === 0 ? ROOT_PERMISSIONS : ITEM_PERMISSIONS,
-    ).match((permissions) => {
-        if (id !== requestId) return;
+    )
+        .andThen((permissions) =>
+            unpublishedChildren.map((hasUnpublishedChildren): BrowseActionFacts => ({
+                items,
+                permissions,
+                hasUnpublishedChildren,
+            })),
+        )
+        .match((facts) => {
+            if (id !== requestId) return;
 
-        const facts: BrowseActionFacts = { items, permissions };
-        $browseActionFacts.set(facts);
-        checkChildrenAllowed(id, facts);
-        checkUnpublishedChildren(id, facts);
-    }, handleError);
+            $browseActionFacts.set(facts);
+            checkChildrenAllowed(id, facts);
+        }, handleError);
 }
 
 function refreshForProject(): void {

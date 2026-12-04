@@ -225,35 +225,17 @@ describe('needsChildrenAllowedCheck', () => {
 });
 
 describe('needsUnpublishedChildrenCheck', () => {
+    it('should skip an empty selection', () => {
+        expect(needsUnpublishedChildrenCheck([])).toBe(false);
+    });
+
     it('should skip items without children', () => {
-        expect(needsUnpublishedChildrenCheck({ items: [createItem()], permissions: ALL }, true)).toBe(false);
+        expect(needsUnpublishedChildrenCheck([createItem(), createItem({ online: true })])).toBe(false);
     });
 
-    it('should ask when Publish tree is possible', () => {
-        expect(needsUnpublishedChildrenCheck({ items: [createItem({ children: true })], permissions: ALL }, true)).toBe(
-            true,
-        );
-    });
-
-    it('should ask without the publish permission only when the user may request publishing', () => {
-        const online: BrowseActionFacts = {
-            items: [createItem({ online: true, children: true })],
-            permissions: ['CREATE'],
-        };
-        const offline: BrowseActionFacts = { items: [createItem({ children: true })], permissions: ['CREATE'] };
-
-        expect(needsUnpublishedChildrenCheck(online, true)).toBe(true);
-        expect(needsUnpublishedChildrenCheck(online, false)).toBe(false);
-        expect(needsUnpublishedChildrenCheck(offline, true)).toBe(true);
-        expect(needsUnpublishedChildrenCheck(offline, false)).toBe(false);
-    });
-
-    it('should not ask for an invalid item without the publish permission', () => {
-        const facts: BrowseActionFacts = {
-            items: [createItem({ valid: false, children: true })],
-            permissions: ['CREATE'],
-        };
-
-        expect(needsUnpublishedChildrenCheck(facts, true)).toBe(false);
+    it('should ask when any item has children, whatever its state', () => {
+        expect(needsUnpublishedChildrenCheck([createItem({ children: true })])).toBe(true);
+        expect(needsUnpublishedChildrenCheck([createItem(), createItem({ online: true, children: true })])).toBe(true);
+        expect(needsUnpublishedChildrenCheck([createItem({ valid: false, children: true })])).toBe(true);
     });
 });

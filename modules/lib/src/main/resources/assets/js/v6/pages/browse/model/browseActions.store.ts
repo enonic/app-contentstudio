@@ -149,15 +149,11 @@ export function needsChildrenAllowedCheck({ items, permissions }: BrowseActionFa
 }
 
 /**
- * Whether the current items need a check for unpublished descendants.
- * Never depends on the stash: nothing asks again when it lifts, and the answer would be missing then.
+ * Whether the items need a check for unpublished descendants.
+ * Asked along with the permissions, so it reads neither them nor the stash.
  */
-export function needsUnpublishedChildrenCheck(facts: BrowseActionFacts, canRequestPublish: boolean): boolean {
-    const summary = summarize(facts, false);
-    if (summary.empty || summary.allLeafs) return false;
-    if (summary.publishTreeAllowed) return true;
-
-    return summary.allValid && canRequestPublish;
+export function needsUnpublishedChildrenCheck(items: readonly ContentSummary[]): boolean {
+    return items.some((item) => item.hasChildren());
 }
 
 export function resolveBrowseActions(facts: BrowseActionFacts, env: BrowseActionEnvironment): BrowseActionsState {
