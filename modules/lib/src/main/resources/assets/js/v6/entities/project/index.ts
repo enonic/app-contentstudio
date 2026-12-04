@@ -13,6 +13,7 @@ export {
     $projects,
     $noProjectMode,
     clearPendingDeletedProject,
+    getRequestProjectId,
     isActiveProject,
     markPendingDeletedProject,
     onNoProjectsAvailable,

@@ -1,5 +1,5 @@
-import { Bucket } from '@enonic/lib-admin-ui/aggregation/Bucket';
-import { BucketAggregation } from '@enonic/lib-admin-ui/aggregation/BucketAggregation';
+import { type Bucket } from './Bucket';
+import { type BucketAggregation } from './BucketAggregation';
 import { Button, Checkbox, CheckboxChecked, useControlledState } from '@enonic/ui';
 import { ReactElement, useCallback, useMemo } from 'react';
 import { useI18n } from '../../../shared/lib/hooks/useI18n';
@@ -30,9 +30,9 @@ export const StaticBucketAggregation = ({
     };
 
     const [selectionState, setSelectionState] = useControlledState(selection, [], onSelectionChange);
-    const isSelected = (bucket: Bucket) => selectionState.some((b) => b.getKey() === bucket.getKey());
+    const isSelected = (bucket: Bucket) => selectionState.some((b) => b.key === bucket.key);
 
-    const buckets = aggregation.getBuckets().filter((b) => b.getDocCount() > 0);
+    const buckets = aggregation.buckets.filter((b) => b.docCount > 0);
     const visibleBuckets = showAllState ? buckets : buckets.slice(0, maxVisibleBuckets);
     const hasHiddenBuckets = buckets.length > maxVisibleBuckets;
 
@@ -41,21 +41,21 @@ export const StaticBucketAggregation = ({
             const isChecked = checkedState === true;
             const newSelection = isChecked
                 ? [...selectionState, bucket]
-                : selectionState.filter((b) => b.getKey() !== bucket.getKey());
+                : selectionState.filter((b) => b.key !== bucket.key);
             setSelectionState(newSelection);
         },
         [selectionState, setSelectionState],
     );
 
-    const displayName = useMemo(() => useI18n(`field.${aggregation.getName()}`), [aggregation]);
+    const displayName = useMemo(() => useI18n(`field.${aggregation.name}`), [aggregation]);
 
     return (
         <div className="flex flex-col">
             <h4 className="font-semibold">{displayName}</h4>
             <div className="flex flex-col gap-2.5 px-2.5 py-2">
                 {visibleBuckets.map((bucket) => {
-                    const label = `${bucket.getDisplayName() ?? bucket.getKey()} (${bucket.getDocCount()})`;
-                    const key = buildKey(aggregation.getName(), bucket.getKey());
+                    const label = `${bucket.displayName ?? bucket.key} (${bucket.docCount})`;
+                    const key = buildKey(aggregation.name, bucket.key);
                     return (
                         <Checkbox
                             id={key}

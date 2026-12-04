@@ -16,7 +16,8 @@ type ContentTypesResponse = {
 
 /**
  * Fetch all content types via the non-project schema endpoint.
- * Used by: features/shared/form/input-types/content-type-filter/useContentTypeFilter.
+ * Used by: features/shared/form/input-types/content-type-filter/useContentTypeFilter,
+ * features/search/model/contentFilterNames.
  */
 export function fetchAllContentTypes(): ResultAsync<ContentTypeSummary[], AppError> {
     return requestJson<ContentTypesResponse>(getCmsRestUri('schema/content/all')).map((response) =>

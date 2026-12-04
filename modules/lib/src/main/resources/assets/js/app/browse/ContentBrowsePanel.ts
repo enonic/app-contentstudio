@@ -1,5 +1,4 @@
 import { RepositoryEvent } from '@enonic/lib-admin-ui/content/event/RepositoryEvent';
-import { DefaultErrorHandler } from '@enonic/lib-admin-ui/DefaultErrorHandler';
 import { type Action } from '@enonic/lib-admin-ui/ui/Action';
 import { ManagedActionManager } from '@enonic/lib-admin-ui/managedaction/ManagedActionManager';
 import { ManagedActionState } from '@enonic/lib-admin-ui/managedaction/ManagedActionState';
@@ -21,34 +20,43 @@ import {
 } from '../../v6/entities/content';
 import { onActiveProjectChanged, onNoProjectsAvailable } from '../../v6/entities/project';
 import { $contextPanelMode } from '../../v6/shared/app-state/browsePanels.store';
-import { setDependencySearchPending } from '../../v6/features/search/model/contentFilter.store';
+import {
+    cancelContentFilterDependencyRequest,
+    getContentFilterDependencyRequestId,
+    getContentFilterTargetBranch,
+    onContentFilterDependencyRemoved,
+    onContentFilterSearch,
+    setContentFilterDependencyItem,
+    setContentFilterTargetBranch,
+    unContentFilterSearch,
+} from '../../v6/features/search/model/contentFilter.service';
+import { $isContentFilterOpen, setDependencySearchPending } from '../../v6/features/search/model/contentFilter.store';
+import {
+    BrowseFilterPanelElement,
+    BrowseMobileDependenciesElement,
+} from '../../v6/features/search/ui/BrowseFilterPanel';
+import { type ContentSearchQuery } from '../../v6/entities/content/model/ContentSearchQuery';
 import { ContentTreeListElement } from '../../v6/widgets/browse-grid/ContentTreeListElement';
 import { executeBrowseAction } from '../../v6/pages/browse/model/browseActions.commands';
 import { setBrowseActionsStashed } from '../../v6/pages/browse/model/browseActions.store';
 import { BrowseToolbarElement } from '../../v6/pages/browse/ui/BrowseToolbar';
 import { BrowseTreeContextMenu } from '../../v6/pages/browse/ui/BrowseTreeContextMenu';
 import { type ContentId } from '../content/ContentId';
-import { type ContentQuery } from '../content/ContentQuery';
-import { ContentSummaryBuilder } from '../content/ContentSummary';
 import { ContentSummaryAndCompareStatus } from '../content/ContentSummaryAndCompareStatus';
 import { type ContentServerChangeItem } from '../event/ContentServerChangeItem';
 import { ContentServerEventsHandler } from '../event/ContentServerEventsHandler';
-import { EditContentEvent } from '../event/EditContentEvent';
 import { type ContentTreeSelectorItem } from '../item/ContentTreeSelectorItem';
 import { RenderingMode } from '../rendering/RenderingMode';
 import { UriHelper } from '../rendering/UriHelper';
-import { GetContentSummaryByIdRequest } from '../resource/GetContentSummaryByIdRequest';
 import { Router } from '../Router';
 import { UrlAction } from '../../v6/shared/lib/url/UrlAction';
 import { type ContentItemPreviewPanel } from '../view/ContentItemPreviewPanel';
 import { ContentBrowseItemPanel } from './ContentBrowseItemPanel';
 import { ContentBrowsePanelKeyNavigator } from './ContentBrowsePanelKeyNavigator';
 import { ContentBrowseToolbar } from './ContentBrowseToolbar';
-import { type ContentsTreeGridList, type ContentsTreeGridListElement } from './ContentsTreeGridList';
 import { ContentsTreeGridRootList } from './ContentsTreeGridRootList';
 import { ContentTreeListSelectablePanelProxy } from './ContentTreeListSelectablePanelProxy';
 import { DeletedContentItem } from './DeletedContentItem';
-import { ContentBrowseFilterPanel } from './filter/ContentBrowseFilterPanel';
 import { type MovedContentItem } from './MovedContentItem';
 import { ResponsiveBrowsePanel } from './ResponsiveBrowsePanel';
 import { State } from './State';
@@ -58,8 +66,6 @@ import { createHostBus, type HostBus } from '@enonic/page-editor/protocol';
 
 export class ContentBrowsePanel extends ResponsiveBrowsePanel {
     declare protected browseToolbar: ContentBrowseToolbar;
-    declare protected filterPanel: ContentBrowseFilterPanel;
-    private debouncedFilterRefresh: () => void;
     private debouncedBrowseActionsAndPreviewRefreshOnDemand: () => void;
     private browseActionsAndPreviewUpdateRequired: boolean = false;
 
@@ -84,12 +90,12 @@ export class ContentBrowsePanel extends ResponsiveBrowsePanel {
         super.initElements();
 
         (this.selectableListBoxPanel as ContentTreeListSelectablePanelProxy).setMobileDependenciesSection(
-            this.filterPanel.getMobileDependenciesSection(),
+            new BrowseMobileDependenciesElement(),
         );
+        this.browseLayout.setProps({ filterPanel: new BrowseFilterPanelElement() });
 
         this.prependChild(new BrowseToolbarElement());
 
-        this.debouncedFilterRefresh = AppHelper.debounce(this.refreshFilter.bind(this), 1000);
         this.debouncedBrowseActionsAndPreviewRefreshOnDemand = AppHelper.debounce(() => {
             if (this.browseActionsAndPreviewUpdateRequired) {
                 this.updateActionsAndPreview();
@@ -98,12 +104,10 @@ export class ContentBrowsePanel extends ResponsiveBrowsePanel {
     }
 
     private handleProjectNotSet() {
-        this.toggleFilterPanelAction.setEnabled(false);
         this.setContentTreeState(State.DISABLED);
 
         let unsubscribeProjectSetHandler = () => undefined;
         const projectSetHandler = () => {
-            this.toggleFilterPanelAction.setEnabled(true);
             this.setContentTreeState(State.ENABLED);
             Router.get().setHash(UrlAction.BROWSE);
             unsubscribeProjectSetHandler();
@@ -117,11 +121,11 @@ export class ContentBrowsePanel extends ResponsiveBrowsePanel {
 
         this.bindPreviewBus();
 
-        this.filterPanel.onSearchEvent((query?: ContentQuery) => {
-            this.contentTreeList.setFilterQuery(query, this.filterPanel.getTargetBranch());
+        onContentFilterSearch((query?: ContentSearchQuery) => {
+            this.contentTreeList.setFilterQuery(query ?? null, getContentFilterTargetBranch());
         });
 
-        this.filterPanel.onDependencyRemoved(() => {
+        onContentFilterDependencyRemoved(() => {
             if (this.clearPendingDependencySearch()) {
                 this.contentTreeList.setFilterQuery(null);
                 this.hideFilterPanel();
@@ -131,43 +135,6 @@ export class ContentBrowsePanel extends ResponsiveBrowsePanel {
         this.onRemoved(() => this.cancelPendingDependencySearch());
 
         this.handleGlobalEvents();
-
-        this.treeListBox.onItemsAdded(
-            (items: ContentSummaryAndCompareStatus[], itemViews: ContentsTreeGridListElement[]) => {
-                items.forEach((item: ContentSummaryAndCompareStatus, index) => {
-                    const listElement = itemViews[index]?.getDataView();
-
-                    listElement?.onDblClicked((event: MouseEvent) => {
-                        const target = event.target;
-
-                        if (target instanceof HTMLElement && target.classList.contains('toggle')) {
-                            return;
-                        }
-
-                        new EditContentEvent([item]).fire();
-                    });
-                });
-
-                itemViews?.forEach((itemView: ContentsTreeGridListElement) => {
-                    const itemId = this.treeListBox.getIdOfItem(itemView.getItem());
-                    const wasExpanded = this.expandedContext.isExpanded(itemId);
-
-                    if (wasExpanded) {
-                        itemView.whenRendered(() => {
-                            const isStillExpanded = this.expandedContext.isExpanded(itemId);
-
-                            if (isStillExpanded) {
-                                itemView.expand();
-                            }
-                        });
-                    }
-                });
-            },
-        );
-
-        this.selectionWrapper.whenRendered(() => {
-            this.treeListBox.load();
-        });
     }
 
     createListBoxPanel(): SelectableListBoxPanel<ContentSummaryAndCompareStatus> {
@@ -214,35 +181,6 @@ export class ContentBrowsePanel extends ResponsiveBrowsePanel {
 
     protected createBrowseItemPanel(): ContentBrowseItemPanel {
         return new ContentBrowseItemPanel();
-    }
-
-    protected createFilterPanel(): ContentBrowseFilterPanel {
-        const filterPanel: ContentBrowseFilterPanel = new ContentBrowseFilterPanel();
-
-        const showMask = () => {
-            if (this.isVisible()) {
-                // show mask on tree?
-            }
-        };
-
-        filterPanel.onSearchStarted(showMask);
-
-        return filterPanel;
-    }
-
-    protected updateFilterPanelOnSelectionChange() {
-        this.filterPanel.setSelectedItems(this.selectableListBoxPanel.getSelectedItems().map((item) => item.getId()));
-    }
-
-    protected enableSelectionMode() {
-        this.filterPanel.setSelectedItems(this.selectableListBoxPanel.getSelectedItems().map((item) => item.getId()));
-    }
-
-    protected disableSelectionMode() {
-        this.filterPanel.resetConstraints();
-        this.hideFilterPanel();
-        super.disableSelectionMode();
-        this.contentTreeList.setFilterQuery(null);
     }
 
     doRender(): Q.Promise<boolean> {
@@ -292,24 +230,17 @@ export class ContentBrowsePanel extends ResponsiveBrowsePanel {
 
         RepositoryEvent.on((event) => {
             if (event.isRestored()) {
-                this.treeListBox.reload();
+                this.updateActionsAndPreview();
             }
         });
 
         onActiveProjectChanged(() => {
             this.cancelPendingDependencySearch();
-            this.selectionWrapper.deselectAll();
             this.updateActionsAndPreview();
-            this.filterPanel.reset().then(() => {
-                this.hideFilterPanel();
-                this.toggleFilterPanelButton.removeClass('filtered');
-            });
         });
 
         onNoProjectsAvailable(() => {
             this.handleProjectNotSet();
-            this.selectionWrapper.deselectAll(true);
-            this.treeListBox.clearItems(true);
         });
     }
 
@@ -327,12 +258,12 @@ export class ContentBrowsePanel extends ResponsiveBrowsePanel {
         }
 
         this.showFilterPanel();
-        this.filterPanel.setTargetBranch(event.getBranch());
-        this.filterPanel.setDependencyItem(event.getContent(), event.isInbound(), event.getType());
+        setContentFilterTargetBranch(event.getBranch());
+        setContentFilterDependencyItem(event.getContent(), event.isInbound(), event.getType());
 
         if (isMobile) {
-            const requestId = this.filterPanel.getDependencyRequestId();
-            const showResults = (query?: ContentQuery, completedRequestId?: number) => {
+            const requestId = getContentFilterDependencyRequestId();
+            const showResults = (query?: ContentSearchQuery, completedRequestId?: number) => {
                 if (completedRequestId !== requestId) {
                     return;
                 }
@@ -344,10 +275,10 @@ export class ContentBrowsePanel extends ResponsiveBrowsePanel {
             };
             const cancelOnNavigation = () => this.cancelPendingDependencySearch();
 
-            this.filterPanel.onSearchEvent(showResults);
+            onContentFilterSearch(showResults);
             window.addEventListener('hashchange', cancelOnNavigation);
             this.pendingDependencySearchCleanup = () => {
-                this.filterPanel.unSearchEvent(showResults);
+                unContentFilterSearch(showResults);
                 window.removeEventListener('hashchange', cancelOnNavigation);
                 setDependencySearchPending(false);
             };
@@ -369,7 +300,7 @@ export class ContentBrowsePanel extends ResponsiveBrowsePanel {
             return;
         }
 
-        this.filterPanel.cancelDependencyRequest();
+        cancelContentFilterDependencyRequest();
         this.contentTreeList.setFilterQuery(null);
         this.hideFilterPanel();
     }
@@ -424,10 +355,6 @@ export class ContentBrowsePanel extends ResponsiveBrowsePanel {
 
         handler.onContentUpdated((data: ContentSummaryAndCompareStatus[]) => this.handleContentUpdated(data));
 
-        handler.onContentRenamed((data: ContentSummaryAndCompareStatus[]) => {
-            this.handleContentRenamed(data);
-        });
-
         handler.onContentDeleted((data: ContentServerChangeItem[]) => {
             this.handleContentDeleted(
                 data.map(
@@ -443,16 +370,9 @@ export class ContentBrowsePanel extends ResponsiveBrowsePanel {
         handler.onContentDuplicated((data: ContentSummaryAndCompareStatus[]) => this.handleContentCreated(data));
 
         handler.onContentMoved((movedItems: MovedContentItem[]) => {
-            let movedToOtherParentItems: MovedContentItem[] = [];
-            let renamedItems: MovedContentItem[] = [];
-
-            movedItems.forEach((movedItem: MovedContentItem) => {
-                if (movedItem.oldPath.getParentPath().equals(movedItem.item.getPath().getParentPath())) {
-                    renamedItems.push(movedItem);
-                } else {
-                    movedToOtherParentItems.push(movedItem);
-                }
-            });
+            const movedToOtherParentItems = movedItems.filter(
+                (movedItem) => !movedItem.oldPath.getParentPath().equals(movedItem.item.getPath().getParentPath()),
+            );
 
             if (movedToOtherParentItems.length > 0) {
                 this.handleContentDeleted(
@@ -461,10 +381,6 @@ export class ContentBrowsePanel extends ResponsiveBrowsePanel {
                     ),
                 );
                 this.handleContentCreated(movedToOtherParentItems.map((item: MovedContentItem) => item.item));
-            }
-
-            if (renamedItems.length > 0) {
-                this.handleContentRenamed(renamedItems.map((renamedItem) => renamedItem.item));
             }
         });
     }
@@ -476,51 +392,7 @@ export class ContentBrowsePanel extends ResponsiveBrowsePanel {
 
         if (data?.length > 0) {
             this.handleCUD();
-            this.addNewItemsToList(data);
-            this.refreshFilterWithDelay();
         }
-    }
-
-    private addNewItemsToList(data: ContentSummaryAndCompareStatus[]): void {
-        data.forEach((item: ContentSummaryAndCompareStatus) => {
-            this.addNewItemToList(item);
-        });
-    }
-
-    private addNewItemToList(item: ContentSummaryAndCompareStatus): void {
-        this.treeListBox.findParentLists(item).forEach((list) => {
-            // if filtered or already present, don't add to root list
-            if ((!this.treeListBox.isFiltered() || list !== this.treeListBox) && !list.getItem(item.getId())) {
-                list.addNewItems([item]);
-                this.setListItemHasChildren(list); // if item didn't have children before then need to update it without re-fetching
-
-                if (list.getParentItem() && this.selectionWrapper.isItemSelected(list.getParentItem())) {
-                    this.updateBrowseActions();
-                }
-            }
-        });
-    }
-
-    private setListItemHasChildren(list: ContentsTreeGridList): void {
-        const listItem = list.getParentItem();
-
-        if (listItem && !listItem.hasChildren()) {
-            const newContSumm = new ContentSummaryBuilder(listItem.getContentSummary()).setHasChildren(true).build();
-            const newContSummAndCompStatus = ContentSummaryAndCompareStatus.fromContentAndCompareAndPublishStatus(
-                newContSumm,
-                listItem.getCompareStatus(),
-                listItem.getPublishStatus(),
-            );
-            list.getParentList().replaceItems(newContSummAndCompStatus);
-        }
-    }
-
-    private handleContentRenamed(data: ContentSummaryAndCompareStatus[]) {
-        data.forEach((item: ContentSummaryAndCompareStatus) => {
-            this.treeListBox.findParentLists(item).forEach((list) => list.replaceItems(item));
-        });
-
-        this.refreshFilterWithDelay();
     }
 
     private handleContentUpdated(data: ContentSummaryAndCompareStatus[]) {
@@ -544,74 +416,12 @@ export class ContentBrowsePanel extends ResponsiveBrowsePanel {
         }
 
         this.handleCUD();
-        this.deleteTreeItems(items);
 
         items.forEach((i) => {
             const id = i.id.toString();
             removeContent(id);
             removeTreeNode(id);
         });
-
-        this.refreshFilterWithDelay();
-    }
-
-    private deleteTreeItems(toDeleteItems: DeletedContentItem[]): void {
-        const itemsToDeselect = toDeleteItems.map((toDeleteItem) =>
-            ContentSummaryAndCompareStatus.fromContentSummary(
-                new ContentSummaryBuilder().setId(toDeleteItem.id.toString()).build(),
-            ),
-        );
-        this.selectionWrapper.deselect(itemsToDeselect);
-
-        const filteredChildren = toDeleteItems.filter((toDeleteItem) => {
-            return !toDeleteItems.some((item) => toDeleteItem.path.isDescendantOf(item.path));
-        });
-
-        filteredChildren.forEach((toDeleteItem) => {
-            this.deleteItemAndUpdateParentsLists(toDeleteItem);
-        });
-    }
-
-    private deleteItemAndUpdateParentsLists(toDeleteItem: DeletedContentItem): void {
-        this.treeListBox.findParentLists(toDeleteItem.path).forEach((parentList) => {
-            if (parentList.wasAlreadyShownAndLoaded()) {
-                this.removeItemFromParentList(parentList, toDeleteItem);
-            }
-
-            this.updateParentListHasChildren(parentList);
-        });
-    }
-
-    private removeItemFromParentList(parentList: ContentsTreeGridList, toDeleteItem: DeletedContentItem): void {
-        const itemInList = parentList.getItems().find((item) => item.getContentId().equals(toDeleteItem.id));
-
-        if (itemInList) {
-            parentList.removeItems(itemInList);
-        }
-    }
-
-    private updateParentListHasChildren(parentList: ContentsTreeGridList): void {
-        const parentItem = parentList.getParentItem();
-
-        if (!parentItem) {
-            return;
-        }
-
-        new GetContentSummaryByIdRequest(parentItem.getContentId())
-            .sendAndParse()
-            .then((updatedItem) => {
-                if (!updatedItem.hasChildren()) {
-                    const newContSumm = new ContentSummaryBuilder(updatedItem).build();
-                    const newContSummAndCompStatus =
-                        ContentSummaryAndCompareStatus.fromContentAndCompareAndPublishStatus(
-                            newContSumm,
-                            parentItem.getCompareStatus(),
-                            parentItem.getPublishStatus(),
-                        );
-                    parentList.getParentList().replaceItems(newContSummAndCompStatus);
-                }
-            })
-            .catch(DefaultErrorHandler.handle);
     }
 
     private handleContentPublished(data: ContentSummaryAndCompareStatus[]) {
@@ -629,19 +439,12 @@ export class ContentBrowsePanel extends ResponsiveBrowsePanel {
         this.doHandleContentUpdate(data);
     }
 
-    private refreshFilterWithDelay() {
-        this.setRefreshOfFilterRequired();
-        this.debouncedFilterRefresh();
-    }
-
     private doHandleContentUpdate(data: ContentSummaryAndCompareStatus[]) {
         this.handleCUD();
 
         data.forEach((newItem: ContentSummaryAndCompareStatus) => {
             setContent(newItem.getContentSummary());
         });
-
-        this.refreshFilterWithDelay();
     }
 
     private getPreviewPanel(): ContentItemPreviewPanel {

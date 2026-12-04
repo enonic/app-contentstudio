@@ -8,6 +8,7 @@ type ConfigServices = {
     contentUrl: string;
     stylesUrl: string;
     importContentUrl: string;
+    exportServiceUrl: string;
     aiContentOperatorWsServiceUrl: string;
     aiTranslatorLicenseServiceUrl: string;
     aiTranslatorWsServiceUrl: string;
@@ -67,6 +68,7 @@ type ConfigJson = {
         contentUrl?: unknown;
         stylesUrl?: unknown;
         importContentUrl?: unknown;
+        exportServiceUrl?: unknown;
         aiContentOperatorWsServiceUrl?: unknown;
         aiTranslatorLicenseServiceUrl?: unknown;
         aiTranslatorWsServiceUrl?: unknown;
@@ -97,6 +99,7 @@ const DEFAULT_CONFIG: Readonly<ConfigStore> = {
         contentUrl: '',
         stylesUrl: '',
         importContentUrl: '',
+        exportServiceUrl: '',
         aiContentOperatorWsServiceUrl: '',
         aiTranslatorLicenseServiceUrl: '',
         aiTranslatorWsServiceUrl: '',
@@ -158,6 +161,7 @@ function parseConfig(content: string): ConfigStore | undefined {
                 contentUrl: parseString(config.services?.contentUrl),
                 stylesUrl: parseString(config.services?.stylesUrl),
                 importContentUrl: parseString(config.services?.importContentUrl),
+                exportServiceUrl: parseString(config.services?.exportServiceUrl),
                 aiContentOperatorWsServiceUrl: parseString(config.services?.aiContentOperatorWsServiceUrl),
                 aiTranslatorLicenseServiceUrl: parseString(config.services?.aiTranslatorLicenseServiceUrl),
                 aiTranslatorWsServiceUrl: parseString(config.services?.aiTranslatorWsServiceUrl),

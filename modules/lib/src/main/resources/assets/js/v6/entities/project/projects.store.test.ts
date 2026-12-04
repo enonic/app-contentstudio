@@ -427,6 +427,52 @@ describe('projects.store selectProject', () => {
     });
 });
 
+describe('projects.store getRequestProjectId', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        createdHandlers.length = 0;
+        deletedHandlers.length = 0;
+        localStorage.clear();
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+        localStorage.clear();
+    });
+
+    it('gives the new project to a handler of the project switch', async () => {
+        const a = createProject('a');
+        const b = createProject('b');
+        const store = await loadStore([a, b], 'a');
+        const seenInHandler: (string | undefined)[] = [];
+        const storedInHandler: (string | undefined)[] = [];
+        store.onActiveProjectChanged(() => {
+            seenInHandler.push(store.getRequestProjectId());
+            storedInHandler.push(store.$projects.get().activeProjectId);
+        });
+
+        // @ts-expect-error MockProject does not implement the full Project interface but is structurally compatible for this code path.
+        store.selectProject(b);
+
+        expect(seenInHandler).toEqual(['b']);
+        // The stored id is updated after the handlers ran, which is why requests do not read it.
+        expect(storedInHandler).toEqual(['a']);
+        expect(store.getRequestProjectId()).toBe('b');
+    });
+
+    it('gives the next project to a handler when the active layer is deleted', async () => {
+        const parent = createProject('parent');
+        const layer = createProject('layer', ['parent']);
+        const store = await loadStore([parent, layer], 'layer');
+        const seenInHandler: (string | undefined)[] = [];
+        store.onActiveProjectChanged(() => seenInHandler.push(store.getRequestProjectId()));
+
+        emitDeleted('layer');
+
+        expect(seenInHandler).toEqual(['parent']);
+    });
+});
+
 describe('projects.store storage cleanup on deletion', () => {
     beforeEach(() => {
         vi.clearAllMocks();

@@ -1,7 +1,5 @@
 import { ReactElement, useEffect, useRef } from 'react';
 import { ContentSummary } from '../../../../app/content/ContentSummary';
-import { LegacyElement } from '../../../shared/ui/LegacyElement';
-import { ContentId } from '../../../../app/content/ContentId';
 import { useI18n } from '../../../shared/lib/hooks/useI18n';
 import { ContentIcon } from '../../../shared/ui/icons/ContentIcon';
 import { X } from 'lucide-react';
@@ -68,48 +66,3 @@ export const BrowseDependencies = ({
 };
 
 BrowseDependencies.displayName = BROWSE_DEPENDENCIES_SECTION_NAME;
-
-export class BrowseDependenciesElement extends LegacyElement<typeof BrowseDependencies> {
-    constructor(props: BrowseDependenciesProps) {
-        super(props, BrowseDependencies);
-    }
-
-    // Backwards compatibility
-
-    public reset() {
-        this.props.setKey('item', undefined);
-    }
-
-    public getItemsIds(): string[] {
-        if (!this.isActive()) return [];
-
-        return [this.props.get().item.getId()];
-    }
-
-    public isActive(): boolean {
-        return Boolean(this.props.get()?.item);
-    }
-
-    public getDependencyId(): ContentId | null {
-        if (!this.isActive()) return null;
-
-        return new ContentId(this.props.get().item.getId());
-    }
-
-    public isInbound(): boolean {
-        return this.isActive() && this.props.get().inbound;
-    }
-
-    public isOutbound(): boolean {
-        return this.isActive() && !this.props.get().inbound;
-    }
-
-    public setInbound(inbound: boolean): BrowseDependenciesElement {
-        this.props.setKey('inbound', inbound);
-        return this;
-    }
-
-    public setDependencyItem(item: ContentSummary) {
-        this.props.setKey('item', item);
-    }
-}

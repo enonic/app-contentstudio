@@ -1,10 +1,10 @@
 import { type ResultAsync } from 'neverthrow';
 import type { AppError } from '@enonic/ui-utils';
 import { ContentId } from '../../../../app/content/ContentId';
-import { type ContentQuery } from '../../../../app/content/ContentQuery';
 import type { ContentSummary } from '../../../../app/content/ContentSummary';
 import { Branch } from '../../../shared/lib/cms/content/Branch';
 import { type ChildOrder } from '../../../../app/resource/order/ChildOrder';
+import type { ContentSearchQuery } from '../model/ContentSearchQuery';
 import { resolveContentSummaries } from './content.api';
 import {
     fetchReadOnlyContentIds,
@@ -66,7 +66,7 @@ const DEFAULT_BATCH_SIZE = 10;
 // * Filter Query State
 //
 
-let filterQuery: ContentQuery | null = null;
+let filterQuery: ContentSearchQuery | null = null;
 
 // Target branch for the active filter query. Master yields online-only results
 // (used by the unpublish "Show references" inbound view); defaults to draft.
@@ -78,11 +78,11 @@ let filterRequestId = 0;
 /**
  * When set, fetchRootChildrenFiltered will use this query instead of listing all root children.
  */
-export function setFilterQuery(query: ContentQuery | null): void {
+export function setFilterQuery(query: ContentSearchQuery | null): void {
     filterQuery = query;
 }
 
-export function getFilterQuery(): ContentQuery | null {
+export function getFilterQuery(): ContentSearchQuery | null {
     return filterQuery;
 }
 
@@ -121,11 +121,10 @@ function toNodeOptions(content: ContentSummary, parentId: string | null): Create
 }
 
 /**
- * Serializes a source ContentQuery into the query-endpoint params, mirroring the
- * legacy configureContentQuery + ContentQueryRequest.getParams pair.
+ * Adds paging and the branch to a search to get the query-endpoint params.
  */
 function buildQueryParams(
-    sourceQuery: ContentQuery,
+    sourceQuery: ContentSearchQuery,
     offset: number,
     size: number,
     branch: Branch = Branch.DRAFT,
@@ -133,12 +132,12 @@ function buildQueryParams(
     return {
         from: offset,
         size,
-        contentTypeNames: sourceQuery.getContentTypes().map((name) => name.toString()),
-        mustBeReferencedById: sourceQuery.getMustBeReferencedById()?.toString() ?? null,
+        contentTypeNames: sourceQuery.contentTypeNames,
+        mustBeReferencedById: sourceQuery.mustBeReferencedById,
         aggregationQueries: [],
-        queryFilters: (sourceQuery.getQueryFilters() ?? []).map((filter) => filter.toJson()),
-        query: sourceQuery.getQuery(),
-        querySort: sourceQuery.getQuerySort(),
+        queryFilters: sourceQuery.queryFilters,
+        query: sourceQuery.query,
+        querySort: sourceQuery.querySort,
         branch: branch.toString(),
     };
 }
@@ -274,7 +273,7 @@ export async function fetchRootChildrenFiltered(
  * @param size - Batch size
  */
 export async function fetchFilteredRootChildren(
-    query: ContentQuery,
+    query: ContentSearchQuery,
     offset: number = 0,
     size: number = DEFAULT_BATCH_SIZE,
 ): Promise<FetchChildrenResult> {
@@ -897,7 +896,7 @@ import { toContentTypeName } from '../../../shared/lib/cms/schema/contentTypeNam
  *   so refresh-triggered reactivations preserve it. Master yields online-only
  *   results (unpublish "Show references" inbound view).
  */
-export async function activateFilter(query: ContentQuery, branch: Branch = filterBranch): Promise<void> {
+export async function activateFilter(query: ContentSearchQuery, branch: Branch = filterBranch): Promise<void> {
     const requestId = ++filterRequestId;
 
     setFilterActiveState(true);
@@ -955,7 +954,7 @@ export function deactivateFilter(): void {
  * @param size - Batch size
  */
 async function fetchFilteredContentForFilterTree(
-    query: ContentQuery,
+    query: ContentSearchQuery,
     offset: number,
     size: number,
 ): Promise<FetchChildrenResult> {

@@ -37,7 +37,8 @@ export function findPrincipals(params: FindPrincipalsParams): ResultAsync<Princi
 
 /**
  * Resolve principals by their keys.
- * Used by: entities/principal/principals.store, features/shared/selectors/principal, features/issues.
+ * Used by: entities/principal/principals.store, features/shared/selectors/principal, features/issues,
+ * features/search/model/contentFilterNames.
  */
 export function resolvePrincipalsByKeys(keys: PrincipalKey[]): ResultAsync<Principal[], AppError> {
     if (keys.length === 0) {

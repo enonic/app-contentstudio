@@ -1,6 +1,6 @@
 import { IdProvider } from '@enonic/ui';
 import { render } from 'react-dom';
-import { $projects } from '../entities/project';
+import { getRequestProjectId } from '../entities/project';
 import { start as startProjectDialogService } from '../features/manage-project/model/projectDialog.service';
 import { initFormTypes } from '../features/shared/form/input-types';
 import { SettingsPage } from '../pages/settings/SettingsPage';
@@ -13,7 +13,7 @@ import { setActiveProjectResolver } from '../shared/lib/url/cms';
  */
 export function mountSettingsApp(host: HTMLElement): void {
     initFormTypes();
-    setActiveProjectResolver(() => $projects.get().activeProjectId);
+    setActiveProjectResolver(getRequestProjectId);
     startProjectDialogService();
 
     render(

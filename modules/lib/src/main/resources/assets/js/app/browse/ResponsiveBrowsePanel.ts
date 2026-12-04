@@ -1,9 +1,7 @@
 import { BrowsePanel } from '@enonic/lib-admin-ui/app/browse/BrowsePanel';
-import { ToggleFilterPanelAction } from '@enonic/lib-admin-ui/app/browse/action/ToggleFilterPanelAction';
 import { Body } from '@enonic/lib-admin-ui/dom/Body';
 import { Panel } from '@enonic/lib-admin-ui/ui/panel/Panel';
 import { Toolbar, type ToolbarConfig } from '@enonic/lib-admin-ui/ui/toolbar/Toolbar';
-import { i18n } from '@enonic/lib-admin-ui/util/Messages';
 import type Q from 'q';
 import { type BrowseHostConfig, BrowseLayoutElement } from '../../v6/pages/browse/ui/layout/BrowseLayout';
 import {
@@ -13,11 +11,7 @@ import {
     setMobilePreviewOpen,
     shouldCollapseContextInitially,
 } from '../../v6/shared/app-state/browsePanels.store';
-import {
-    $isContentFilterOpen,
-    $isDependencySearchPending,
-    setContentFilterOpen,
-} from '../../v6/features/search/model/contentFilter.store';
+import { $isContentFilterOpen, setContentFilterOpen } from '../../v6/features/search/model/contentFilter.store';
 import { $activeWidgetId } from '../../v6/widgets/context-panel/model/contextWidgets.store';
 
 export abstract class ResponsiveBrowsePanel extends BrowsePanel {
@@ -30,21 +24,15 @@ export abstract class ResponsiveBrowsePanel extends BrowsePanel {
     protected initElements(): void {
         this.selectableListBoxPanel = this.createListBoxPanel();
         this.keyNavigator = this.createKeyNavigator();
-        this.filterPanel = this.createFilterPanel();
         this.browseToolbar = this.createToolbar();
 
         if (!this.browseItemPanel) {
             this.browseItemPanel = this.createBrowseItemPanel();
         }
 
-        if (this.filterPanel) {
-            this.setupFilterPanelWiring();
-        }
-
         this.browseLayout = new BrowseLayoutElement({
             gridPanel: this.selectableListBoxPanel,
             previewPanel: this.browseItemPanel,
-            filterPanel: this.filterPanel ?? undefined,
             ...this.getBrowseHostConfig(),
         });
 
@@ -67,27 +55,6 @@ export abstract class ResponsiveBrowsePanel extends BrowsePanel {
             this.selectableListBoxPanel.toggleClass(ResponsiveBrowsePanel.MOBILE_MODE_CLASS, isMobile);
         });
 
-        $isContentFilterOpen.subscribe((isOpen: boolean, wasOpen: boolean) => {
-            if (this.filterPanel == null || isOpen === wasOpen) return;
-
-            if (isOpen) {
-                this.browseToolbar.giveBlur();
-                this.toggleFilterPanelAction.setVisible(false);
-                this.toggleFilterPanelButton.removeClass('filtered');
-                // Focus after the batched render mounts the panel.
-                if (!$isDependencySearchPending.get()) {
-                    setTimeout(() => {
-                        if ($isContentFilterOpen.get() && !$isDependencySearchPending.get()) {
-                            this.filterPanel.giveFocusToSearch();
-                        }
-                    }, 100);
-                }
-            } else {
-                this.toggleFilterPanelAction.setVisible(true);
-                if (this.filterPanel.hasFilterSet()) this.toggleFilterPanelButton.addClass('filtered');
-            }
-        });
-
         // Auto-open on wide screens once the layout reports its first measurement.
         let unsubscribeInitialOpen: (() => void) | undefined;
         unsubscribeInitialOpen = $isContextLayoutMeasured.subscribe((measured: boolean) => {
@@ -99,19 +66,6 @@ export abstract class ResponsiveBrowsePanel extends BrowsePanel {
                 setContextOpen(true);
             }
         });
-    }
-
-    private setupFilterPanelWiring(): void {
-        this.filterPanel.onHideFilterPanelButtonClicked(() => setContentFilterOpen(false));
-        this.filterPanel.onShowResultsButtonClicked(() => setContentFilterOpen(false));
-
-        this.toggleFilterPanelAction = new ToggleFilterPanelAction(this).setFoldable(false);
-        this.toggleFilterPanelAction.setWcagAttributes({
-            ariaLabel: i18n('tooltip.filterPanel.show'),
-        });
-        this.toggleFilterPanelButton = this.browseToolbar.addAction(this.toggleFilterPanelAction);
-        this.toggleFilterPanelButton.setTitle(i18n('tooltip.filterPanel.show'));
-        this.toggleFilterPanelAction.setVisible(true);
     }
 
     // Filter state lives in $isContentFilterOpen; BrowseLayout renders it.
