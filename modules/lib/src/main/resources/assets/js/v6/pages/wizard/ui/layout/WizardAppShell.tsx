@@ -5,7 +5,6 @@ import { DuplicateDialog } from '../../../../features/duplicate/ui/DuplicateDial
 import { IssueDialog } from '../../../../features/issues/ui/issue/IssueDialog';
 import { MoveDialog } from '../../../../features/move/ui/MoveDialog';
 import { NewIssueDialog } from '../../../../features/issues/ui/new-issue/NewIssueDialog';
-import { PublishDialog } from '../../../../features/publish/ui/PublishDialog';
 import { PublicationDialog } from '../../../../features/publication/ui/PublicationDialog';
 import { RenameContentDialog } from '../../../../features/rename/ui/RenameContentDialog';
 import { SortDialog } from '../../../../features/sort/ui/SortDialog';
@@ -27,7 +26,6 @@ export const WizardAppShell = (): ReactElement => {
             <IssueDialog />
             <MoveDialog />
             <NewIssueDialog />
-            <PublishDialog />
             <PublicationDialog />
             <RenameContentDialog />
             <UnpublishDialog />

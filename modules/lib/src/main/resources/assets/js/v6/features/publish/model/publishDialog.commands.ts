@@ -228,13 +228,6 @@ export const openPublishDialog = (
     });
 };
 
-export const openPublishDialogWithState = (items: ContentSummary[], excludedIds: ContentId[], message?: string) => {
-    openPublishDialog(items, false, excludedIds);
-    if (message) {
-        $publishDialog.setKey('message', message);
-    }
-};
-
 export const resetPublishDialogContext = () => {
     instanceId += 1;
     compareInstanceId += 1;
