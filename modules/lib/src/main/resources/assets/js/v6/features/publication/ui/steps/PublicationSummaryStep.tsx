@@ -6,10 +6,11 @@ import { type ReactElement } from 'react';
 import { Timeline } from '../../../../shared/ui/timeline';
 import { type PublicationDialogStep } from '../../model/publicationDialog.store';
 import { $isPublicationSubmitAllowed } from '../../model/publicationFields.store';
-import { PublicationSummaryEditingEntry } from '../summary/PublicationSummaryEditingEntry';
+import { PublicationSummaryChecksEntry } from '../summary/PublicationSummaryChecksEntry';
 import { PublicationSummaryInfoEntry } from '../summary/PublicationSummaryInfoEntry';
 import { PublicationSummaryPublicationEntry } from '../summary/PublicationSummaryPublicationEntry';
 import { PublicationSummaryPublishingEntry } from '../summary/PublicationSummaryPublishingEntry';
+import { PublicationSummaryReadyEntry } from '../summary/PublicationSummaryReadyEntry';
 
 const PUBLICATION_SUMMARY_STEP_NAME = 'PublicationSummaryStep';
 
@@ -24,7 +25,8 @@ export const PublicationSummaryStep = (): ReactElement => {
             <Timeline>
                 <PublicationSummaryPublicationEntry />
                 <PublicationSummaryInfoEntry />
-                <PublicationSummaryEditingEntry />
+                <PublicationSummaryChecksEntry />
+                <PublicationSummaryReadyEntry />
                 <PublicationSummaryPublishingEntry />
             </Timeline>
         </Dialog.StepContent>

@@ -254,6 +254,20 @@ export const $publicationCheckCounts = computed(
 );
 
 /**
+ * How many of the items to publish fail no check, each counted once. As with the counts above,
+ * what cannot be published holds nothing back for who can only request publishing.
+ */
+export const $publicationReadyCount = computed(
+    [$publicationDialog, $publicationCapability],
+    ({ publishableIds, excludedDependantIds, inProgressIds, invalidIds, notPublishableIds }, capability): number => {
+        const heldIds = [...excludedDependantIds, ...inProgressIds, ...invalidIds];
+        if (capability !== 'request') heldIds.push(...notPublishableIds);
+
+        return publishableIds.filter((id) => !hasContentIdInIds(id, heldIds)).length;
+    },
+);
+
+/**
  * True when the user may go on to the next step. A failed check stands in the way only when
  * they cannot request publishing: a request can be created whatever the checks say.
  */
