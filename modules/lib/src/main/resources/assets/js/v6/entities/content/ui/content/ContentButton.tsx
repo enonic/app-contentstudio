@@ -10,12 +10,15 @@ export type ContentButtonProps = {
     content: ContentSummary;
     fallbackLanguage?: ContentLabelProps['fallbackLanguage'];
     labelVariant?: ContentLabelVariant;
+    /** Hide the workflow status icon of the label. @default false */
+    hideStatus?: boolean;
 } & Omit<ButtonProps, 'onClick' | 'children'>;
 
 export const ContentButton = ({
     content,
     fallbackLanguage,
     labelVariant,
+    hideStatus,
     className,
     ...rest
 }: ContentButtonProps): ReactElement => {
@@ -33,7 +36,12 @@ export const ContentButton = ({
             onClick={handleClick}
             {...rest}
         >
-            <ContentLabel content={content} fallbackLanguage={fallbackLanguage} variant={variant} />
+            <ContentLabel
+                content={content}
+                fallbackLanguage={fallbackLanguage}
+                variant={variant}
+                hideStatus={hideStatus}
+            />
         </Button>
     );
 };

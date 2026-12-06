@@ -8,6 +8,7 @@ import { Fragment, type ReactElement } from 'react';
 import type { ContentSummary } from '../../../../../app/content/ContentSummary';
 import { useItemsWithUnpublishedChildren } from '../../../../entities/content';
 import { hasContentIdInIds } from '../../../../shared/lib/cms/content/ids';
+import { useBreakpoints } from '../../../../shared/lib/hooks/useBreakpoints';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
 import { DependantsSelectAll } from '../../../../shared/ui/dialogs/dependants/DependantsSelectAll';
 import { ContentRow, DependantsSeparator, SplitList } from '../../../shared/lists';
@@ -73,6 +74,10 @@ export const PublicationItemsStep = (): ReactElement => {
     const isSelectionSynced = useStore($isPublicationSelectionSynced);
     const capability = useStore($publicationCapability);
 
+    // ? The status column says more than the badge on the content type icon, so the badge
+    // ? shows only where that column is left out: below `md`.
+    const { md: isStatusColumnShown } = useBreakpoints();
+
     const dependenciesLabel = useI18n('dialog.dependencies');
     const allExcludedMessage = useI18n('dialog.dependencies.allExcluded');
 
@@ -110,7 +115,11 @@ export const PublicationItemsStep = (): ReactElement => {
                                         }
                                         disabled={loading || (isIncluded && isOneItemIncluded)}
                                     />
-                                    <ContentRow.Label action="edit" variant="detailed" />
+                                    <ContentRow.Label
+                                        action="edit"
+                                        variant="detailed"
+                                        hideStatus={isStatusColumnShown}
+                                    />
                                     {/* Blank when unticked: the checks are of what is published. */}
                                     <ContentRow.Cell interactive={false} className={ITEM_STATUS_CELL_CLASS_NAME}>
                                         {isIncluded && (
@@ -184,7 +193,7 @@ export const PublicationItemsStep = (): ReactElement => {
                                             loading || hasContentIdInIds(item.getContentId(), requiredDependantIds)
                                         }
                                     />
-                                    <ContentRow.Label action="edit" />
+                                    <ContentRow.Label action="edit" hideStatus={isStatusColumnShown} />
                                     {/* Blank when unticked: the checks are of what is published. */}
                                     <ContentRow.Cell interactive={false} className={ITEM_STATUS_CELL_CLASS_NAME}>
                                         {!hasContentIdInIds(item.getContentId(), excludedDependantIds) && (

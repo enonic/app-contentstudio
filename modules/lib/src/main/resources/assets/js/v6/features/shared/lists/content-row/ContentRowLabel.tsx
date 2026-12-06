@@ -10,6 +10,7 @@ const CONTENT_ROW_LABEL_NAME = 'ContentRowLabel';
 export const ContentRowLabel = ({
     action = 'none',
     variant = 'compact',
+    hideStatus,
     className,
 }: ContentRowLabelProps): ReactElement => {
     const { content, disabled } = useContentRow();
@@ -23,10 +24,15 @@ export const ContentRowLabel = ({
         >
             {action === 'edit' ? (
                 <GridList.Action>
-                    <ContentButton content={content} disabled={disabled} labelVariant={labelVariant} />
+                    <ContentButton
+                        content={content}
+                        disabled={disabled}
+                        labelVariant={labelVariant}
+                        hideStatus={hideStatus}
+                    />
                 </GridList.Action>
             ) : (
-                <ContentLabel content={content} variant={labelVariant} />
+                <ContentLabel content={content} variant={labelVariant} hideStatus={hideStatus} />
             )}
         </GridList.Cell>
     );
