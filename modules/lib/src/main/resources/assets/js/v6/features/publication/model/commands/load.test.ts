@@ -103,6 +103,58 @@ describe('publication dialog load commands', () => {
             expect(params.excludeChildrenIds.map(String)).toEqual(['b']);
         });
 
+        it('should resolve the ticked items only, with the unticked ones as excluded', async () => {
+            openWith('a', 'b', 'c');
+            $publicationDialog.setKey('excludedItemIds', [new ContentId('b')]);
+            $publicationDialog.setKey('excludeChildrenIds', [new ContentId('a'), new ContentId('b')]);
+            mockResolved([]);
+
+            await loadPublicationDialogData();
+
+            const [first] = mockResolvePublishDependencies.mock.calls[0];
+            const [second] = mockResolvePublishDependencies.mock.calls[1];
+            expect(first.ids.map(String)).toEqual(['a', 'c']);
+            expect(first.excludeChildrenIds.map(String)).toEqual(['a']);
+            expect(first.excludedIds).toBeUndefined();
+            expect(second.ids.map(String)).toEqual(['a', 'c']);
+            expect(second.excludedIds.map(String)).toEqual(['b']);
+        });
+
+        it('should keep an unticked item out of the dependencies when no ticked one requires it', async () => {
+            openWith('a', 'b');
+            const [unticked, dependency] = [new ContentId('b'), new ContentId('d0')];
+            $publicationDialog.setKey('excludedItemIds', [unticked]);
+            mockResolvePublishDependencies
+                .mockReturnValueOnce(
+                    okAsync({
+                        ...createResolved([unticked, dependency]),
+                        getPublishable: () => [new ContentId('a'), unticked, dependency],
+                    }),
+                )
+                .mockReturnValueOnce(okAsync(createResolved([dependency])));
+
+            await loadPublicationDialogData();
+
+            const { dependantIds, publishableIds, excludedItemIds } = $publicationDialog.get();
+            expect(dependantIds).toEqual([dependency]);
+            expect(publishableIds.map(String)).toEqual(['a', 'd0']);
+            expect(excludedItemIds).toEqual([unticked]);
+        });
+
+        it('should list an unticked item among the dependencies when a ticked one requires it', async () => {
+            openWith('a', 'b');
+            const unticked = new ContentId('b');
+            $publicationDialog.setKey('excludedItemIds', [unticked]);
+            mockResolved([unticked], [unticked]);
+
+            await loadPublicationDialogData();
+
+            const { dependantIds, requiredDependantIds, excludedItemIds } = $publicationDialog.get();
+            expect(dependantIds).toEqual([unticked]);
+            expect(requiredDependantIds).toEqual([unticked]);
+            expect(excludedItemIds).toEqual([unticked]);
+        });
+
         it('should resolve once when no dependency is excluded', async () => {
             mockResolved(createIds(2));
 

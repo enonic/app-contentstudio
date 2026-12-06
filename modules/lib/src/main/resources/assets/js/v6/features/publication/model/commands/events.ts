@@ -7,7 +7,7 @@ import { fetchContentSummaries } from '../../../../entities/content';
 import { hasContentById, hasContentIdInIds } from '../../../../shared/lib/cms/content/ids';
 import { findContentIdsWithCreatedDescendants } from '../../../../shared/lib/cms/content/paths';
 import { patchContentItemsByContentId } from '../../../../shared/lib/cms/content/trackedItems';
-import { $publicationDialog } from '../publicationDialog.store';
+import { $publicationDialog, getPublicationIncludedItems } from '../publicationDialog.store';
 import { loadPublicationDialogDataDebounced } from './load';
 import { closePublicationDialog, getPublicationDialogSessionId } from './open';
 
@@ -44,20 +44,24 @@ export function applyPublicationPermissionChanges(changedIds: readonly ContentId
 }
 
 /**
- * Drops the main items that were deleted or archived, and closes the dialog when none is left.
- * Resolves again when any of the contents was listed; a dependency goes away with that answer.
+ * Drops the main items that were deleted or archived, and closes the dialog when no ticked one
+ * is left. Resolves again when any of the contents was listed; a dependency goes away with that
+ * answer.
  */
 export function removePublicationContents(removedIds: readonly ContentId[]): void {
     const state = $publicationDialog.get();
     const isRemoved = (id: ContentId): boolean => hasContentIdInIds(id, removedIds);
     const items = state.items.filter((item) => !isRemoved(item.getContentId()));
+    const excludedItemIds = state.excludedItemIds.filter((id) => !isRemoved(id));
     const isMainItemRemoved = items.length < state.items.length;
 
-    if (isMainItemRemoved && items.length === 0) return closePublicationDialog();
+    if (isMainItemRemoved && getPublicationIncludedItems({ items, excludedItemIds }).length === 0) {
+        return closePublicationDialog();
+    }
 
     if (isMainItemRemoved) {
         const excludeChildrenIds = state.excludeChildrenIds.filter((id) => !isRemoved(id));
-        $publicationDialog.set({ ...state, items, excludeChildrenIds });
+        $publicationDialog.set({ ...state, items, excludedItemIds, excludeChildrenIds });
     }
     if (isMainItemRemoved || state.dependantIds.some(isRemoved)) loadPublicationDialogDataDebounced();
 }

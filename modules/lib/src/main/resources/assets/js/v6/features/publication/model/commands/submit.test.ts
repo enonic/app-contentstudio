@@ -120,6 +120,49 @@ describe('publication dialog submit commands', () => {
                 expect(params.excludeChildrenIds.map(String)).toEqual(['main']);
             });
 
+            it('should publish the ticked items only, without the unticked ones', async () => {
+                $publicationDialog.set({
+                    ...$publicationDialog.get(),
+                    items: [createItem('main', 'Main'), createItem('other', 'Other')],
+                    excludedItemIds: toIds('main'),
+                    excludeChildrenIds: toIds('main', 'other'),
+                });
+
+                await submitPublicationDialog();
+
+                const [params] = mockPublishContent.mock.calls[0];
+                expect(params.ids.map(String)).toEqual(['other']);
+                expect(params.excludedIds.map(String)).toEqual(['d1', 'main']);
+                expect(params.excludeChildrenIds.map(String)).toEqual(['other']);
+            });
+
+            it('should not publish without an unticked item that a ticked one requires', async () => {
+                $publicationDialog.set({
+                    ...$publicationDialog.get(),
+                    items: [createItem('main', 'Main'), createItem('other', 'Other')],
+                    excludedItemIds: toIds('main'),
+                    requiredDependantIds: toIds('main'),
+                });
+
+                await submitPublicationDialog();
+
+                expect(mockPublishContent.mock.calls[0][0].excludedIds.map(String)).toEqual(['d1']);
+            });
+
+            it('should name the ticked item when it is the only one published', async () => {
+                $publicationDialog.set({
+                    ...$publicationDialog.get(),
+                    items: [createItem('main', 'Main'), createItem('other', 'Other')],
+                    excludedItemIds: toIds('main'),
+                    publishableIds: toIds('other'),
+                });
+
+                await submitPublicationDialog();
+                completeTask('SUCCESS');
+
+                expect(mockNotifySuccess).toHaveBeenCalledExactlyOnceWith('dialog.publish.success.single Other');
+            });
+
             it('should send no message and no schedule while nothing is entered', async () => {
                 await submitPublicationDialog();
 
@@ -347,6 +390,21 @@ describe('publication dialog submit commands', () => {
                 expect(mockCreateIssue.mock.calls[0][0].publishRequest.toJson()).toEqual({
                     excludeIds: ['d1'],
                     items: [{ id: 'main', includeChildren: false }],
+                });
+            });
+
+            it('should send the ticked items only, without the unticked ones', async () => {
+                $publicationDialog.set({
+                    ...$publicationDialog.get(),
+                    items: [createItem('main', 'Main'), createItem('other', 'Other')],
+                    excludedItemIds: toIds('main'),
+                });
+
+                await submitPublicationDialog();
+
+                expect(mockCreateIssue.mock.calls[0][0].publishRequest.toJson()).toEqual({
+                    excludeIds: ['d1', 'main'],
+                    items: [{ id: 'other', includeChildren: true }],
                 });
             });
 

@@ -44,6 +44,9 @@ export type PublicationDialogStore = {
     // Items the dialog was opened with
     items: ContentSummary[];
 
+    // Items the user has unticked: still listed, but not asked to be published
+    excludedItemIds: ContentId[];
+
     // Items whose children are left out; the children of the others come as dependencies
     excludeChildrenIds: ContentId[];
 
@@ -96,6 +99,9 @@ export const INITIAL_PUBLICATION_DIALOG_STATE: PublicationDialogStore = {
 
     // Items the dialog was opened with
     items: [],
+
+    // Items the user has unticked: still listed, but not asked to be published
+    excludedItemIds: [],
 
     // Items whose children are left out; the children of the others come as dependencies
     excludeChildrenIds: [],
@@ -189,6 +195,31 @@ export const $publicationPublishableCount = computed(
         publishableIds.filter((id) => !hasContentIdInIds(id, excludedDependantIds)).length,
 );
 
+/** The items that are ticked: the ones the server is asked to publish. */
+export function getPublicationIncludedItems({
+    items,
+    excludedItemIds,
+}: Pick<PublicationDialogStore, 'items' | 'excludedItemIds'>): ContentSummary[] {
+    return items.filter((item) => !hasContentIdInIds(item.getContentId(), excludedItemIds));
+}
+
+/**
+ * The ids to publish without: the dependencies applied as excluded and the unticked items.
+ * An unticked item that a ticked one requires is published all the same, so it is not among them.
+ */
+export function getPublicationExcludedIds({
+    appliedExcludedDependantIds,
+    excludedItemIds,
+    requiredDependantIds,
+}: Pick<
+    PublicationDialogStore,
+    'appliedExcludedDependantIds' | 'excludedItemIds' | 'requiredDependantIds'
+>): ContentId[] {
+    const itemIds = excludedItemIds.filter((id) => !hasContentIdInIds(id, requiredDependantIds));
+
+    return [...appliedExcludedDependantIds, ...itemIds];
+}
+
 /**
  * The given ids that can be unticked: the dependencies that are not required. A main item
  * never is.
@@ -244,20 +275,19 @@ export const $hasPublicationFailedChecks = computed($publicationDialog, hasFaile
 export const $isPublicationSchedulable = computed($publicationDialog, ({ schedulable }): boolean => schedulable);
 
 /**
- * What the user may do: publishing takes the permission on every item the dialog was opened with,
- * requesting a role in the project. Right only once the dependencies are resolved.
+ * What the user may do: publishing takes the permission on every ticked item, requesting a role
+ * in the project. Right only once the dependencies are resolved.
  */
-export const $publicationCapability = computed(
-    $publicationDialog,
-    ({ items, notPublishableIds }): PublicationCapability => {
-        const canPublish = !items.some((item) => hasContentIdInIds(item.getContentId(), notPublishableIds));
-        const canRequest = ProjectHelper.canRequestPublish();
+export const $publicationCapability = computed($publicationDialog, (state): PublicationCapability => {
+    const { notPublishableIds } = state;
+    const items = getPublicationIncludedItems(state);
+    const canPublish = !items.some((item) => hasContentIdInIds(item.getContentId(), notPublishableIds));
+    const canRequest = ProjectHelper.canRequestPublish();
 
-        if (canPublish) return canRequest ? 'publish-request' : 'publish';
+    if (canPublish) return canRequest ? 'publish-request' : 'publish';
 
-        return canRequest ? 'request' : 'none';
-    },
-);
+    return canRequest ? 'request' : 'none';
+});
 
 /**
  * The checks as the user is told about them. Who can only request publishing is not held back

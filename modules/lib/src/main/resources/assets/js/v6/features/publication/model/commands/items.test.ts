@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ContentId } from '../../../../../app/content/ContentId';
 import type { ContentSummary } from '../../../../../app/content/ContentSummary';
 import { $publicationDialog, INITIAL_PUBLICATION_DIALOG_STATE } from '../publicationDialog.store';
-import { removePublicationItem, setPublicationItemChildrenIncluded } from './items';
+import { setPublicationItemChildrenIncluded, setPublicationItemIncluded } from './items';
 
 const { mockLoad } = vi.hoisted(() => ({ mockLoad: vi.fn() }));
 
@@ -21,6 +21,8 @@ const openWith = (...ids: string[]): void => {
 
 const itemIds = (): string[] => $publicationDialog.get().items.map((item) => item.getId());
 
+const excludedItemIds = (): string[] => $publicationDialog.get().excludedItemIds.map(String);
+
 const excludeChildrenIds = (): string[] => $publicationDialog.get().excludeChildrenIds.map(String);
 
 describe('publication dialog items commands', () => {
@@ -33,35 +35,52 @@ describe('publication dialog items commands', () => {
         vi.restoreAllMocks();
     });
 
-    describe('removePublicationItem', () => {
-        it('should remove the item and load the dependencies again', () => {
-            removePublicationItem(new ContentId('b'));
+    describe('setPublicationItemIncluded', () => {
+        it('should untick the item, keep it listed and load the dependencies again', () => {
+            setPublicationItemIncluded(new ContentId('b'), false);
 
-            expect(itemIds()).toEqual(['a', 'c']);
+            expect(excludedItemIds()).toEqual(['b']);
+            expect(itemIds()).toEqual(['a', 'b', 'c']);
             expect(mockLoad).toHaveBeenCalledOnce();
         });
 
-        it('should forget whether the children of the removed item were left out', () => {
-            $publicationDialog.setKey('excludeChildrenIds', [new ContentId('a'), new ContentId('b')]);
+        it('should tick the item back and load the dependencies again', () => {
+            $publicationDialog.setKey('excludedItemIds', [new ContentId('a'), new ContentId('b')]);
 
-            removePublicationItem(new ContentId('b'));
+            setPublicationItemIncluded(new ContentId('b'), true);
 
-            expect(excludeChildrenIds()).toEqual(['a']);
+            expect(excludedItemIds()).toEqual(['a']);
+            expect(mockLoad).toHaveBeenCalledOnce();
         });
 
-        it('should keep the last item', () => {
-            openWith('a');
+        it('should remember whether the children of the unticked item were left out', () => {
+            $publicationDialog.setKey('excludeChildrenIds', [new ContentId('a'), new ContentId('b')]);
 
-            removePublicationItem(new ContentId('a'));
+            setPublicationItemIncluded(new ContentId('b'), false);
 
-            expect(itemIds()).toEqual(['a']);
+            expect(excludeChildrenIds()).toEqual(['a', 'b']);
+        });
+
+        it('should keep the last ticked item ticked', () => {
+            $publicationDialog.setKey('excludedItemIds', [new ContentId('a'), new ContentId('b')]);
+
+            setPublicationItemIncluded(new ContentId('c'), false);
+
+            expect(excludedItemIds()).toEqual(['a', 'b']);
+            expect(mockLoad).not.toHaveBeenCalled();
+        });
+
+        it('should do nothing when the item is already in the asked state', () => {
+            setPublicationItemIncluded(new ContentId('b'), true);
+
+            expect(excludedItemIds()).toEqual([]);
             expect(mockLoad).not.toHaveBeenCalled();
         });
 
         it('should ignore an item that is not listed', () => {
-            removePublicationItem(new ContentId('x'));
+            setPublicationItemIncluded(new ContentId('x'), false);
 
-            expect(itemIds()).toEqual(['a', 'b', 'c']);
+            expect(excludedItemIds()).toEqual([]);
             expect(mockLoad).not.toHaveBeenCalled();
         });
 
@@ -70,7 +89,7 @@ describe('publication dialog items commands', () => {
             $publicationDialog.setKey('appliedExcludedDependantIds', [applied]);
             $publicationDialog.setKey('excludedDependantIds', [applied, staged]);
 
-            removePublicationItem(new ContentId('b'));
+            setPublicationItemIncluded(new ContentId('b'), false);
 
             const { excludedDependantIds, appliedExcludedDependantIds } = $publicationDialog.get();
             expect(excludedDependantIds).toEqual([applied, staged]);

@@ -1,26 +1,24 @@
-// Commands that change the items the publication dialog was opened with,
+// Commands that change which of the items the publication dialog was opened with are published,
 // and whether their children come along. Each change resolves the dependencies again.
 
 import type { ContentId } from '../../../../../app/content/ContentId';
 import { withIdExcluded } from '../../../../shared/lib/cms/content/draftSelection';
+import { hasContentById } from '../../../../shared/lib/cms/content/ids';
 import { $publicationDialog } from '../publicationDialog.store';
 import { loadPublicationDialogData } from './load';
 
 /**
- * Removes one item from the dialog and resolves the dependencies again.
- * The last item stays: the dialog always has something to publish.
+ * Ticks or unticks one item and resolves the dependencies again. An unticked item stays listed.
+ * The last ticked item stays so: the dialog always has something to publish.
  */
-export function removePublicationItem(id: ContentId): void {
-    const state = $publicationDialog.get();
-    const rest = state.items.filter((item) => !item.getContentId().equals(id));
+export function setPublicationItemIncluded(id: ContentId, included: boolean): void {
+    const { items, excludedItemIds } = $publicationDialog.get();
+    if (!hasContentById(id, items)) return;
 
-    if (rest.length === 0 || rest.length === state.items.length) return;
+    const next = withIdExcluded(excludedItemIds, id, !included);
+    if (next === excludedItemIds || next.length === items.length) return;
 
-    $publicationDialog.set({
-        ...state,
-        items: rest,
-        excludeChildrenIds: state.excludeChildrenIds.filter((excludedId) => !excludedId.equals(id)),
-    });
+    $publicationDialog.setKey('excludedItemIds', next);
     void loadPublicationDialogData();
 }
 

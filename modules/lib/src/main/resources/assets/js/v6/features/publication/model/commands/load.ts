@@ -12,33 +12,41 @@ import { resolveAppliedPublishDependencies } from '../../../../entities/content/
 import { pruneExcludedDependantIds } from '../../../../shared/lib/cms/content/dependantsSelection';
 import { hasContentIdInIds } from '../../../../shared/lib/cms/content/ids';
 import { createDebounce } from '../../../../shared/lib/timing/createDebounce';
-import { $publicationDialog, type PublicationDialogStore } from '../publicationDialog.store';
+import {
+    $publicationDialog,
+    getPublicationIncludedItems,
+    type PublicationDialogStore,
+} from '../publicationDialog.store';
 
 /**
- * Resolves the dependencies of the items with the applied selection and loads their first window.
- * The list shown stays in place until the answer arrives.
+ * Resolves the dependencies of the ticked items with the applied selection and loads their first
+ * window. The list shown stays in place until the answer arrives.
  */
 export async function loadPublicationDialogData(): Promise<void> {
     // This load answers for whatever a waiting one was asked for.
     loadPublicationDialogDataDebounced.cancel();
 
     const currentRun = ++runId;
-    const { items, excludeChildrenIds, appliedExcludedDependantIds } = $publicationDialog.get();
-    const ids = items.map((item) => item.getContentId());
+    const state = $publicationDialog.get();
+    const { excludedItemIds, appliedExcludedDependantIds } = state;
+    const ids = getPublicationIncludedItems(state).map((item) => item.getContentId());
 
     if (ids.length === 0) return;
 
     patchDialog({ loading: true, failed: false });
 
+    // ? Every unticked item is sent as excluded: which of them a ticked one requires is only
+    // ? known by the answer.
     const resolved = await resolveAppliedPublishDependencies({
         ids,
-        excludeChildrenIds,
-        excludedIds: appliedExcludedDependantIds,
+        excludeChildrenIds: state.excludeChildrenIds.filter((id) => hasContentIdInIds(id, ids)),
+        excludedIds: [...appliedExcludedDependantIds, ...excludedItemIds],
     });
     if (currentRun !== runId) return;
     if (resolved.isErr()) return markLoadFailed();
 
     // `maxResult` has every dependency; `minResult` is the answer for the applied selection.
+    // An unticked item is not an unticked dependency: it is listed among them only when required.
     const { maxResult, minResult } = resolved.value;
     const hiddenIds = findUnreachedIds(
         maxResult.getDependants(),
