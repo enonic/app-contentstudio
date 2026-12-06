@@ -30,6 +30,9 @@ export type PublicationCheckCounts = {
     notPublishable: number;
 };
 
+/** What stands in the way of publishing one item. */
+export type PublicationItemBlocker = 'invalid' | 'in-progress';
+
 /** What is being sent to the server. A publish and a schedule run as a task; a request does not. */
 export type PublicationSubmitting = 'publish' | 'schedule' | 'request';
 
@@ -195,6 +198,22 @@ export function getPublicationExcludableIds(
     { dependantIds, requiredDependantIds }: PublicationDialogStore,
 ): ContentId[] {
     return ids.filter((id) => hasContentIdInIds(id, dependantIds) && !hasContentIdInIds(id, requiredDependantIds));
+}
+
+/**
+ * What stands in the way of publishing the item, by the checks of the applied selection.
+ * Empty when nothing does.
+ */
+export function getPublicationItemBlockers(
+    id: ContentId,
+    { invalidIds, inProgressIds }: Pick<PublicationDialogStore, 'invalidIds' | 'inProgressIds'>,
+): PublicationItemBlocker[] {
+    const blockers: PublicationItemBlocker[] = [];
+
+    if (hasContentIdInIds(id, invalidIds)) blockers.push('invalid');
+    if (hasContentIdInIds(id, inProgressIds)) blockers.push('in-progress');
+
+    return blockers;
 }
 
 /** True when "Exclude" can untick some of the in progress items. The others stay listed. */

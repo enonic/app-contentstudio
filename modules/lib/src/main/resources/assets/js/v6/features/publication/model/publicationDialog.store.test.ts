@@ -16,6 +16,7 @@ import {
     $publicationPublishableCount,
     $publicationReadyCount,
     $publicationShownDependants,
+    getPublicationItemBlockers,
     INITIAL_PUBLICATION_DIALOG_STATE,
     type PublicationDialogStore,
 } from './publicationDialog.store';
@@ -111,6 +112,23 @@ describe('publication dialog store', () => {
 
         it('should be false when nothing is in progress', () => {
             expect($isPublicationInProgressExcludable.get()).toBe(false);
+        });
+    });
+
+    describe('getPublicationItemBlockers', () => {
+        const checks = { invalidIds: toIds('a', 'c'), inProgressIds: toIds('b', 'c') };
+
+        it('should find nothing for an item that fails no check', () => {
+            expect(getPublicationItemBlockers(new ContentId('main'), checks)).toEqual([]);
+        });
+
+        it('should tell an invalid item from one in progress', () => {
+            expect(getPublicationItemBlockers(new ContentId('a'), checks)).toEqual(['invalid']);
+            expect(getPublicationItemBlockers(new ContentId('b'), checks)).toEqual(['in-progress']);
+        });
+
+        it('should list invalid first for an item that fails both', () => {
+            expect(getPublicationItemBlockers(new ContentId('c'), checks)).toEqual(['invalid', 'in-progress']);
         });
     });
 

@@ -1,7 +1,7 @@
 // First step of the publication dialog: the items to publish, their dependencies
 // and their checks.
 
-import { Checkbox, Dialog, GridList } from '@enonic/ui';
+import { Checkbox, cn, Dialog, GridList } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
 import { CornerDownRight, LoaderCircle } from 'lucide-react';
 import { Fragment, type ReactElement } from 'react';
@@ -25,8 +25,10 @@ import {
     $publicationDependantsSelection,
     $publicationDialog,
     $publicationShownDependants,
+    getPublicationItemBlockers,
     type PublicationDialogStep,
 } from '../../model/publicationDialog.store';
+import { PublicationItemStatus } from '../items/PublicationItemStatus';
 import { PublicationStatusEntry } from '../warnings/PublicationStatusEntry';
 import { PublicationWarnings } from '../warnings/PublicationWarnings';
 
@@ -43,6 +45,8 @@ export const PublicationItemsStep = (): ReactElement => {
         excludedDependantIds,
         requiredDependantIds,
         showExcluded,
+        invalidIds,
+        inProgressIds,
     } = useStore($publicationDialog, {
         keys: [
             'items',
@@ -52,6 +56,8 @@ export const PublicationItemsStep = (): ReactElement => {
             'excludedDependantIds',
             'requiredDependantIds',
             'showExcluded',
+            'invalidIds',
+            'inProgressIds',
         ],
     });
     const itemsWithUnpublishedChildren = useItemsWithUnpublishedChildren(items);
@@ -65,6 +71,7 @@ export const PublicationItemsStep = (): ReactElement => {
     const allExcludedMessage = useI18n('dialog.dependencies.allExcluded');
 
     const hasDependencies = dependantIds.length > 0;
+    const checks = { invalidIds, inProgressIds };
 
     return (
         <Dialog.StepContent step={STEP}>
@@ -86,8 +93,14 @@ export const PublicationItemsStep = (): ReactElement => {
                                 layout="mobile-status-below"
                             >
                                 <ContentRow.Label action="edit" variant="detailed" />
-                                <ContentRow.Status />
+                                <ContentRow.Cell interactive={false} className={ITEM_STATUS_CELL_CLASS_NAME}>
+                                    <PublicationItemStatus
+                                        blockers={getPublicationItemBlockers(item.getContentId(), checks)}
+                                    />
+                                </ContentRow.Cell>
+                                <ContentRow.Status className={PUBLISH_STATUS_CELL_CLASS_NAME} />
                                 <ContentRow.RemoveButton
+                                    className={ACTION_CELL_CLASS_NAME}
                                     onRemove={() => removePublicationItem(item.getContentId())}
                                     disabled={loading || items.length === 1}
                                 />
@@ -151,7 +164,22 @@ export const PublicationItemsStep = (): ReactElement => {
                                         }
                                     />
                                     <ContentRow.Label action="edit" />
-                                    <ContentRow.Status />
+                                    {/* Blank when unticked: the checks are of what is published. */}
+                                    <ContentRow.Cell interactive={false} className={ITEM_STATUS_CELL_CLASS_NAME}>
+                                        {!hasContentIdInIds(item.getContentId(), excludedDependantIds) && (
+                                            <PublicationItemStatus
+                                                blockers={getPublicationItemBlockers(item.getContentId(), checks)}
+                                            />
+                                        )}
+                                    </ContentRow.Cell>
+                                    <ContentRow.Status className={PUBLISH_STATUS_CELL_CLASS_NAME} />
+                                    {/* Empty: a dependency has no action, but keeps the column of one. */}
+                                    <ContentRow.Cell
+                                        interactive={false}
+                                        className={cn(ACTION_CELL_CLASS_NAME, 'max-sm:hidden')}
+                                    >
+                                        {null}
+                                    </ContentRow.Cell>
                                 </ContentRow>
                             )}
                         />
@@ -167,6 +195,18 @@ PublicationItemsStep.displayName = PUBLICATION_ITEMS_STEP_NAME;
 // *
 // * Internal
 // *
+
+// ? The rows of both lists share their last columns: status, publish status, action.
+// ? Each has one width, so the columns line up down the items and the dependencies.
+
+// Left out on a narrow screen.
+const ITEM_STATUS_CELL_CLASS_NAME = 'w-32 shrink-0 max-sm:hidden';
+
+// Its text keeps to the end of the cell, so a short one leaves no gap before the action.
+const PUBLISH_STATUS_CELL_CLASS_NAME = 'shrink-0 sm:flex sm:w-40 sm:justify-end';
+
+// The remove button of an item. A dependency has none: its cell is empty.
+const ACTION_CELL_CLASS_NAME = 'shrink-0 sm:w-8';
 
 type IncludeChildrenRowProps = {
     item: ContentSummary;
