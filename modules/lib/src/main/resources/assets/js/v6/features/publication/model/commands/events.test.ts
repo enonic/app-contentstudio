@@ -176,6 +176,24 @@ describe('publication dialog events commands', () => {
             expect(mockLoadDebounced).not.toHaveBeenCalled();
         });
 
+        it('should forget that the item that is gone was unticked', () => {
+            $publicationDialog.setKey('excludedItemIds', toIds('a'));
+
+            removePublicationContents(toIds('a'));
+
+            expect($publicationDialog.get().excludedItemIds).toEqual([]);
+            expect(mockClose).not.toHaveBeenCalled();
+        });
+
+        it('should close the dialog when no ticked main item is left', () => {
+            $publicationDialog.setKey('excludedItemIds', toIds('a'));
+
+            removePublicationContents(toIds('b'));
+
+            expect(mockClose).toHaveBeenCalledOnce();
+            expect(mockLoadDebounced).not.toHaveBeenCalled();
+        });
+
         it('should load again when a dependency is gone, loaded or not', () => {
             const { items } = $publicationDialog.get();
 

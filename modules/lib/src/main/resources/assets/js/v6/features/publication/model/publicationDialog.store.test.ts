@@ -16,6 +16,8 @@ import {
     $publicationPublishableCount,
     $publicationReadyCount,
     $publicationShownDependants,
+    getPublicationExcludedIds,
+    getPublicationIncludedItems,
     getPublicationItemBlockers,
     INITIAL_PUBLICATION_DIALOG_STATE,
     type PublicationDialogStore,
@@ -115,6 +117,38 @@ describe('publication dialog store', () => {
         });
     });
 
+    describe('getPublicationIncludedItems', () => {
+        it('should be the items that are not unticked, in their order', () => {
+            const items = toItems('main', 'other', 'last');
+
+            const included = getPublicationIncludedItems({ items, excludedItemIds: toIds('other') });
+
+            expect(included.map((item) => item.getId())).toEqual(['main', 'last']);
+        });
+    });
+
+    describe('getPublicationExcludedIds', () => {
+        it('should be the dependencies applied as excluded and the unticked items', () => {
+            const ids = getPublicationExcludedIds({
+                appliedExcludedDependantIds: toIds('a'),
+                excludedItemIds: toIds('main'),
+                requiredDependantIds: toIds('b'),
+            });
+
+            expect(ids.map(String)).toEqual(['a', 'main']);
+        });
+
+        it('should leave out an unticked item that is required', () => {
+            const ids = getPublicationExcludedIds({
+                appliedExcludedDependantIds: toIds('a'),
+                excludedItemIds: toIds('main', 'other'),
+                requiredDependantIds: toIds('main'),
+            });
+
+            expect(ids.map(String)).toEqual(['a', 'other']);
+        });
+    });
+
     describe('getPublicationItemBlockers', () => {
         const checks = { invalidIds: toIds('a', 'c'), inProgressIds: toIds('b', 'c') };
 
@@ -203,7 +237,7 @@ describe('publication dialog store', () => {
             expect($publicationCapability.get()).toBe(row.expected);
         });
 
-        it('should take the permission on every main item', () => {
+        it('should take the permission on every ticked main item', () => {
             setCapabilityFacts(true, toIds('other'));
 
             expect($publicationCapability.get()).toBe('request');
@@ -215,10 +249,10 @@ describe('publication dialog store', () => {
             expect($publicationCapability.get()).toBe('publish-request');
         });
 
-        it('should follow the main items when one is removed', () => {
+        it('should follow the main items when one is unticked', () => {
             setCapabilityFacts(true, toIds('other'));
 
-            $publicationDialog.setKey('items', toItems('main'));
+            $publicationDialog.setKey('excludedItemIds', toIds('other'));
 
             expect($publicationCapability.get()).toBe('publish-request');
         });

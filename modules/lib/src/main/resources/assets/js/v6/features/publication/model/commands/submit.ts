@@ -10,11 +10,14 @@ import { createIssue } from '../../../../entities/issue/api/issues.api';
 import { cleanupTask, trackTask, type TaskResultState } from '../../../../entities/task';
 import { i18n } from '../../../../shared/i18n';
 import { buildItems } from '../../../../shared/lib/cms/content/buildItems';
+import { hasContentIdInIds } from '../../../../shared/lib/cms/content/ids';
 import { notifyError, notifySuccess, notifyWarning } from '../../../../shared/notifications';
 import {
     $isPublicationPublishNowAllowed,
     $publicationDialog,
     $publicationPublishableCount,
+    getPublicationExcludedIds,
+    getPublicationIncludedItems,
 } from '../publicationDialog.store';
 import {
     $isPublicationScheduleOpen,
@@ -66,11 +69,13 @@ type PublishOptions = {
     schedule?: { from?: Date; to?: Date };
 };
 
-// Publishes what the applied selection resolves to: the same three lists the dependencies
-// were resolved with, so what is published is what was listed.
+// Publishes what the applied selection resolves to: the ticked items and what the dependencies
+// were resolved without, so what is published is what was listed.
 async function publishItems({ message, schedule }: PublishOptions): Promise<void> {
     const sessionId = getPublicationDialogSessionId();
-    const { items, excludeChildrenIds, appliedExcludedDependantIds } = $publicationDialog.get();
+    const state = $publicationDialog.get();
+    const items = getPublicationIncludedItems(state);
+    const ids = items.map((item) => item.getContentId());
     const count = $publicationPublishableCount.get();
     const name = items[0]?.getDisplayName() || items[0]?.getPath()?.toString() || '';
     const isScheduled = schedule != null;
@@ -80,9 +85,9 @@ async function publishItems({ message, schedule }: PublishOptions): Promise<void
     $publicationDialog.setKey('submitting', isScheduled ? 'schedule' : 'publish');
 
     const taskId = await startPublish({
-        ids: items.map((item) => item.getContentId()),
-        excludedIds: appliedExcludedDependantIds,
-        excludeChildrenIds,
+        ids,
+        excludedIds: getPublicationExcludedIds(state),
+        excludeChildrenIds: state.excludeChildrenIds.filter((id) => hasContentIdInIds(id, ids)),
         message,
         schedule,
     });
@@ -125,16 +130,16 @@ async function startPublish(params: PublishContentParams): Promise<string | unde
     }
 }
 
-// Creates the publish request with the items and the applied selection. The comment is its
-// description, which the server also keeps as the first comment of the request.
+// Creates the publish request with the ticked items and the applied selection. The comment is
+// its description, which the server also keeps as the first comment of the request.
 async function requestPublish(): Promise<void> {
     const sessionId = getPublicationDialogSessionId();
-    const { items, excludeChildrenIds, appliedExcludedDependantIds } = $publicationDialog.get();
+    const state = $publicationDialog.get();
     const { title, comment, assigneeIds, scheduleFrom, scheduleTo } = $publicationFields.get();
     const approvers = assigneeIds.map(parsePrincipalKey);
     const publishRequest = PublishRequest.create()
-        .addExcludeIds(appliedExcludedDependantIds)
-        .addPublishRequestItems(buildItems(items, excludeChildrenIds))
+        .addExcludeIds(getPublicationExcludedIds(state))
+        .addPublishRequestItems(buildItems(getPublicationIncludedItems(state), state.excludeChildrenIds))
         .build();
 
     // A load that waits for more events would change what is on screen while the dialog waits.
