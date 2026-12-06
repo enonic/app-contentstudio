@@ -22,6 +22,7 @@ import {
     $hasMorePublicationDependants,
     $hasPublicationExcludedDependants,
     $isPublicationSelectionSynced,
+    $publicationCapability,
     $publicationDependantsSelection,
     $publicationDialog,
     $publicationShownDependants,
@@ -48,6 +49,7 @@ export const PublicationItemsStep = (): ReactElement => {
         showExcluded,
         invalidIds,
         inProgressIds,
+        notPublishableIds,
     } = useStore($publicationDialog, {
         keys: [
             'items',
@@ -60,6 +62,7 @@ export const PublicationItemsStep = (): ReactElement => {
             'showExcluded',
             'invalidIds',
             'inProgressIds',
+            'notPublishableIds',
         ],
     });
     const itemsWithUnpublishedChildren = useItemsWithUnpublishedChildren(items);
@@ -68,12 +71,13 @@ export const PublicationItemsStep = (): ReactElement => {
     const hasExcludedDependants = useStore($hasPublicationExcludedDependants);
     const dependantsSelection = useStore($publicationDependantsSelection);
     const isSelectionSynced = useStore($isPublicationSelectionSynced);
+    const capability = useStore($publicationCapability);
 
     const dependenciesLabel = useI18n('dialog.dependencies');
     const allExcludedMessage = useI18n('dialog.dependencies.allExcluded');
 
     const hasDependencies = dependantIds.length > 0;
-    const checks = { invalidIds, inProgressIds };
+    const checks = { invalidIds, inProgressIds, notPublishableIds };
     const isOneItemIncluded = items.length - excludedItemIds.length === 1;
 
     return (
@@ -111,7 +115,11 @@ export const PublicationItemsStep = (): ReactElement => {
                                     <ContentRow.Cell interactive={false} className={ITEM_STATUS_CELL_CLASS_NAME}>
                                         {isIncluded && (
                                             <PublicationItemStatus
-                                                blockers={getPublicationItemBlockers(item.getContentId(), checks)}
+                                                blockers={getPublicationItemBlockers(
+                                                    item.getContentId(),
+                                                    checks,
+                                                    capability,
+                                                )}
                                             />
                                         )}
                                     </ContentRow.Cell>
@@ -181,7 +189,11 @@ export const PublicationItemsStep = (): ReactElement => {
                                     <ContentRow.Cell interactive={false} className={ITEM_STATUS_CELL_CLASS_NAME}>
                                         {!hasContentIdInIds(item.getContentId(), excludedDependantIds) && (
                                             <PublicationItemStatus
-                                                blockers={getPublicationItemBlockers(item.getContentId(), checks)}
+                                                blockers={getPublicationItemBlockers(
+                                                    item.getContentId(),
+                                                    checks,
+                                                    capability,
+                                                )}
                                             />
                                         )}
                                     </ContentRow.Cell>

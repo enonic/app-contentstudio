@@ -18,14 +18,14 @@ export const PublicationPermissionsWarning = (): ReactElement => {
     const excludeLabel = useI18n('action.exclude');
 
     return (
-        <PublicationStatusEntry data-component={PUBLICATION_PERMISSIONS_WARNING_NAME} className="bg-surface-error">
-            <StatusIcon className="size-6" status="invalid" />
+        <PublicationStatusEntry data-component={PUBLICATION_PERMISSIONS_WARNING_NAME} className="bg-surface-primary">
+            <StatusIcon className="size-6" status="no-permission" />
             <span className="text-sm font-semibold">
                 {text} ({notPublishableIds.length})
             </span>
             {isExcludable && (
                 <PublicationStatusEntryButton
-                    className="[--color-ring-offset:var(--color-surface-error)]"
+                    className="[--color-ring-offset:var(--color-surface-primary)]"
                     onClick={excludePublicationNotPublishable}
                 >
                     {excludeLabel}
