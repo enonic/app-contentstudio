@@ -150,19 +150,42 @@ describe('publication dialog store', () => {
     });
 
     describe('getPublicationItemBlockers', () => {
-        const checks = { invalidIds: toIds('a', 'c'), inProgressIds: toIds('b', 'c') };
+        const checks = {
+            invalidIds: toIds('a', 'c'),
+            inProgressIds: toIds('b', 'c'),
+            notPublishableIds: toIds('c', 'd'),
+        };
 
         it('should find nothing for an item that fails no check', () => {
-            expect(getPublicationItemBlockers(new ContentId('main'), checks)).toEqual([]);
+            expect(getPublicationItemBlockers(new ContentId('main'), checks, 'publish')).toEqual([]);
         });
 
         it('should tell an invalid item from one in progress', () => {
-            expect(getPublicationItemBlockers(new ContentId('a'), checks)).toEqual(['invalid']);
-            expect(getPublicationItemBlockers(new ContentId('b'), checks)).toEqual(['in-progress']);
+            expect(getPublicationItemBlockers(new ContentId('a'), checks, 'publish')).toEqual(['invalid']);
+            expect(getPublicationItemBlockers(new ContentId('b'), checks, 'publish')).toEqual(['in-progress']);
         });
 
-        it('should list invalid first for an item that fails both', () => {
-            expect(getPublicationItemBlockers(new ContentId('c'), checks)).toEqual(['invalid', 'in-progress']);
+        it('should find an item the user cannot publish', () => {
+            expect(getPublicationItemBlockers(new ContentId('d'), checks, 'publish-request')).toEqual([
+                'no-permission',
+            ]);
+            expect(getPublicationItemBlockers(new ContentId('d'), checks, 'none')).toEqual(['no-permission']);
+        });
+
+        it('should not hold back who can only request publishing by what they cannot publish', () => {
+            expect(getPublicationItemBlockers(new ContentId('d'), checks, 'request')).toEqual([]);
+            expect(getPublicationItemBlockers(new ContentId('c'), checks, 'request')).toEqual([
+                'invalid',
+                'in-progress',
+            ]);
+        });
+
+        it('should list invalid first, then in progress, then no permission', () => {
+            expect(getPublicationItemBlockers(new ContentId('c'), checks, 'publish')).toEqual([
+                'invalid',
+                'in-progress',
+                'no-permission',
+            ]);
         });
     });
 

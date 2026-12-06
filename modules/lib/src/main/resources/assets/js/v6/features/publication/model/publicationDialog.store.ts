@@ -31,7 +31,7 @@ export type PublicationCheckCounts = {
 };
 
 /** What stands in the way of publishing one item. */
-export type PublicationItemBlocker = 'invalid' | 'in-progress';
+export type PublicationItemBlocker = 'invalid' | 'in-progress' | 'no-permission';
 
 /** What is being sent to the server. A publish and a schedule run as a task; a request does not. */
 export type PublicationSubmitting = 'publish' | 'schedule' | 'request';
@@ -233,16 +233,23 @@ export function getPublicationExcludableIds(
 
 /**
  * What stands in the way of publishing the item, by the checks of the applied selection.
- * Empty when nothing does.
+ * Empty when nothing does. Who can only request publishing is not held back by what they
+ * cannot publish, so that is no blocker for them.
  */
 export function getPublicationItemBlockers(
     id: ContentId,
-    { invalidIds, inProgressIds }: Pick<PublicationDialogStore, 'invalidIds' | 'inProgressIds'>,
+    {
+        invalidIds,
+        inProgressIds,
+        notPublishableIds,
+    }: Pick<PublicationDialogStore, 'invalidIds' | 'inProgressIds' | 'notPublishableIds'>,
+    capability: PublicationCapability,
 ): PublicationItemBlocker[] {
     const blockers: PublicationItemBlocker[] = [];
 
     if (hasContentIdInIds(id, invalidIds)) blockers.push('invalid');
     if (hasContentIdInIds(id, inProgressIds)) blockers.push('in-progress');
+    if (capability !== 'request' && hasContentIdInIds(id, notPublishableIds)) blockers.push('no-permission');
 
     return blockers;
 }

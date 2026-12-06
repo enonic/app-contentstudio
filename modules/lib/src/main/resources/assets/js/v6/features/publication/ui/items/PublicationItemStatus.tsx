@@ -39,4 +39,5 @@ const PHRASE_KEYS: Record<Status, string> = {
     ready: 'dialog.publication.item.ready',
     'in-progress': 'dialog.publication.item.inProgress',
     invalid: 'dialog.publication.item.invalid',
+    'no-permission': 'dialog.publication.item.noPermission',
 };
