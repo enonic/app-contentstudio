@@ -2,6 +2,7 @@ import { cn, GridList } from '@enonic/ui';
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { ContentSummary, ContentSummaryBuilder } from '../../../../../../app/content/ContentSummary';
 import { fetchContentByIds } from '../../../../../entities/content';
+import { useProjectLanguage } from '../../../../../entities/project';
 import { useI18n } from '../../../../../shared/lib/hooks/useI18n';
 import { ContentSelectionItem } from './ContentSelectionItem';
 
@@ -72,6 +73,7 @@ export const ContentSelection = ({
     projectName,
     className,
 }: ContentSelectionProps): ReactElement | null => {
+    const fallbackLanguage = useProjectLanguage(projectName);
     const [loadedItems, setLoadedItems] = useState<ContentSummary[]>([]);
     const [loading, setLoading] = useState(false);
     const requestIdRef = useRef(0);
@@ -123,6 +125,7 @@ export const ContentSelection = ({
                       <ContentSelectionItem
                           key={item.getId()}
                           content={item}
+                          fallbackLanguage={fallbackLanguage}
                           onRemove={handleRemove}
                           disabled={disabled}
                       />

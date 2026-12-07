@@ -81,7 +81,10 @@ describe('FormRenderer', () => {
         mockToolkitRenderer.mockReset();
         mockHtmlAreaContext.mockReturnValue(undefined);
         ($contextContent as unknown as { set: (v: unknown) => void }).set({ getLanguage: () => 'nb' });
-        ($activeProject as unknown as { set: (v: unknown) => void }).set({ getName: () => 'active' });
+        ($activeProject as unknown as { set: (v: unknown) => void }).set({
+            getName: () => 'active',
+            getLanguage: () => undefined,
+        });
     });
 
     afterEach(cleanup);
@@ -100,7 +103,7 @@ describe('FormRenderer', () => {
 
     it('should scope the language to the given content', () => {
         renderForm({
-            project: { getName: () => 'scoped' } as unknown as Project,
+            project: { getName: () => 'scoped', getLanguage: () => 'sv' } as unknown as Project,
             content: { getLanguage: () => 'de' } as unknown as ContentSummary,
         });
 
@@ -116,13 +119,13 @@ describe('FormRenderer', () => {
         expect(screen.getByTestId('locale-provider').dataset.locale).toBe('sv');
     });
 
-    it('should give the form no language for a content without one, not the project language', () => {
+    it.each([undefined, null, ''])('should use the scoped project when content language is %s', (language) => {
         renderForm({
             project: { getName: () => 'scoped', getLanguage: () => 'ar' } as unknown as Project,
-            content: { getLanguage: () => undefined } as unknown as ContentSummary,
+            content: { getLanguage: () => language } as unknown as ContentSummary,
         });
 
-        expect(screen.getByTestId('locale-provider').dataset.locale).toBe('');
+        expect(screen.getByTestId('locale-provider').dataset.locale).toBe('ar');
     });
 
     it('should give the form no language for an explicit null scope', () => {

@@ -3,6 +3,7 @@ import { Button, cn, Combobox, Toggle, Tooltip } from '@enonic/ui';
 import { AlertCircle, ListTree, RefreshCw } from 'lucide-react';
 import { useId, useMemo, type ReactElement } from 'react';
 import type { ContentSummary } from '../../../../../../app/content/ContentSummary';
+import { useProjectLanguage } from '../../../../../entities/project';
 import { useI18n } from '../../../../../shared/lib/hooks/useI18n';
 import type { ContentRowProps } from '../../shared/combobox/ContentRow';
 import { ContentComboboxList } from './ContentComboboxList';
@@ -98,6 +99,8 @@ export const ContentCombobox = ({
     contextContent,
     applicationKey,
 }: ContentComboboxProps): ReactElement => {
+    const fallbackLanguage = useProjectLanguage(projectName);
+
     // Accessibility IDs
     const labelId = useId();
 
@@ -247,6 +250,7 @@ export const ContentCombobox = ({
                             ) : (
                                 <ContentComboboxList
                                     items={displayItems}
+                                    fallbackLanguage={fallbackLanguage}
                                     mode={listMode}
                                     activeId={activeId}
                                     onActiveChange={setActiveId}

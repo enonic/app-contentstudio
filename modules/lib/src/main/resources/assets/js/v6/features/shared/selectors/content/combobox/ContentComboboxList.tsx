@@ -13,6 +13,7 @@ import { ContentRow, type ContentRowProps } from '../../shared/combobox/ContentR
 
 export type ContentComboboxListProps = {
     items: ContentComboboxFlatNode[];
+    fallbackLanguage?: ContentRowProps['fallbackLanguage'];
     mode: 'tree' | 'flat';
     activeId: string | null;
     onActiveChange: (id: string | null) => void;
@@ -57,6 +58,7 @@ const virtuosoComponents = {
 
 export const ContentComboboxList = ({
     items,
+    fallbackLanguage,
     mode,
     activeId,
     onActiveChange,
@@ -171,6 +173,7 @@ export const ContentComboboxList = ({
 
                             const props = {
                                 node,
+                                fallbackLanguage,
                                 mode,
                                 itemProps: getItemProps(index, node),
                                 showExpandControl,

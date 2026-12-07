@@ -2,7 +2,7 @@ import { GridList, IconButton } from '@enonic/ui';
 import { X } from 'lucide-react';
 import type { ReactElement } from 'react';
 import type { ContentSummary } from '../../../../../../app/content/ContentSummary';
-import { ContentButton } from '../../../../../entities/content/ui/content/ContentButton';
+import { ContentButton, type ContentButtonProps } from '../../../../../entities/content/ui/content/ContentButton';
 import { StatusBadge } from '../../../status/StatusBadge';
 import { useI18n } from '../../../../../shared/lib/hooks/useI18n';
 import { calcTreePublishStatus } from '../../../../../shared/lib/cms/content/status';
@@ -15,6 +15,7 @@ import { ContentNotAvailable } from './ContentNotAvailable';
 export type ContentSelectionItemProps = {
     /** The content item to display */
     content: ContentSummary;
+    fallbackLanguage?: ContentButtonProps['fallbackLanguage'];
     /** Callback when remove is clicked */
     onRemove?: (id: string) => void;
     /** Whether interactions are disabled */
@@ -40,6 +41,7 @@ const CONTENT_SELECTION_ITEM_NAME = 'ContentSelectionItem';
  */
 export const ContentSelectionItem = ({
     content,
+    fallbackLanguage,
     onRemove,
     disabled = false,
     className,
@@ -61,7 +63,12 @@ export const ContentSelectionItem = ({
                     <ContentNotAvailable contentId={id} />
                 ) : (
                     <GridList.Action>
-                        <ContentButton content={content} disabled={disabled} labelVariant="detailed" />
+                        <ContentButton
+                            content={content}
+                            fallbackLanguage={fallbackLanguage}
+                            disabled={disabled}
+                            labelVariant="detailed"
+                        />
                     </GridList.Action>
                 )}
             </GridList.Cell>

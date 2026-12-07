@@ -1,5 +1,6 @@
 import { cn } from '@enonic/ui';
 import type { ComponentPropsWithoutRef, ReactElement, ReactNode } from 'react';
+import { getLanguageAttributes } from '../lib/dom/getLanguageAttributes';
 
 const ITEM_LABEL_NAME = 'ItemLabel';
 
@@ -7,6 +8,7 @@ export type ItemLabelProps = {
     icon: ReactNode;
     primary: ReactNode;
     secondary?: ReactNode;
+    language?: string;
     'data-component'?: string;
 } & ComponentPropsWithoutRef<'div'>;
 
@@ -14,6 +16,7 @@ export const ItemLabel = ({
     icon,
     primary,
     secondary,
+    language,
     className,
     'data-component': dataComponent = ITEM_LABEL_NAME,
     ...props
@@ -35,7 +38,10 @@ export const ItemLabel = ({
             )}
 
             <div className="flex flex-col text-left overflow-hidden">
-                <span className="font-semibold leading-5.5 truncate w-full group-data-[tone=inverse]:text-alt">
+                <span
+                    {...getLanguageAttributes(language)}
+                    className="font-semibold leading-5.5 truncate w-full group-data-[tone=inverse]:text-alt"
+                >
                     {primary}
                 </span>
 

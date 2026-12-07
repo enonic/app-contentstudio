@@ -22,6 +22,9 @@ import {
     sendPluginContext,
 } from '../../../../features/ai';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
+import { resolveContentLanguage } from '../../../../shared/lib/cms/content/language';
+import { getLanguageAttributes } from '../../../../shared/lib/dom/getLanguageAttributes';
+import { useFormScope } from '../../../../features/shared/form';
 import {
     $displayName,
     $displayNameInputFocusRequested,
@@ -47,6 +50,8 @@ function normalizeSingleLineValue(value: string): string {
 }
 
 export const DisplayNameInput = (): ReactElement => {
+    const { content, project } = useFormScope();
+    const language = resolveContentLanguage(content?.getLanguage(), project?.getLanguage());
     const displayName = useStore($displayName);
     const shouldFocus = useStore($displayNameInputFocusRequested);
     const visibility = useStore($validationVisibility);
@@ -186,6 +191,7 @@ export const DisplayNameInput = (): ReactElement => {
             {!isEditing ? (
                 <button
                     type="button"
+                    {...getLanguageAttributes(displayName ? language : undefined)}
                     data-component={DISPLAY_NAME_INPUT_NAME}
                     aria-invalid={showErrorBorder || undefined}
                     aria-busy={aiProcessing || undefined}
@@ -212,7 +218,7 @@ export const DisplayNameInput = (): ReactElement => {
                 </button>
             ) : (
                 <textarea
-                    ref={inputRef}
+                    {...getLanguageAttributes(displayName ? language : undefined, inputRef)}
                     data-component={DISPLAY_NAME_INPUT_NAME}
                     value={displayName}
                     placeholder={placeholder}

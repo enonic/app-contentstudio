@@ -1,4 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Project } from '../../../../../../app/settings/data/project/Project';
+import { $projects } from '../../../../../entities/project/projects.store';
+
+vi.mock('../../../../../entities/project/projects.store', async () => {
+    const { map } = await import('nanostores');
+    return { $projects: map({ projects: [] }) };
+});
 
 // Mock @enonic/ui before importing the component
 vi.mock('@enonic/ui', () => {
@@ -234,14 +241,20 @@ vi.mock('../../../../../shared/lib/hooks/useI18n', () => ({
 vi.mock('./ContentComboboxList', () => ({
     ContentComboboxList: ({
         items,
+        fallbackLanguage,
         isLoading,
         emptyLabel,
     }: {
         items?: unknown[];
+        fallbackLanguage?: string | null;
         isLoading?: boolean;
         emptyLabel?: string;
     }) => (
-        <div data-testid="content-combobox-list" data-loading={isLoading}>
+        <div
+            data-testid="content-combobox-list"
+            data-language={fallbackLanguage === undefined ? 'active' : (fallbackLanguage ?? 'none')}
+            data-loading={isLoading}
+        >
             {isLoading ? 'Loading...' : items?.length === 0 ? emptyLabel : `${items?.length ?? 0} items`}
         </div>
     ),
@@ -299,6 +312,7 @@ describe('ContentCombobox', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
+        $projects.setKey('projects', []);
         // Reset mock controller state to defaults
         mockControllerState = {
             virtuosoRef: { current: null },
@@ -327,6 +341,38 @@ describe('ContentCombobox', () => {
 
     afterEach(() => {
         vi.clearAllMocks();
+    });
+
+    describe('project scope', () => {
+        it('uses the loaded project that matches the content query', () => {
+            const project = { getName: () => 'german', getLanguage: () => 'de' } as unknown as Project;
+            $projects.setKey('projects', [project]);
+
+            render(<ContentCombobox {...defaultProps} projectName="german" />);
+
+            expect(screen.getByTestId('content-combobox-list').getAttribute('data-language')).toBe('de');
+        });
+
+        it('disables the active-project fallback when the queried project is unavailable', () => {
+            render(<ContentCombobox {...defaultProps} projectName="german" />);
+
+            expect(screen.getByTestId('content-combobox-list').getAttribute('data-language')).toBe('none');
+        });
+
+        it('disables the active-project fallback when the queried project has no language', () => {
+            const project = { getName: () => 'german', getLanguage: () => undefined } as unknown as Project;
+            $projects.setKey('projects', [project]);
+
+            render(<ContentCombobox {...defaultProps} projectName="german" />);
+
+            expect(screen.getByTestId('content-combobox-list').getAttribute('data-language')).toBe('none');
+        });
+
+        it('keeps the active-project fallback when no project is specified', () => {
+            render(<ContentCombobox {...defaultProps} />);
+
+            expect(screen.getByTestId('content-combobox-list').getAttribute('data-language')).toBe('active');
+        });
     });
 
     describe('rendering', () => {
