@@ -15,9 +15,9 @@
   "nano-staged": {
     "*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}": "oxfmt -c .oxfmtrc.json --write --no-error-on-unmatched-pattern"
   },
-  "packageManager": "pnpm@10.33.4",
+  "packageManager": "pnpm@10.34.9",
   "engines": {
     "node": ">= 24.16.0",
-    "pnpm": ">= 10.33.4"
+    "pnpm": ">= 10.34.9"
   }
 }
