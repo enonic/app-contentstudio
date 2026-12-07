@@ -45,8 +45,6 @@ vi.mock('../../v6/features/search/model/contentFilter.service', () => ({
     unContentFilterSearch: filterService.unSearchEvent,
     getContentFilterTargetBranch: vi.fn(),
     onContentFilterDependencyRemoved: vi.fn(),
-    refreshContentFilter: vi.fn(),
-    requireContentFilterRefresh: vi.fn(),
     start: vi.fn(),
 }));
 

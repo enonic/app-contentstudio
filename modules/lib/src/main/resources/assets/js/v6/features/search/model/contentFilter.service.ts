@@ -249,6 +249,21 @@ function handlePanelOpened(isOpen: boolean): void {
     refreshContentFilter();
 }
 
+// Loads the filter sections again if content changed since they were loaded.
+function refreshContentFilter(): void {
+    if (isSearchRetryRequired) {
+        isSearchRetryRequired = false;
+        isRefreshRequired = false;
+        report(search());
+        return;
+    }
+
+    if (!isRefreshRequired) return;
+
+    isRefreshRequired = false;
+    report(refresh());
+}
+
 function refreshWhenPanelIsOpen(): void {
     if ($isContentFilterOpen.get()) refreshContentFilter();
 }
@@ -431,21 +446,6 @@ export function cancelContentFilterDependency(): void {
             if (requestedForDependency === dependencyRequestId && requestId === aggregationsRequestId) notifySearch();
         }),
     );
-}
-
-// Loads the filter sections again if content changed since they were loaded.
-function refreshContentFilter(): void {
-    if (isSearchRetryRequired) {
-        isSearchRetryRequired = false;
-        isRefreshRequired = false;
-        report(search());
-        return;
-    }
-
-    if (!isRefreshRequired) return;
-
-    isRefreshRequired = false;
-    report(refresh());
 }
 
 export function exportContentFilterSearch(): void {

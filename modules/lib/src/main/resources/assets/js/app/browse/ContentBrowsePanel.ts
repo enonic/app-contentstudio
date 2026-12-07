@@ -30,7 +30,7 @@ import {
     setContentFilterTargetBranch,
     unContentFilterSearch,
 } from '../../v6/features/search/model/contentFilter.service';
-import { $isContentFilterOpen, setDependencySearchPending } from '../../v6/features/search/model/contentFilter.store';
+import { setDependencySearchPending } from '../../v6/features/search/model/contentFilter.store';
 import {
     BrowseFilterPanelElement,
     BrowseMobileDependenciesElement,
