@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ContentQuery } from '../content/ContentQuery';
+import type { ContentSearchQuery } from '../../v6/entities/content/model/ContentSearchQuery';
 import { Branch } from '../../v6/shared/lib/cms/content/Branch';
 import { setContextLayoutMetrics } from '../../v6/shared/app-state/browsePanels.store';
 import {
@@ -20,27 +20,48 @@ vi.mock('../../v6/widgets/inspectors/model/liveViewWidgets.store', () => ({
     $activeWidget: { get: () => undefined },
 }));
 
-type SearchListener = (query?: ContentQuery, requestId?: number) => void;
+type SearchListener = (query?: ContentSearchQuery, requestId?: number) => void;
+
+const filterService = vi.hoisted(() => {
+    const state = { requestId: 0, listeners: new Set<SearchListener>() };
+
+    return {
+        state,
+        setTargetBranch: vi.fn(),
+        setDependencyItem: vi.fn(() => state.requestId++),
+        getDependencyRequestId: vi.fn(() => state.requestId),
+        cancelDependencyRequest: vi.fn(() => state.requestId++),
+        onSearchEvent: vi.fn((listener: SearchListener) => state.listeners.add(listener)),
+        unSearchEvent: vi.fn((listener: SearchListener) => state.listeners.delete(listener)),
+    };
+});
+
+vi.mock('../../v6/features/search/model/contentFilter.service', () => ({
+    setContentFilterTargetBranch: filterService.setTargetBranch,
+    setContentFilterDependencyItem: filterService.setDependencyItem,
+    getContentFilterDependencyRequestId: filterService.getDependencyRequestId,
+    cancelContentFilterDependencyRequest: filterService.cancelDependencyRequest,
+    onContentFilterSearch: filterService.onSearchEvent,
+    unContentFilterSearch: filterService.unSearchEvent,
+    getContentFilterTargetBranch: vi.fn(),
+    onContentFilterDependencyRemoved: vi.fn(),
+    start: vi.fn(),
+}));
 
 function createPanel() {
-    let requestId = 0;
-    const listeners = new Set<SearchListener>();
-    const filterPanel = {
-        setTargetBranch: vi.fn(),
-        setDependencyItem: vi.fn(() => requestId++),
-        getDependencyRequestId: vi.fn(() => requestId),
-        clearDependencyRequest: vi.fn(() => requestId++),
-        cancelDependencyRequest: vi.fn(() => requestId++),
-        onSearchEvent: vi.fn((listener: SearchListener) => listeners.add(listener)),
-        unSearchEvent: vi.fn((listener: SearchListener) => listeners.delete(listener)),
-    };
+    filterService.state.requestId = 0;
+    filterService.state.listeners.clear();
+    Object.values(filterService).forEach((value) => {
+        if (vi.isMockFunction(value)) value.mockClear();
+    });
+    const filterPanel = filterService;
+    const listeners = filterService.state.listeners;
     const contentTreeList = { setFilterQuery: vi.fn() };
     const showFilterPanel = vi.fn();
     const hideFilterPanel = vi.fn();
     const panel = Object.create(ContentBrowsePanel.prototype) as ContentBrowsePanel;
     Object.assign(panel, {
         toolbar: { getSelectionPanelToggler: () => ({ isActive: () => false }) },
-        filterPanel,
         contentTreeList,
         showFilterPanel,
         hideFilterPanel,
@@ -54,7 +75,7 @@ function createPanel() {
     } as unknown as ToggleSearchPanelWithDependenciesEvent;
 
     const showDependencies = () => panel['showDependencies'](event);
-    const emitSearch = (query: ContentQuery | undefined, id: number) => {
+    const emitSearch = (query: ContentSearchQuery | undefined, id: number) => {
         for (const listener of listeners) {
             listener(query, id);
         }
@@ -86,7 +107,7 @@ describe('ContentBrowsePanel mobile dependencies', () => {
 
     it('shows results only for the matching dependency request', () => {
         const setup = createPanel();
-        const query = {} as ContentQuery;
+        const query = {} as ContentSearchQuery;
 
         setup.showDependencies();
 

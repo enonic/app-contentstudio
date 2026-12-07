@@ -47,27 +47,6 @@ vi.mock('../stores/collaboration', () => ({
     },
 }));
 
-vi.mock('../security/GetPrincipalsByKeysRequest', async () => {
-    const { default: Q } = await import('q');
-
-    class GetPrincipalsByKeysRequest {
-        constructor(private readonly keys: { toString(): string }[]) {}
-
-        sendAndParse() {
-            return Q(
-                runLookup(this.keys.map((key) => key.toString())).then((principals) =>
-                    principals.map((principal) => ({
-                        getKey: () => ({ toString: () => principal.key }),
-                        getDisplayName: () => principal.displayName,
-                    })),
-                ),
-            );
-        }
-    }
-
-    return { GetPrincipalsByKeysRequest };
-});
-
 vi.mock('../../v6/entities/principal/api/principals.api', async () => {
     const { ResultAsync } = await import('neverthrow');
 

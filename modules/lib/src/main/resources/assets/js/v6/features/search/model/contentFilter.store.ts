@@ -1,11 +1,13 @@
-import { type AggregationSelection } from '@enonic/lib-admin-ui/aggregation/AggregationSelection';
 import { atom, computed, map } from 'nanostores';
+import { type ContentFilterDependency } from './ContentFilterDependency';
+import { type BucketAggregation } from '../../shared/buckets/BucketAggregation';
+import { type BucketSelection } from '../../shared/buckets/BucketSelection';
 
 export { $isContentFilterOpen, setContentFilterOpen } from '../../../shared/app-state/browsePanels.store';
 
 type ContentFilterStore = {
     value: string;
-    selection: AggregationSelection[];
+    selection: BucketSelection[];
 };
 
 export const $contentFilterState = map<ContentFilterStore>({
@@ -18,6 +20,24 @@ export const $isContentFilterDirty = computed(
     ({ value, selection }) => value.trim().length > 0 || selection.length > 0,
 );
 
+export const $contentFilterDependency = atom<ContentFilterDependency | undefined>(undefined);
+
+export function setContentFilterDependency(dependency: ContentFilterDependency | undefined): void {
+    $contentFilterDependency.set(dependency);
+}
+
+export const $contentFilterHits = atom(0);
+
+export function setContentFilterHits(hits: number): void {
+    $contentFilterHits.set(hits);
+}
+
+export const $contentFilterAggregations = atom<BucketAggregation[]>([]);
+
+export function setContentFilterAggregations(aggregations: BucketAggregation[]): void {
+    $contentFilterAggregations.set(aggregations);
+}
+
 export const $isDependencySearchPending = atom(false);
 
 export function setDependencySearchPending(pending: boolean): void {
@@ -28,31 +48,8 @@ export function setContentFilterValue(value: string): void {
     $contentFilterState.setKey('value', value);
 }
 
-export function setContentFilterSelection(selection: AggregationSelection[]): void {
+export function setContentFilterSelection(selection: BucketSelection[]): void {
     $contentFilterState.setKey('selection', selection);
-}
-
-// TODO: Enonic UI - Remove legacy functions
-
-export function getFilterValue(): string {
-    return $contentFilterState.get().value;
-}
-
-export function getFilterSelection(): AggregationSelection[] {
-    return $contentFilterState.get().selection;
-}
-
-export function hasFilterSet(): boolean {
-    return hasFilterValueSet() || hasFilterSelectionSet();
-}
-
-export function hasFilterValueSet(): boolean {
-    const value = getFilterValue();
-    return typeof value === 'string' && value.trim().length > 0;
-}
-
-export function hasFilterSelectionSet(): boolean {
-    return getFilterSelection().length > 0;
 }
 
 export function resetContentFilter(): void {
@@ -60,8 +57,4 @@ export function resetContentFilter(): void {
         value: '',
         selection: [],
     });
-}
-
-export function deselectAllFilterBuckets(): void {
-    $contentFilterState.setKey('selection', []);
 }

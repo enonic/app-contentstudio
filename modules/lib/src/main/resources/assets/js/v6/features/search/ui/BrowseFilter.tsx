@@ -1,6 +1,3 @@
-import { AggregationSelection } from '@enonic/lib-admin-ui/aggregation/AggregationSelection';
-import { type Bucket } from '@enonic/lib-admin-ui/aggregation/Bucket';
-import { type BucketAggregation } from '@enonic/lib-admin-ui/aggregation/BucketAggregation';
 import { Button, SearchField } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
 import { Download } from 'lucide-react';
@@ -16,10 +13,11 @@ import {
     setContentFilterSelection,
     setContentFilterValue,
 } from '../model/contentFilter.store';
+import { type Bucket } from '../../shared/buckets/Bucket';
+import { type BucketAggregation } from '../../shared/buckets/BucketAggregation';
 import { StaticBucketAggregation } from '../../shared/buckets/StaticBucketAggregation';
 import { FilterableBucketAggregation } from '../../shared/buckets/FilterableBucketAggregation';
 import { useI18n } from '../../../shared/lib/hooks/useI18n';
-import { LegacyElement } from '../../../shared/ui/LegacyElement';
 
 export type BrowseFilterProps = {
     hits?: number;
@@ -60,19 +58,16 @@ export const BrowseFilter = ({
     const exportLabel = exportOptions?.label ?? exportFallbackLabel;
 
     const nonEmptyAggregations = useMemo(
-        () => bucketAggregations.filter((ba) => ba.getBuckets().some((b) => b.getDocCount() > 0)),
+        () => bucketAggregations.filter((ba) => ba.buckets.some((b) => b.docCount > 0)),
         [bucketAggregations],
     );
 
-    const getBucketSelection = (ba: BucketAggregation) =>
-        selection.find((s) => s.getName() === ba.getName())?.getSelectedBuckets() ?? [];
+    const getBucketSelection = (ba: BucketAggregation) => selection.find((s) => s.name === ba.name)?.buckets ?? [];
     const onBucketSelectionChange = (aggregationName: string, buckets: Bucket[]) => {
-        const newSelection = selection.filter((s) => s.getName() !== aggregationName);
+        const newSelection = selection.filter((s) => s.name !== aggregationName);
 
         if (buckets.length > 0) {
-            const newAggregationSelection = new AggregationSelection(aggregationName);
-            newAggregationSelection.setValues(buckets);
-            newSelection.push(newAggregationSelection);
+            newSelection.push({ name: aggregationName, buckets });
         }
 
         setContentFilterSelection(newSelection);
@@ -137,10 +132,10 @@ export const BrowseFilter = ({
             </div>
             <div className="flex flex-col gap-7.5">
                 {nonEmptyAggregations.map((ba) => {
-                    const safeKey = ba.getName();
-                    const filterableOptions = filterableAggregations?.find((fa) => fa.name === ba.getName());
+                    const safeKey = ba.name;
+                    const filterableOptions = filterableAggregations?.find((fa) => fa.name === ba.name);
                     const selection = getBucketSelection(ba);
-                    const onSelectionChange = (bucketSel: Bucket[]) => onBucketSelectionChange(ba.getName(), bucketSel);
+                    const onSelectionChange = (bucketSel: Bucket[]) => onBucketSelectionChange(ba.name, bucketSel);
 
                     return filterableOptions ? (
                         <FilterableBucketAggregation
@@ -165,17 +160,3 @@ export const BrowseFilter = ({
 };
 
 BrowseFilter.displayName = 'BrowseFilter';
-
-export class BrowseFilterElement extends LegacyElement<typeof BrowseFilter, BrowseFilterProps> {
-    constructor(props: BrowseFilterProps) {
-        super(props, BrowseFilter);
-    }
-
-    updateAggregations(aggregations: BucketAggregation[]): void {
-        this.props.setKey('bucketAggregations', aggregations);
-    }
-
-    updateHitsCounter(hits: number): void {
-        this.props.setKey('hits', hits);
-    }
-}

@@ -71,6 +71,14 @@ function applyActiveProjectId(project: Readonly<Project> | undefined): void {
     $projects.setKey('noProjectMode', false);
 }
 
+/**
+ * The id of the project that requests go to. The active project wins over the stored id: handlers of a project
+ * switch run before the stored id is updated, and a request made from one must not go to the previous project.
+ */
+export function getRequestProjectId(): string | undefined {
+    return getProjectId($activeProject.get()) ?? $projects.get().activeProjectId;
+}
+
 export function isActiveProject(projectName: string | undefined): boolean {
     return $projects.get().activeProjectId === projectName;
 }

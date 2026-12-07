@@ -30,6 +30,7 @@ describe('buildPluginConfig', () => {
                 contentUrl: '',
                 stylesUrl: '',
                 importContentUrl: '',
+                exportServiceUrl: '',
                 aiContentOperatorWsServiceUrl: 'wss://operator',
                 aiTranslatorLicenseServiceUrl: 'https://license',
                 aiTranslatorWsServiceUrl: 'wss://translator',

@@ -60,9 +60,6 @@ export type BrowseLayoutProps = {
 
 const BROWSE_LAYOUT_NAME = 'BrowseLayout';
 
-// Legacy panels must fill their hosts; `!` beats the unlayered legacy CSS.
-const LEGACY_PANEL_OVERRIDES = '[&_.filter-panel]:!inset-0 [&_.filter-panel]:!w-auto';
-
 export const BrowseLayout = ({
     gridPanel,
     previewPanel,
@@ -146,7 +143,7 @@ export const BrowseLayout = ({
         <div
             ref={rootRef}
             data-component={BROWSE_LAYOUT_NAME}
-            className={cn('absolute inset-x-0 bottom-0 top-15', isMobile && 'overflow-hidden', LEGACY_PANEL_OVERRIDES)}
+            className={cn('absolute inset-x-0 bottom-0 top-15', isMobile && 'overflow-hidden')}
         >
             <SplitView
                 orientation="horizontal"

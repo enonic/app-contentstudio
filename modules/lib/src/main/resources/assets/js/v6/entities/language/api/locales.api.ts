@@ -7,7 +7,7 @@ import { getCmsRestUri } from '../../../shared/lib/url/cms';
 
 /**
  * Fetch the available content locales, sorted by display name.
- * Used by: entities/language/languages.store.
+ * Used by: entities/language/languages.store, features/search/model/contentFilterNames.
  */
 export function fetchLocales(): ResultAsync<Locale[], AppError> {
     return requestJson<LocaleListJson>(getCmsRestUri('content/locales')).map((json) =>

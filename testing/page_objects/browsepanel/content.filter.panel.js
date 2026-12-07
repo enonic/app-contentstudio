@@ -6,15 +6,11 @@ const appConst = require('../../libs/app_const');
 const { BUTTONS } = require('../../libs/elements');
 const ContentBrowsePanel = require('./content.browse.panel');
 const XPATH = {
-    container: "//div[contains(@id,'ContentBrowseFilterPanel')]",
-    clearFilterLink: "//a[contains(@id,'ClearFilterButton')]",
-    searchInput: "//div[contains(@id,'BrowseFilterElement')]//input[@data-component='SearchField.Input']",
+    container: "//div[@data-component='BrowseFilterPanel']",
+    searchInput: "//input[@data-component='SearchField.Input']",
     dependenciesSection: "//div[@data-component='BrowseDependencies']",
-    showResultsButton: "//span[contains(@class,'show-filter-results')]",
     showMoreButton: "//button[child::span[text()='Show more']]",
     showLessButton: "//button[child::span[text()='Show less']]",
-    selectorOptionCheckbox: "//ul[contains(@id,'BucketListBox')]//div[contains(@id,'Checkbox')]",
-    selectorOptionItem: "//ul[contains(@id,'BucketListBox')]//div[contains(@class,'item-view-wrapper')]",
     ownerAggregationGroupView:
         "//div[child::div[text()='Owner'] and descendant::*[@data-component='Combobox.Content']]",
     lastModifiedByAggregationGroupView:

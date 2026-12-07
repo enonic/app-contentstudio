@@ -10,7 +10,13 @@ const mocks = vi.hoisted(() => ({
     projectChangedHandlers: [] as (() => void)[],
 }));
 
-const stores = vi.hoisted(() => ({}) as { $currentItems: ReturnType<typeof atom<ContentSummary[]>> });
+const stores = vi.hoisted(
+    () =>
+        ({}) as {
+            $currentItems: ReturnType<typeof atom<ContentSummary[]>>;
+            $noProjectMode: ReturnType<typeof atom<boolean>>;
+        },
+);
 
 vi.mock('../../../entities/content', async () => {
     const { atom: createAtom } = await import('nanostores');
@@ -38,8 +44,10 @@ vi.mock('../../../entities/application', () => ({
 vi.mock('../../../entities/project', async () => {
     const { atom: createAtom } = await import('nanostores');
 
+    stores.$noProjectMode = createAtom(false);
+
     return {
-        $noProjectMode: createAtom(false),
+        $noProjectMode: stores.$noProjectMode,
         onActiveProjectChanged: (handler: () => void) => {
             mocks.projectChangedHandlers.push(handler);
             return () => undefined;
@@ -76,6 +84,7 @@ const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 
 describe('browseActions.service', () => {
     beforeEach(() => {
         stores.$currentItems.set([]);
+        stores.$noProjectMode.set(false);
         $browseActionFacts.set({ items: [], permissions: [] });
         mocks.fetchPermittedActions.mockReset().mockReturnValue(okAsync(['CREATE']));
         mocks.fetchAllowsChildContent.mockReset().mockReturnValue(okAsync(true));
@@ -198,6 +207,20 @@ describe('browseActions.service', () => {
 
         expect(mocks.fetchPermittedActions).toHaveBeenCalledTimes(calls);
 
+        await flush();
+
+        expect(mocks.fetchPermittedActions).toHaveBeenCalledTimes(calls + 1);
+    });
+
+    it('should ask for the first project that appears after there was none', async () => {
+        stores.$noProjectMode.set(true);
+        start();
+        await flush();
+        const calls = mocks.fetchPermittedActions.mock.calls.length;
+
+        // The project store notifies the handlers first and leaves the no-project mode after.
+        mocks.projectChangedHandlers.forEach((handler) => handler());
+        stores.$noProjectMode.set(false);
         await flush();
 
         expect(mocks.fetchPermittedActions).toHaveBeenCalledTimes(calls + 1);
