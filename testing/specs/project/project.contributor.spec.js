@@ -4,7 +4,6 @@
 const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
 const studioUtils = require('../../libs/studio.utils.js');
-const builder = require('../../libs/content.builder');
 const SettingsBrowsePanel = require('../../page_objects/project/settings.browse.panel');
 const contentBuilder = require('../../libs/content.builder');
 const ContentBrowsePanel = require('../../page_objects/browsepanel/content.browse.panel');
@@ -18,7 +17,7 @@ const appConst = require('../../libs/app_const');
 const projectUtils = require('../../libs/project.utils');
 const IssueListDialog = require('../../page_objects/issue/issue.list.dialog');
 
-describe('project.contributor.spec - ui-tests for user with Contributor role', function () {
+describe(`project.contributor.spec - tests for a user with 'Contributor' role in a project: locked wizard, disabled toolbar buttons and publish menu`, function () {
     this.timeout(appConst.SUITE_TIMEOUT);
     if (typeof browser === 'undefined') {
         webDriverHelper.setupBrowser();
@@ -34,19 +33,19 @@ describe('project.contributor.spec - ui-tests for user with Contributor role', f
     const SITE_NAME = contentBuilder.generateRandomName('site');
     let SITE;
 
-    it(`Preconditions: new system user should be created`, async () => {
+    it(`Preconditions: new system user should be created via API`, async () => {
         // Do Log in with 'SU', navigate to 'cs' and create new user:
         await studioUtils.navigateToContentStudioApp();
-        let userName = builder.generateRandomName('contributor');
+        let userName = contentBuilder.generateRandomName('contributor');
         let roles = [appConst.SYSTEM_ROLES.ADMIN_CONSOLE];
-        USER = builder.buildUser(userName, PASSWORD, builder.generateEmail(userName), roles);
+        USER = contentBuilder.buildUser(userName, PASSWORD, contentBuilder.generateEmail(userName), roles);
         await studioUtils.createSystemUserViaApi(USER);
         await studioUtils.doCloseAllWindowTabsAndNavigateToHome();
     });
 
-    it('GIVEN new project wizard dialog is opened WHEN existing user has been added as contributor THEN expected user should be selected in Project Roles form', async () => {
+    it(`GIVEN SU is logged in AND project wizard dialog is opened WHEN the user has been added with 'Contributor' role AND 'Create Project' button has been clicked THEN new private project should be created`, async () => {
         let settingsBrowsePanel = new SettingsBrowsePanel();
-        // 1. Do Log in with 'SU' and navigate to 'Settings':
+        // 1. log in as 'SU' and navigate to 'Settings':
         await studioUtils.navigateToContentStudioApp();
         await studioUtils.openSettingsPanel();
         // 2.Open new project wizard:
@@ -65,10 +64,10 @@ describe('project.contributor.spec - ui-tests for user with Contributor role', f
         await settingsBrowsePanel.clickOnRowByDisplayName(PROJECT_DISPLAY_NAME);
     });
 
-    it("Precondition 2: 'Work in Progress' and Ready folders should be created in the just created project", async () => {
+    it(`Preconditions: 'Work in progress' folder, 'Ready for publishing' folder and a site should be added in the new project`, async () => {
         FOLDER_WORK_IN_PROGRESS = contentBuilder.buildFolder(FOLDER_NAME_1);
         FOLDER_READY_TO_PUBLISH = contentBuilder.buildFolder(FOLDER_NAME_2);
-        // 1. Do Log in with 'SU' and navigate to 'Settings':
+        // 1. log in as 'SU' and navigate to 'Settings':
         await studioUtils.navigateToContentStudioApp();
         await studioUtils.openProjectSelectionDialogAndSelectContext(PROJECT_DISPLAY_NAME);
         await studioUtils.doAddFolder(FOLDER_WORK_IN_PROGRESS);
@@ -83,10 +82,10 @@ describe('project.contributor.spec - ui-tests for user with Contributor role', f
 
     // Verifies: https://github.com/enonic/app-contentstudio/issues/1925
     // Page Controller should be disabled when an user has no permissions in a project (Contributor) #1925
-    it("GIVEN user with 'Contributor' role is logged in WHEN existing site(controller is not selected) is opened THEN Page Controller should be disabled", async () => {
+    it(`GIVEN the user with 'Contributor' role is logged in WHEN existing site (controller is not selected) has been opened THEN the content form should be locked`, async () => {
         let contentWizardPanel = new ContentWizardPanel();
         let contentBrowsePanel = new ContentBrowsePanel();
-        // 1. Do log in with the user-contributor and navigate to Content Browse Panel:
+        // 1. log in as the user-contributor and navigate to Content Browse Panel:
         await studioUtils.navigateToContentStudioCloseProjectSelectionDialog(USER.displayName, PASSWORD);
         await contentBrowsePanel.pause(1000);
         // 2. Open existing site(controller is not selected yet):
@@ -95,7 +94,7 @@ describe('project.contributor.spec - ui-tests for user with Contributor role', f
         await contentWizardPanel.waitForContentFormLocked();
     });
 
-    it('GIVEN contributor user is logged in WHEN existing project has been selected THEN New...,Edit, Delete buttons should be disabled', async () => {
+    it(`GIVEN the user with 'Contributor' role is logged in WHEN the project has been selected in 'Settings' panel THEN 'New', 'Edit' and 'Delete' buttons should be disabled`, async () => {
         // 1. Do log in with the user and navigate to 'Settings':
         await studioUtils.navigateToContentStudioApp(USER.displayName, PASSWORD);
         await studioUtils.openSettingsPanel();
@@ -111,10 +110,10 @@ describe('project.contributor.spec - ui-tests for user with Contributor role', f
     // Verifies Compare Versions dialog - Revert button should be disabled for users with no modify permissions #1934
     // https://github.com/enonic/app-contentstudio/issues/1934
     // TODO bug  https://github.com/enonic/app-contentstudio/issues/11259
-    it.skip("GIVEN user -'Contributor' is logged in WHEN existing folder has been selected  AND versions panel opened THEN 'Revert' button should be disabled", async () => {
+    it.skip(`GIVEN the user with 'Contributor' role is logged in AND existing folder is selected WHEN 'Created' version item has been expanded in Versions Widget in browse panel THEN 'Restore' button should be disabled`, async () => {
         let contentBrowseDetailsPanel = new ContentBrowseDetailsPanel();
         let browseVersionsWidget = new BrowseVersionsWidget();
-        // 1. Do log in with the user-contributor and navigate to Content Browse Panel:
+        // 1. log in as the user-contributor and navigate to Content Browse Panel:
         await studioUtils.navigateToContentStudioApp(USER.displayName, PASSWORD);
         // 2. Select existing folder:
         await studioUtils.findAndSelectItem(FOLDER_WORK_IN_PROGRESS.displayName);
@@ -130,11 +129,11 @@ describe('project.contributor.spec - ui-tests for user with Contributor role', f
     // Verifies Compare Versions dialog - Revert button should be disabled for users with no modify permissions #1934
     // https://github.com/enonic/app-contentstudio/issues/1934
     // // TODO bug  https://github.com/enonic/app-contentstudio/issues/11259
-    it.skip("GIVEN user -'Contributor' is logged in WHEN existing folder has been opened AND versions panel opened THEN 'Revert' button should be disabled", async () => {
+    it.skip(`GIVEN the user with 'Contributor' role is logged in AND existing folder is opened WHEN 'Created' version item has been expanded in Versions Widget in the wizard THEN 'Restore' button should be disabled`, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
         let contentWizard = new ContentWizardPanel();
         let wizardVersionsWidget = new WizardVersionsWidget();
-        // 1. Do log in with the user-contributor and navigate to Content Browse Panel:
+        // 1. log in as the user-contributor and navigate to Content Browse Panel:
         await studioUtils.navigateToContentStudioApp(USER.displayName, PASSWORD);
         // 2. Open existing folder:
         await contentBrowsePanel.doubleClickOnRowByDisplayName(FOLDER_READY_TO_PUBLISH.displayName);
@@ -148,9 +147,9 @@ describe('project.contributor.spec - ui-tests for user with Contributor role', f
         await wizardVersionsWidget.waitForRestoreButtonDisabled();
     });
 
-    it("GIVEN user with 'Contributor' role is logged in WHEN existing folder(Ready to publish) has been selected THEN 'Publish' menu item should be disabled for users with 'Contributor' role", async () => {
+    it(`GIVEN the user with 'Contributor' role is logged in WHEN 'Ready for publishing' folder has been selected THEN 'Open' button should be enabled AND 'New', 'Delete' buttons should be disabled AND 'Create Issue' menu item should be enabled`, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
-        // 1. Do log in with the user-contributor and navigate to Content Browse Panel:
+        // 1. log in as the user-contributor and navigate to Content Browse Panel:
         await studioUtils.navigateToContentStudioApp(USER.displayName, PASSWORD);
         // 2. Select existing folder(ready to publish):
         await studioUtils.findAndSelectItem(FOLDER_READY_TO_PUBLISH.displayName);
@@ -167,9 +166,9 @@ describe('project.contributor.spec - ui-tests for user with Contributor role', f
 
     // Verifies - https://github.com/enonic/app-contentstudio/issues/1984
     // Request Publishing menu item should be disabled for contributor (content's status  is 'Work in progress')
-    it("GIVEN user with 'Contributor' role is logged in WHEN existing folder(Work in Progress) has been selected THEN 'Publish', 'Request Publishing' menu items should be disabled for users with 'Contributor' role", async () => {
+    it(`GIVEN the user with 'Contributor' role is logged in WHEN 'Work in progress' folder has been selected THEN 'New', 'Delete' buttons should be disabled AND 'Create Issue' menu item should be enabled AND 'Publish' should not be displayed in the toolbar and in the publish menu`, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
-        // 1. Do log in with the user-contributor and navigate to Content Browse Panel:
+        // 1. log in as the user-contributor and navigate to Content Browse Panel:
         await studioUtils.navigateToContentStudioApp(USER.displayName, PASSWORD);
         // 2. Select existing folder(ready to publish):
         await studioUtils.findAndSelectItem(FOLDER_WORK_IN_PROGRESS.displayName);
@@ -183,19 +182,21 @@ describe('project.contributor.spec - ui-tests for user with Contributor role', f
         // 5. Verify that 'Create Issue' and 'Request Publishing' menu items are enabled for Contributor role:
         await contentBrowsePanel.waitForPublishMenuItemEnabled(appConst.PUBLISH_MENU.CREATE_ISSUE);
         // 6. verify issue#1984 - 'Request Publish' menu item should be disabled
-        //await contentBrowsePanel.waitForPublishMenuItemDisabled(appConst.PUBLISH_MENU.REQUEST_PUBLISH);
-        // 7. Verify that 'Publish' menu item is disabled:
+        // await contentBrowsePanel.waitForPublishMenuItemDisabled(appConst.PUBLISH_MENU.REQUEST_PUBLISH);
+        // 7. Verify that 'Publish' menu item should not be present in the menu for Contributor role:
         let menuItems = await contentBrowsePanel.getPublishMenuItems();
         assert.ok(
             menuItems.includes(appConst.PUBLISH_MENU.PUBLISH) === false,
             'Publish menu item should not be present',
         );
+        // 8. Verify that 'Publish' is not the default action of the publish button (the default action is not listed in the menu):
+        await contentBrowsePanel.waitForPublishButtonNotDisplayed();
     });
 
-    it("GIVEN user with 'Contributor' role is logged in WHEN double click on an existing folder THEN the folder should be opened in the new browser tab AND all inputs should be disabled", async () => {
+    it(`GIVEN the user with 'Contributor' role is logged in WHEN 'Ready for publishing' folder has been opened by double click THEN 'Delete' and 'Duplicate' buttons should be disabled in the wizard AND the content form should be locked`, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
         let contentWizardPanel = new ContentWizardPanel();
-        // 1. Do log in with the user-contributor and navigate to Content Browse Panel:
+        // 1. log in as the user-contributor and navigate to Content Browse Panel:
         await studioUtils.navigateToContentStudioApp(USER.displayName, PASSWORD);
         await contentBrowsePanel.pause(1000);
         // 2. Do a Double click on existing folder(ready to publish):
@@ -210,7 +211,7 @@ describe('project.contributor.spec - ui-tests for user with Contributor role', f
 
     // Verifies - https://github.com/enonic/app-contentstudio/issues/1984
     // Improvement: Request Publishing menu item should be disabled for contributor (content's status  is 'Work in progress')
-    it("GIVEN user with 'Contributor' role is logged in WHEN double click on an existing folder THEN 'Create Issue' default action should be present in publish-menu", async () => {
+    it(`GIVEN the user with 'Contributor' role is logged in WHEN 'Work in progress' folder has been opened by double click THEN 'Request Publishing' should be the default action in the wizard toolbar`, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
         let contentWizardPanel = new ContentWizardPanel();
         // 1. Do log in with the user-contributor and navigate to Content Browse Panel:
@@ -224,7 +225,7 @@ describe('project.contributor.spec - ui-tests for user with Contributor role', f
         await contentWizardPanel.waitForRequestPublishingButtonDisplayed();
     });
 
-    it.skip("GIVEN user with 'Contributor' role is logged in WHEN existing folder(Ready to publish) has been selected and Publish Request has been created THEN 'Publish Now' button should be disabled on the last stage", async () => {
+    it.skip(`GIVEN the user with 'Contributor' role has created a publish request for 'Ready for publishing' folder WHEN the request has been opened THEN 'Publish Now' button should be disabled in 'Request Details' dialog`, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
         let createRequestPublishDialog = new CreateRequestPublishDialog();
         let publishRequestDetailsDialog = new PublishRequestDetailsDialog();
@@ -251,7 +252,7 @@ describe('project.contributor.spec - ui-tests for user with Contributor role', f
         await publishRequestDetailsDialog.waitForPublishNowButtonDisabled();
     });
 
-    it("GIVEN user with 'Contributor' role is logged in WHEN 2 folders have been selected THEN 'Duplicate' button should be disabled", async () => {
+    it(`GIVEN the user with 'Contributor' role is logged in WHEN two folders have been selected THEN 'Duplicate' button should be disabled`, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
         // 1. Do log in with the user-contributor and navigate to Content Browse Panel:
         await studioUtils.navigateToContentStudioApp(USER.displayName, PASSWORD);

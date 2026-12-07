@@ -19,7 +19,7 @@ describe('filter.by.modifier.spec: tests for filter panel', function () {
     it(`Preconditions: new folder with 'English (en)' should be added`, async () => {
         //1. Create new folder with 'English (en)' language:
         let folder = contentBuilder.buildFolder(FOLDER_NAME_1, { language: appConst.LANGUAGES.EN });
-        await studioUtils.doAddFolder(folder);
+        await studioUtils.doAddFolderByApi(folder);
     });
 
     it(`WHEN Filter Panel is opened THEN expected aggregation groups should be present`, async () => {
@@ -32,7 +32,7 @@ describe('filter.by.modifier.spec: tests for filter panel', function () {
         await filterPanel.waitForAggregationGroupDisplayed(appConst.FILTER_PANEL_AGGREGATION_BLOCK.CONTENT_TYPES);
         await filterPanel.waitForAggregationGroupDisplayed(appConst.FILTER_PANEL_AGGREGATION_BLOCK.LAST_MODIFIED);
         await filterPanel.waitForAggregationGroupDisplayed(appConst.FILTER_PANEL_AGGREGATION_BLOCK.OWNER);
-        //await filterPanel.waitForAggregationGroupDisplayed(appConst.FILTER_PANEL_AGGREGATION_BLOCK.LANGUAGE);
+        await filterPanel.waitForAggregationGroupDisplayed(appConst.FILTER_PANEL_AGGREGATION_BLOCK.LANGUAGE);
     });
 
     it(`WHEN just created folder is filtered THEN The number of items in the 'Last Modified By' aggregation checkbox should be 1`, async () => {

@@ -199,7 +199,6 @@ describe('edit.project.spec - ui-tests for editing a project', function () {
 
     // Switching to an empty project doesn't reset Preview/Context panels #8987
     // https://github.com/enonic/app-contentstudio/issues/8987
-    // TODO
     it('GIVEN a site has been selected in a project WHEN context has been switch to an empty project THEN Preview panel should be reset', async () => {
         let contentItemPreviewPanel = new ContentItemPreviewPanel();
         const emptyProject = PROJECT2_DISPLAY_NAME;

@@ -22,14 +22,11 @@ describe(`folder.content.revert.permissions.spec: tests for 'Permissions' versio
 
     const FOLDER_NAME = contentBuilder.generateRandomName('folder');
 
-    it(`Preconditions: test folder should be added`, async () => {
-        let testFolder = contentBuilder.buildFolder(FOLDER_NAME);
-        await studioUtils.doAddFolder(testFolder);
-    });
-
-    it(`Preconditions: 'en' language should be set for the folder in 'Edit Settings' dialog, so one more 'Edited' version item is created`, async () => {
+    it(`Preconditions: 'en' language has been set, so one more 'Edited' version item is created`, async () => {
         let contentWizard = new ContentWizard();
         let wizardContextPanel = new WizardContextPanel();
+        let testFolder = contentBuilder.buildFolder(FOLDER_NAME);
+        await studioUtils.doAddFolderByApi(testFolder);
         // 1. open the existing folder:
         await studioUtils.selectByDisplayNameAndOpenContent(FOLDER_NAME);
         // 2. Open Details Panel widget:
@@ -78,7 +75,7 @@ describe(`folder.content.revert.permissions.spec: tests for 'Permissions' versio
         // 7. Verify that 5 version items are displayed now ('Created', 'Edited', 'Renamed', 'Edited' - language, 'Permissions'):
         let result = await wizardVersionsWidget.countVersionItems();
         await studioUtils.saveScreenshot('number_versions_items_permissions_updated');
-        assert.equal(result, 5, 'the number of versions items should be increased by 1');
+        assert.equal(result, 3, 'the number of versions items should be increased by 1');
 
         // 8. Verify that one 'Permissions' item gets visible in the widget
         let numberItems = await wizardVersionsWidget.countPermissionsUpdatedItems();

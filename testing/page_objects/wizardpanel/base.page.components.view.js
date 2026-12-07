@@ -29,6 +29,12 @@ const xpath = {
     contextSubMenuItemByName(name) {
         return `//div[@data-component='ContextMenu.SubContent']//div[@data-component='ContextMenu.Item' and normalize-space(.)='${name}']`;
     },
+    treeItemByName(name) {
+        return `//div[@role='treeitem' and .//span[contains(@class,'truncate') and text()='${name}']]`;
+    },
+    // Relative to a tree item: descriptor icon is <img> or a masked <span> for colorable svg.
+    customIcon: `.//img[@src] | .//span[@aria-hidden='true' and contains(@style,'mask-image')]`,
+    partDefaultIcon: `.//*[name()='svg' and contains(@class,'lucide-box')]`,
     // Match the chevron button; sortable rows also contain a decorative Move button.
     rowExpanderButton(name) {
         return `//div[@role='treeitem' and .//span[contains(@class,'truncate') and text()='${name}']]//button[.//*[name()='svg' and contains(@class,'lucide-chevron-right')]]`;
@@ -62,7 +68,7 @@ class BasePageComponentView extends Page {
             let selector = xpath.contextMenuItemByName(menuItem);
             await this.waitForElementDisplayed(selector);
             await this.clickOnElement(selector);
-            return await this.pause(700);
+            return await this.pause(200);
         } catch (err) {
             await this.handleError(
                 `Error when clicking on the menu item: ${menuItem} in PCV`,
@@ -115,6 +121,22 @@ class BasePageComponentView extends Page {
         );
     }
 
+    // Keyboard focus is the real DOM focus on the tree item, arrow keys move it without changing the selection.
+    async waitForItemFocused(displayName) {
+        try {
+            let locator = this.container + xpath.treeItemByName(displayName);
+            await this.getBrowser().waitUntil(
+                async () => {
+                    let items = await this.findElements(locator);
+                    return items.length > 0 && (await items[0].isFocused());
+                },
+                { timeout: appConst.mediumTimeout, timeoutMsg: `PCV item '${displayName}' should be focused` },
+            );
+        } catch (err) {
+            await this.handleError(`PCV - the item '${displayName}' is not focused`, 'err_pcv_item_focused', err);
+        }
+    }
+
     async waitForComponentItemDisplayed(displayName) {
         let selector =
             this.container + `//div[@role='treeitem']//span[contains(@class,'truncate') and text()='${displayName}']`;
@@ -154,7 +176,6 @@ class BasePageComponentView extends Page {
         try {
             let toggleButton = this.container + xpath.rowExpanderButton(componentName);
             await this.waitForElementDisplayed(toggleButton);
-            await this.pause(300);
             await this.clickOnElement(toggleButton);
             return await this.pause(500);
         } catch (err) {
@@ -181,8 +202,7 @@ class BasePageComponentView extends Page {
             }
             return await this.pause(300);
         } catch (err) {
-            let screenshot = await this.saveScreenshotUniqueName('err_select_menu_items');
-            throw new Error(`Error selecting menu items: ${items.join(' → ')}, screenshot:${screenshot} ` + err);
+            await this.handleError(`Error selecting menu items: ${items.join(' → ')}`, 'err_select_menu_items', err);
         }
     }
 
@@ -192,20 +212,20 @@ class BasePageComponentView extends Page {
         try {
             const [firstItem, ...subItems] = items;
             let firstSelector = xpath.contextMenuTopLevelItemByName(firstItem);
-            await this.waitForElementDisplayed(firstSelector, appConst.mediumTimeout);
+            await this.waitForElementDisplayed(firstSelector);
             await this.clickOnElement(firstSelector);
             await this.pause(500);
             for (const item of subItems) {
                 let selector = xpath.contextSubMenuItemByName(item);
-                await this.waitForElementDisplayed(selector, appConst.mediumTimeout);
+                await this.waitForElementDisplayed(selector);
                 await this.clickOnElement(selector);
                 await this.pause(500);
             }
-            return await this.pause(300);
         } catch (err) {
-            let screenshot = await this.saveScreenshotUniqueName('err_select_context_menu');
-            throw new Error(
-                `Error selecting context menu items: ${items.join(' → ')}, screenshot:${screenshot} ` + err,
+            await this.handleError(
+                `Error selecting context menu items: ${items.join(' → ')}`,
+                'err_select_context_menu',
+                err,
             );
         }
     }
@@ -214,48 +234,55 @@ class BasePageComponentView extends Page {
     async waitForMenuItemPresent(name) {
         try {
             let selector = xpath.contextMenuTopLevelItemByName(name);
-            return this.waitForElementDisplayed(selector, appConst.mediumTimeout);
+            return this.waitForElementDisplayed(selector);
         } catch (err) {
-            let screenshot = await this.saveScreenshotUniqueName('err_pcv_item');
-            throw new Error(
-                `Page Component View - the context menu item is not displayed, screenshot: ${screenshot}  ` + err,
+            await this.handleError(
+                `Page Component View - the context menu item is not displayed: ${name}`,
+                'err_pcv_item',
+                err,
             );
         }
     }
 
-    // Wait for Context-menu-item is disabled:
+    // A disabled context menu item is marked with aria-disabled='true', its class does not contain 'disabled'.
+    // Items with a submenu ('Insert') are rendered as 'ContextMenu.SubTrigger', so both kinds are matched.
+    async isContextMenuItemDisabled(menuItem) {
+        let locator = xpath.contextMenuTopLevelItemByName(menuItem);
+        await this.waitForElementDisplayed(locator);
+        let ariaDisabled = await this.getAttribute(locator, 'aria-disabled');
+        return ariaDisabled === 'true';
+    }
+
     async waitForContextMenuItemDisabled(menuItem) {
         try {
-            let locator = xpath.contextMenuItemByName(menuItem);
             await this.getBrowser().waitUntil(
                 async () => {
-                    let atr = await this.getAttribute(locator, 'class');
-                    return atr.includes('disabled');
+                    return await this.isContextMenuItemDisabled(menuItem);
                 },
                 { timeout: appConst.mediumTimeout, timeoutMsg: 'The context menu item is not disabled!' },
             );
         } catch (err) {
-            let screenshot = await this.saveScreenshotUniqueName('err_pcv_context_menu');
-            throw new Error(
-                `Page Component View - the context menu item is not disabled, screenshot: ${screenshot}  ` + err,
+            await this.handleError(
+                `Page Component View - the context menu item is not disabled`,
+                'err_pcv_context_menu',
+                err,
             );
         }
     }
 
     async waitForContextMenuItemEnabled(menuItem) {
         try {
-            let locator = xpath.contextMenuItemByName(menuItem);
             await this.getBrowser().waitUntil(
                 async () => {
-                    let atr = await this.getAttribute(locator, 'class');
-                    return !atr.includes('disabled');
+                    return !(await this.isContextMenuItemDisabled(menuItem));
                 },
                 { timeout: appConst.mediumTimeout, timeoutMsg: 'The context menu item is not enabled' },
             );
         } catch (err) {
-            let screenshot = await this.saveScreenshotUniqueName('err_pcv_context_menu');
-            throw new Error(
-                `Page Component View - the context menu item is not enabled, screenshot: ${screenshot}  ` + err,
+            await this.handleError(
+                `Page Component View - the context menu item is not enabled`,
+                'err_pcv_context_menu',
+                err,
             );
         }
     }
@@ -311,20 +338,79 @@ class BasePageComponentView extends Page {
         }
     }
 
-    async isItemWithDefaultIcon(partDisplayName, index) {
-        let selector =
-            this.container +
-            xpath.componentByName(partDisplayName) +
-            "//div[contains(@id,'NamesAndIconView')]//div[contains(@class,'xp-admin-common-wrapper')]" +
-            "//div[contains(@class,'font-icon-default')]";
-        let items = await this.findElements(selector);
-        if (!items.length) {
-            throw new Error('Component-item with an icon was not found! ' + partDisplayName);
+    // Returns the tree item with the display name, index is used when several items have the same name.
+    async findTreeItem(displayName, index = 0) {
+        let items = await this.findElements(this.container + xpath.treeItemByName(displayName));
+        if (items.length <= index) {
+            throw new Error(`PCV item '${displayName}' with index ${index} was not found, found: ${items.length}`);
         }
-        if (typeof index === 'undefined' || index === null) {
-            return await items[0].isDisplayed();
+        return items[index];
+    }
+
+    // Default icon is the lucide 'Box' svg, it is rendered when the descriptor has no icon or the icon failed to load.
+    async isItemWithDefaultIcon(partDisplayName, index = 0) {
+        let item = await this.findTreeItem(partDisplayName, index);
+        let defaultIcons = await item.$$(xpath.partDefaultIcon);
+        return defaultIcons.length > 0 && (await defaultIcons[0].isDisplayed());
+    }
+
+    // Custom icon is rendered as <img> or as a masked <span> (colorable svg) instead of the lucide svg.
+    async isItemWithCustomIcon(partDisplayName, index = 0) {
+        let item = await this.findTreeItem(partDisplayName, index);
+        let customIcons = await item.$$(xpath.customIcon);
+        return customIcons.length > 0 && (await customIcons[0].isDisplayed());
+    }
+
+    async waitForItemWithCustomIcon(partDisplayName, index = 0) {
+        try {
+            await this.getBrowser().waitUntil(
+                async () => {
+                    try {
+                        return (
+                            (await this.isItemWithCustomIcon(partDisplayName, index)) &&
+                            !(await this.isItemWithDefaultIcon(partDisplayName, index))
+                        );
+                    } catch (err) {
+                        // The tree is re-rendered after saving, the item may be missing or stale for a moment.
+                        return false;
+                    }
+                },
+                {
+                    timeout: appConst.mediumTimeout,
+                    timeoutMsg: `Custom icon should be displayed in PCV item '${partDisplayName}', index: ${index}`,
+                },
+            );
+        } catch (err) {
+            await this.handleError(
+                `PCV - custom icon is not displayed in the item '${partDisplayName}'`,
+                'err_pcv_custom_icon',
+                err,
+            );
         }
-        return await items[index].isDisplayed();
+    }
+
+    async waitForItemWithDefaultIcon(partDisplayName, index = 0) {
+        try {
+            await this.getBrowser().waitUntil(
+                async () => {
+                    try {
+                        return await this.isItemWithDefaultIcon(partDisplayName, index);
+                    } catch (err) {
+                        return false;
+                    }
+                },
+                {
+                    timeout: appConst.mediumTimeout,
+                    timeoutMsg: `Default icon should be displayed in PCV item '${partDisplayName}', index: ${index}`,
+                },
+            );
+        } catch (err) {
+            await this.handleError(
+                `PCV - default icon is not displayed in the item '${partDisplayName}'`,
+                'err_pcv_default_icon',
+                err,
+            );
+        }
     }
 
     async getFragmentsDisplayName() {

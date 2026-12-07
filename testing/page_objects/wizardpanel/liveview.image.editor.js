@@ -9,6 +9,7 @@ const xpath = {
     alternativeText: `//input[contains(@name,'altText')]`,
     imageEditor: "//div[@data-component='ImageUploaderInput']",
     imageContainer: "//div[@data-component='ImageUploaderInputImage']",
+    imageFrame: "//div[@data-component='ImageUploaderInputImageFrame']",
     buttonReset: "//button[@data-component='Button' and contains(.,'Reset')]",
     buttonRotate: "//button[@aria-label='Rotate clockwise']",
     buttonFlip: "//button[@aria-label='Flip']",
@@ -89,6 +90,36 @@ class LiveViewImageEditor extends Page {
 
     get imageContainer() {
         return xpath.imageEditor + xpath.imageContainer;
+    }
+
+    get imageFrame() {
+        return xpath.imageEditor + xpath.imageFrame;
+    }
+
+    // The frame takes the size of the displayed image, so a 90 degrees rotation swaps its width and height.
+    async getImageFrameSize() {
+        await this.waitForElementDisplayed(this.imageFrame);
+        let frame = await this.findElement(this.imageFrame);
+        return await frame.getSize();
+    }
+
+    // Waits until the displayed image is landscape (width > height) or portrait (height > width).
+    async waitForImageOrientation(isLandscape) {
+        let orientation = isLandscape ? 'landscape' : 'portrait';
+        try {
+            await this.getBrowser().waitUntil(
+                async () => {
+                    let size = await this.getImageFrameSize();
+                    return isLandscape ? size.width > size.height : size.height > size.width;
+                },
+                {
+                    timeout: appConst.mediumTimeout,
+                    timeoutMsg: `Image Editor - the image should be displayed in the ${orientation} orientation`,
+                },
+            );
+        } catch (err) {
+            await this.handleError(`Image Editor, ${orientation} orientation`, 'err_image_orientation', err);
+        }
     }
 
     get focusCircle() {

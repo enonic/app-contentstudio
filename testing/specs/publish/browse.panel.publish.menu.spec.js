@@ -23,13 +23,10 @@ describe('browse.panel.publish.menu.spec tests for Publish button in grid-toolba
     let FOLDER;
     const CHILD_FOLDER_NAME = appConst.generateRandomName('childFolder');
 
-    it('Preconditions: test folder should be created', async () => {
-        let displayName = contentBuilder.generateRandomName('folder');
-        FOLDER = contentBuilder.buildFolder(displayName);
-        await studioUtils.doAddFolder(FOLDER);
-    });
-
     it('Preconditions: test site should be created', async () => {
+        let folderName = contentBuilder.generateRandomName('folder');
+        FOLDER = contentBuilder.buildFolder(folderName);
+        await studioUtils.doAddFolderByApi(FOLDER);
         let displayName = contentBuilder.generateRandomName('site');
         SITE = contentBuilder.buildSite(displayName, null, ['All Content Types App']);
         await studioUtils.doAddSite(SITE);

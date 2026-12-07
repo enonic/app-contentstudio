@@ -29,9 +29,9 @@ describe('issue.publish.two.items.spec: 2 folders have been added and published'
         folder2 = contentBuilder.buildFolder(displayName2);
         folder1 = contentBuilder.buildFolder(displayName1);
         // do add the first folder:
-        await studioUtils.doAddFolder(folder1);
+        await studioUtils.doAddFolderByApi(folder1);
         // add the second folder:
-        await studioUtils.doAddFolder(folder2);
+        await studioUtils.doAddFolderByApi(folder2);
     });
 
     it(`GIVEN two folders are selected WHEN new issue has been created THEN items tab on 'Issue Details Dialog' should be loaded with expected data`, async () => {

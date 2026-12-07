@@ -3,16 +3,18 @@
  */
 const appConst = require('../../../libs/app_const');
 const BaseDropdown = require('./base.dropdown');
-const {DROPDOWN, TREE_GRID} = require('../../../libs/elements');
+const { DROPDOWN, TREE_GRID } = require('../../../libs/elements');
 
 const XPATH = {
     dataComponentDiv: "//div[@data-component='ImageSelectorDropdown']",
-    imageByDisplayNameInTreeMode: displayName =>
+    imageByDisplayNameInTreeMode: (displayName) =>
         `//div[@role='treeitem']//div[@data-component='ContentLabel' and descendant::span[text()='${displayName}']]`,
+    statusBadgeByDisplayNameInTreeMode: (displayName) =>
+        `//div[@data-component='TreeList.RowContent']//div[@data-component='ListItem' and descendant::div[@data-component='ContentLabel']//span[text()='${displayName}']]` +
+        `//span[@data-component='StatusBadge']`,
 };
 
 class ImageSelectorDropdown extends BaseDropdown {
-
     constructor(parentElementXpath) {
         super();
         this._container = parentElementXpath;
@@ -38,30 +40,15 @@ class ImageSelectorDropdown extends BaseDropdown {
         return await this.waitForElementEnabled(this.uploadButton);
     }
 
-    async waitForUploadButtonDisabled(){
-        return await this.waitForElementDisabled(this.uploadButton);
-    }
-
-    async insertTextInOptionsFilterInput(text, parentLocator) {
-        await this.doFilterItem(text, parentLocator);
-    }
-
     async selectFilteredImageInFlatMode(imageDisplayName) {
         try {
             await this.clickOnOptionByDisplayName(imageDisplayName);
         } catch (err) {
-            await this.handleError(`ImageSelectorDropdown - Error during selecting the option: ${imageDisplayName} in flat mode`,
-                'err_img_selector_flat', err);
-        }
-    }
-
-    // Click on images and select options in the expanded dropdown(Flat-mode)
-    async clickOnImagesInDropdownList(numberOfImages) {
-        let locator = `//li[contains(@class,'item-view-wrapper') and descendant::h6[contains(@class,'main-name')]]//img`
-        let elements = await this.findElements(locator).slice(0, numberOfImages);
-        for (const el of elements) {
-            await el.click();
-            await this.pause(500);
+            await this.handleError(
+                `ImageSelectorDropdown - Error during selecting the option: ${imageDisplayName} in flat mode`,
+                'err_img_selector_flat',
+                err,
+            );
         }
     }
 
@@ -72,7 +59,11 @@ class ImageSelectorDropdown extends BaseDropdown {
             await this.waitForElementDisplayed(locator);
             await this.clickOnElement(locator);
         } catch (err) {
-            await this.handleError(`ImageSelectorDropdown - tried to click on option: ${displayName}`, 'err_click_img_option', err);
+            await this.handleError(
+                `ImageSelectorDropdown - tried to click on option: ${displayName}`,
+                'err_click_img_option',
+                err,
+            );
         }
     }
 
@@ -82,25 +73,26 @@ class ImageSelectorDropdown extends BaseDropdown {
         await this.clickOnElement(locator);
     }
 
-
     // Gets all content-statuses in the expanded dropdown list (tree mode)
     async getImagesStatusInOptions() {
         const locator = `//div[@role='treeitem']` + TREE_GRID.CONTENT_STATUS;
-        await this.waitForElementDisplayed(locator, appConst.mediumTimeout);
+        await this.waitForElementDisplayed(locator);
         return await this.getTextInDisplayedElements(locator);
     }
 
-    // Gets content-status by displayName in the expanded dropdown list
+    // Gets the content status ('Offline', 'Online', ...) by displayName in the expanded dropdown list (tree mode)
     async getTreeModeContentStatus(displayName) {
-        let statusEl = XPATH.contentListElement + lib.itemByDisplayName(displayName) + "/following::div[contains(@class,'status')][1]";
-        await this.waitForElementDisplayed(statusEl, appConst.mediumTimeout);
-        return await this.getTextInElements(statusEl);
-    }
-
-    async scrollDownInDropdownList(parentXpath, deltaY) {
-        const elementForScroll = await this.findElement(parentXpath + XPATH.imageContentListBoxUL);
-        await this.performScrollWithWheelActions(elementForScroll, deltaY);
-        await this.pause(1000);
+        try {
+            let locator = XPATH.statusBadgeByDisplayNameInTreeMode(displayName);
+            await this.waitForElementDisplayed(locator);
+            return await this.getText(locator);
+        } catch (err) {
+            await this.handleError(
+                `ImageSelectorDropdown - tried to get the status of the option: ${displayName} in tree mode`,
+                'err_img_selector_tree_status',
+                err,
+            );
+        }
     }
 
     async getOptionsDisplayNameInTreeMode() {

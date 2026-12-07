@@ -54,7 +54,7 @@ describe('filter.by.owner.spec: tests for filtering by', function () {
         let displayName = appConst.generateRandomName('folder');
         // 2. User adds new folder with English language:
         FOLDER = contentBuilder.buildFolder(displayName, { language: appConst.LANGUAGES.EN });
-        await studioUtils.doAddFolder(FOLDER);
+        await studioUtils.doAddFolderByApi(FOLDER);
         // 3. Open wizard for new child folder:
         await studioUtils.findAndSelectItem(FOLDER.displayName);
         await studioUtils.openContentWizard(appConst.contentTypes.FOLDER);
