@@ -14,8 +14,6 @@ exports.config = {
     exclude: [
         path.join(__dirname, '../specs/misc/image.properties.photo.location.spec.js'),
         path.join(__dirname, '../specs/misc/image.wizard.photo.properties.spec.js'),
-        path.join(__dirname, '../specs/misc/revert.published.content.spec.js'),
-        path.join(__dirname, '../specs/misc/update.path.spec.js'),
     ],
 
     maxInstances: 1,
@@ -33,7 +31,7 @@ exports.config = {
                     '--headless=new',
                     '--disable-extensions',
                     '--disable-dev-shm-usage',
-                    '--window-size=1970,1000',
+                    `window-size=${width},${height}`,
                 ],
             },
         },

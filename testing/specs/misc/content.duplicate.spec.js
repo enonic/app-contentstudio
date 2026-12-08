@@ -22,8 +22,8 @@ describe('content.duplicate.spec: Select and duplicate 2 folders', function () {
         let displayName2 = contentBuilder.generateRandomName('folder');
         folder2 = contentBuilder.buildFolder(displayName2);
         folder1 = contentBuilder.buildFolder(displayName1);
-        await studioUtils.doAddFolder(folder1);
-        await studioUtils.doAddFolder(folder2);
+        await studioUtils.doAddFolderByApi(folder1);
+        await studioUtils.doAddFolderByApi(folder2);
     });
 
     // verifies - https://github.com/enonic/app-contentstudio/issues/1015  Duplicate button does not contain a number of content to duplicate

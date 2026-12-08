@@ -26,7 +26,7 @@ describe('contentItem.preview.toolbar.spec: tests for preview toolbar', function
         let displayName = contentBuilder.generateRandomName('folder');
         TEST_FOLDER = contentBuilder.buildFolder(displayName);
         // 1. Add new folder and select it:
-        await studioUtils.doAddFolder(TEST_FOLDER);
+        await studioUtils.doAddFolderByApi(TEST_FOLDER);
         await studioUtils.findAndSelectItem(TEST_FOLDER.displayName);
         await studioUtils.saveScreenshot('content_item_toolbar');
         // 2. Verify that 'Open version history' button is displayed in Item Preview toolbar:
@@ -89,7 +89,7 @@ describe('contentItem.preview.toolbar.spec: tests for preview toolbar', function
             appConst.CONTENT_STATUS.MODIFIED,
             `'Modified' label should appear in Versions History Button`,
         );
-        // TODO update the test
+        // TODO update the test  Changes since publishing ???
         // 3.  Open 'Compare Versions' modal dialog
         //await click on Show changes in Version history widget
         //await compareWithPublishedVersionDialog.waitForDialogOpened();

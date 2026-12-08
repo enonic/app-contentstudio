@@ -3,7 +3,6 @@
  */
 const Page = require('../page');
 const appConst = require('../../libs/app_const');
-const LayersContentTreeDialog = require('../project/layers.content.tree.dialog');
 
 const xpath = {
     showAllButton: "//button[contains(@id,'ShowAllContentLayersButton')]",
@@ -15,10 +14,6 @@ const xpath = {
 };
 
 class BaseLayersWidget extends Page {
-    get showAllButton() {
-        return this.layersWidget + xpath.showAllButton;
-    }
-
     isWidgetVisible() {
         return this.isElementDisplayed(this.layersWidget);
     }
@@ -91,14 +86,6 @@ class BaseLayersWidget extends Page {
             "/following-sibling::div[contains(@id,'LayerContentViewFooter')]/button/span[text()='Localize']";
         await this.waitForElementDisplayed(locator, appConst.mediumTimeout);
         return await this.clickOnElement(locator);
-    }
-
-    async clickOnShowAllButton() {
-        let layersContentTreeDialog = new LayersContentTreeDialog();
-        await this.waitForElementDisplayed(this.showAllButton, appConst.mediumTimeout);
-        await this.clickOnElement(this.showAllButton);
-        await layersContentTreeDialog.waitForDialogLoaded();
-        return layersContentTreeDialog;
     }
 
     async getContentStatus() {

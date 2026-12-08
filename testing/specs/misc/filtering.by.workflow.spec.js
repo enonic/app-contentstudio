@@ -10,7 +10,7 @@ const contentBuilder = require('../../libs/content.builder');
 const FilterPanel = require('../../page_objects/browsepanel/content.filter.panel');
 const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
 
-describe('filtering.by.workflow.spec: tests for filter panel', function () {
+describe('filtering.by.workflow.spec: tests for Workflow aggregation in Filter Panel', function () {
     this.timeout(appConst.SUITE_TIMEOUT);
     if (typeof browser === 'undefined') {
         webDriverHelper.setupBrowser();
@@ -18,70 +18,80 @@ describe('filtering.by.workflow.spec: tests for filter panel', function () {
 
     const FOLDER_NAME_1 = contentBuilder.generateRandomName('folder');
 
-    it(`WHEN existing 'work in progress' folder is filtered THEN The number of items in the grid and number in the 'work in progress' aggregation should be equal`, async () => {
+    it(`WHEN existing 'work in progress' folder is filtered THEN only 'Work in progress' checkbox should be displayed in Workflow aggregation AND its counter should be equal to the number of items in the grid`, async () => {
         let filterPanel = new FilterPanel();
         let contentBrowsePanel = new ContentBrowsePanel();
+        // 1. Add a new 'work in progress' folder:
         let folder = contentBuilder.buildFolder(FOLDER_NAME_1);
-        await studioUtils.doAddFolder(folder);
-        //1. Type the name of folder in Filter Input:
+        await studioUtils.doAddFolderByApi(folder);
+        // 2. Type the name of the folder in the search input and select the folder:
         await studioUtils.findAndSelectItem(folder.displayName);
-        //2. Verify that "Work in progress" checkbox is displayed in Workflow block in Filter Panel
+        // 3. Verify that 'Work in progress' checkbox is displayed in Workflow aggregation in Filter Panel:
         await filterPanel.waitForCheckboxDisplayed(
             appConst.FILTER_PANEL_AGGREGATION_BLOCK.WORKFLOW,
             appConst.WORKFLOW_STATE.WORK_IN_PROGRESS,
         );
-        //3. Verify that "Ready for publishing" checkbox is not displayed in Workflow block in Filter Panel
+        // 4. Verify that 'Ready for publishing' checkbox is not displayed in Workflow aggregation:
         await filterPanel.waitForCheckboxNotDisplayed(
             appConst.FILTER_PANEL_AGGREGATION_BLOCK.WORKFLOW,
             appConst.WORKFLOW_STATE.READY_FOR_PUBLISHING,
         );
-        //5. Get the number in the 'Work in progress' checkbox:
+        // 5. Get the counter in 'Work in progress' checkbox:
         let numberInCheckbox = await filterPanel.getNumberOfItemsInAggregationView(
             'Workflow',
             appConst.WORKFLOW_STATE.WORK_IN_PROGRESS,
         );
-        //6. Get the number of items in the grid
+        // 6. Get the number of items in the grid:
         let items = await contentBrowsePanel.getDisplayNamesInGrid();
-        //7. Verify that the numbers are equal:
+        // 7. Verify that the numbers are equal:
         assert.equal(
             numberInCheckbox,
             items.length,
-            'The number of items in the grid must be the same as the number in the label in Filter Panel',
+            "The number of items in the grid should be equal to the counter in 'Work in progress' checkbox",
         );
     });
 
-    it(`GIVEN existing 'work in progress' folder is filtered WHEN the folder has been marked as ready THEN "Work in progress" checkbox gets not visible`, async () => {
+    it(`GIVEN existing 'work in progress' folder is filtered WHEN the folder has been marked as ready THEN 'Work in progress' checkbox should be replaced with 'Ready for publishing' checkbox AND its counter should be equal to the number of items in the grid`, async () => {
         let filterPanel = new FilterPanel();
         let contentBrowsePanel = new ContentBrowsePanel();
         let contentPublishDialog = new ContentPublishDialog();
-        // 1. Select the folder
+        // 1. Type the name of the folder in the search input and select the folder:
         await studioUtils.findAndSelectItem(FOLDER_NAME_1);
-        // 2. Verify that 'Work in progress' aggregation checkbox is displayed:
+        // 2. Verify that 'Work in progress' checkbox is displayed in Workflow aggregation:
         await filterPanel.waitForCheckboxDisplayed(
             appConst.FILTER_PANEL_AGGREGATION_BLOCK.WORKFLOW,
             appConst.WORKFLOW_STATE.WORK_IN_PROGRESS,
         );
-        //3. Click on 'Publish...' button in Browse toolbar, then click on 'Mark as ready' in the Publish dialog:
+        // 3. Open Publish dialog, click on 'Mark as ready' then close the dialog:
         await studioUtils.openPublishDialogAndMarkAsReady();
         await contentPublishDialog.waitForDialogOpened();
         await contentPublishDialog.clickOnCloseButton();
         await contentPublishDialog.waitForDialogClosed();
         await studioUtils.saveScreenshot('filtered_by_workflow_content_marked_as_ready');
-        //4. Verify that "Work in progress" checkbox gets not visible in Workflow block in Filter Panel
+        // 4. Verify that 'Work in progress' checkbox gets not visible in Workflow aggregation:
         await filterPanel.waitForCheckboxNotDisplayed(
             appConst.FILTER_PANEL_AGGREGATION_BLOCK.WORKFLOW,
             appConst.WORKFLOW_STATE.WORK_IN_PROGRESS,
         );
 
-        //5. Verify that "Ready for publishing" checkbox is displayed in Workflow block in Filter Panel
-        //await filterPanel.waitForCheckboxDisplayed(appConst.FILTER_PANEL_AGGREGATION_BLOCK.WORKFLOW, appConst.WORKFLOW_STATE.READY_FOR_PUBLISHING);
-        //6. Get the number in the aggregation checkbox:
-        //let numberInCheckbox = await filterPanel.getNumberOfItemsInAggregationView("Workflow",
-        //   appConst.WORKFLOW_STATE.READY_FOR_PUBLISHING);
-        //7. Get the number of items in the grid"
-        // let items = await contentBrowsePanel.getDisplayNamesInGrid();
-        //8. Verify that the numbers are equal:
-        //assert.equal(numberInCheckbox, items.length, "The number of items in the grid must be the same as the number in the label in Filter Panel");
+        // 5. Verify that 'Ready for publishing' checkbox gets displayed in Workflow aggregation:
+        await filterPanel.waitForCheckboxDisplayed(
+            appConst.FILTER_PANEL_AGGREGATION_BLOCK.WORKFLOW,
+            appConst.WORKFLOW_STATE.READY_FOR_PUBLISHING,
+        );
+        // 6. Get the counter in 'Ready for publishing' checkbox:
+        let numberInCheckbox = await filterPanel.getNumberOfItemsInAggregationView(
+            'Workflow',
+            appConst.WORKFLOW_STATE.READY_FOR_PUBLISHING,
+        );
+        // 7. Get the number of items in the grid:
+        let items = await contentBrowsePanel.getDisplayNamesInGrid();
+        // 8. Verify that the numbers are equal:
+        assert.equal(
+            numberInCheckbox,
+            items.length,
+            "The number of items in the grid should be equal to the counter in 'Ready for publishing' checkbox",
+        );
     });
 
     beforeEach(() => studioUtils.navigateToContentStudioApp());

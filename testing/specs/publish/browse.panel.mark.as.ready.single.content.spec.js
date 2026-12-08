@@ -23,7 +23,7 @@ describe('browse.panel.mark.as.ready.single.content.spec - tests for Request Pub
         let name = contentBuilder.generateRandomName('folder');
         TEST_FOLDER = contentBuilder.buildFolder(name);
         // 1. 'Work in progress' folder has been added:
-        await studioUtils.doAddFolder(TEST_FOLDER);
+        await studioUtils.doAddFolderByApi(TEST_FOLDER);
         // 2. Click on checkbox and select the folder:
         await studioUtils.findContentAndClickCheckBox(name);
         // 3. Click on 'Publish' button
@@ -54,7 +54,7 @@ describe('browse.panel.mark.as.ready.single.content.spec - tests for Request Pub
         let name = contentBuilder.generateRandomName('folder');
         TEST_FOLDER = contentBuilder.buildFolder(name);
         // 1. 'Work in progress' folder has been added:
-        await studioUtils.doAddFolder(TEST_FOLDER);
+        await studioUtils.doAddFolderByApi(TEST_FOLDER);
         // 2. Click on checkbox and select the folder
         await studioUtils.findContentAndClickCheckBox(name);
         // 3. Click on 'Request Publishing...' menu item

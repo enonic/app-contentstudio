@@ -32,7 +32,7 @@ describe('Move Fragment specification', function () {
         SITE = contentBuilder.buildSite(displayName, null, [appConst.APP_CONTENT_TYPES], CONTROLLER_NAME);
         await studioUtils.doAddSite(SITE);
         FOLDER = contentBuilder.buildFolder(folderName);
-        await studioUtils.doAddFolder(FOLDER);
+        await studioUtils.doAddFolderByApi(FOLDER);
     });
 
     // Verifies - Incorrect description in fragment item after a component has been saved as fragment. https://github.com/enonic/app-contentstudio/issues/1534
@@ -197,7 +197,7 @@ describe('Move Fragment specification', function () {
     // Verifies -  https://github.com/enonic/app-contentstudio/issues/1472 - Site wizard does not load after deleting its child fragment:
     // Edit and Detach from fragment menu items should be disabled for removed fragments #6800
     // https://github.com/enonic/app-contentstudio/issues/10832
-    it.skip(`WHEN existing text-fragment is deleted AND its parent site has been opened THEN wizard page should be loaded`, async () => {
+    it(`WHEN existing text-fragment is deleted AND its parent site has been opened THEN wizard page should be loaded`, async () => {
         let contentWizard = new ContentWizard();
         let deleteContentDialog = new DeleteContentDialog();
         let contentBrowsePanel = new ContentBrowsePanel();
@@ -213,10 +213,13 @@ describe('Move Fragment specification', function () {
         // 2. Open fragment's parent site:
         await studioUtils.selectAndOpenContentInWizard(SITE.displayName);
         await contentWizard.waitForOpened();
+        await contentWizard.clickOnWizardStep('Page');
         //  Verify - 'Edit' and 'Detach' from fragment menu items should be disabled for removed fragments #6800
         await pageComponentsWizardStepForm.rightClickAndOpenContextMenu('Fragment');
         await studioUtils.saveScreenshot('removed_fragment_context_menu');
-        await pageComponentsWizardStepForm.waitForContextMenuItemDisabled(appConst.COMPONENT_VIEW_MENU_ITEMS.EDIT);
+        await pageComponentsWizardStepForm.waitForContextMenuItemDisabled(
+            appConst.COMPONENT_VIEW_MENU_ITEMS.EDIT_FRAGMENT,
+        );
         await pageComponentsWizardStepForm.waitForContextMenuItemDisabled(
             appConst.COMPONENT_VIEW_MENU_ITEMS.DETACH_FROM_FRAGMENT,
         );

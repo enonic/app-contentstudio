@@ -26,7 +26,7 @@ describe('publish.request.dialog.add.items.spec - request publish dialog - check
         let displayName2 = contentBuilder.generateRandomName('folder');
         TEST_FOLDER1 = contentBuilder.buildFolder(displayName1);
         // 1. Add `Work in progress` folder:
-        await studioUtils.doAddFolder(TEST_FOLDER1);
+        await studioUtils.doAddFolderByApi(TEST_FOLDER1);
         // 2. Open wizard for the second folder, type a name and Request Publish dialog :
         await studioUtils.openContentWizard(appConst.contentTypes.FOLDER);
         await contentWizard.typeDisplayName(displayName2);

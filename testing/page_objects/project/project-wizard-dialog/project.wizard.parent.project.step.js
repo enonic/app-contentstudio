@@ -34,8 +34,6 @@ const XPATH = {
         "//div[@data-component='GridList.Row']//button[@data-component='IconButton']",
 };
 
-const DESCRIPTION = 'To set up synchronization of a content with another project, select it here (optional)';
-
 class ProjectWizardDialogParentProjectStep extends ProjectWizardDialog {
     get container() {
         return XPATH.container;
@@ -59,7 +57,6 @@ class ProjectWizardDialogParentProjectStep extends ProjectWizardDialog {
             let projectsComboBox = new ProjectsComboBox(XPATH.container);
             await projectsComboBox.typeTextInSearchInput(text);
             await projectsComboBox.clickOnOptionByDisplayName(projectDisplayName);
-            // await projectsComboBox.clickOnApplySelectionButton();
             return await this.pause(400);
         } catch (err) {
             await this.handleError(
@@ -116,36 +113,6 @@ class ProjectWizardDialogParentProjectStep extends ProjectWizardDialog {
         await projectsComboBox.typeTextInSearchInput(text);
     }
 
-    // Projects Combobox: selects an option in the dropdown - clicks on the filtered option:
-    async clickOnFilteredProjectsOption(projectDisplayName) {
-        try {
-            let projectsComboBox = new ProjectsComboBox(XPATH.container);
-            let optionLocator = projectsComboBox.buildLocatorForOptionByDisplayName(
-                projectDisplayName,
-                XPATH.container,
-            );
-            await projectsComboBox.selectFilteredByDisplayNameAndClickOnApply(optionLocator);
-            return await this.pause(400);
-        } catch (err) {
-            await this.handleError(
-                `Error occurred in Projects Combobox, during clicking on the filtered option: ${projectDisplayName}`,
-                'err_click_filtered_option',
-                err,
-            );
-        }
-    }
-
-    // Clicks on Apply button in the Projects Combobox:
-    async clickOnApplyButtonInProjectsDropdown() {
-        try {
-            let projectsComboBox = new ProjectsComboBox();
-            return await projectsComboBox.clickOnApplySelectionButton();
-        } catch (err) {
-            let screenshot = await this.saveScreenshotUniqueName('parent_proj_combobox');
-            throw new Error(`Error occurred in Projects Combobox, screenshot:${screenshot} ` + err);
-        }
-    }
-
     async clickOnRemoveSelectedProjectIcon(displayName) {
         try {
             let locator = XPATH.removeSelectedProjectIcon(displayName);
@@ -161,16 +128,9 @@ class ProjectWizardDialogParentProjectStep extends ProjectWizardDialog {
         }
     }
 
-    async getSelectedProject() {
-        let locator = XPATH.container + XPATH.projectSelectedOptionView + lib.H6_DISPLAY_NAME;
-        await this.waitForElementDisplayed(locator, appConst.mediumTimeout);
-        return await this.getText(locator);
-    }
-
     async waitForLoaded() {
         try {
             await this.waitForElementDisplayed(XPATH.container);
-            await this.pause(1000);
         } catch (err) {
             await this.handleError(
                 'Project Wizard Dialog, parent project step was not loaded',
@@ -178,10 +138,6 @@ class ProjectWizardDialogParentProjectStep extends ProjectWizardDialog {
                 err,
             );
         }
-    }
-
-    async isSelectedParentProjectDisplayed() {
-        return this.isElementDisplayed(XPATH.container + XPATH.projectSelectedOptionView);
     }
 
     async selectLanguage(language) {
@@ -213,7 +169,6 @@ class ProjectWizardDialogParentProjectStep extends ProjectWizardDialog {
             const locator = XPATH.container + XPATH.removeSelectedLanguageIcon;
             await this.waitForElementDisplayed(locator, appConst.mediumTimeout);
             await this.clickOnElement(locator);
-            await this.pause(300);
         } catch (err) {
             await this.handleError(
                 'Parent project step, tried to remove the selected language',

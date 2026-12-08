@@ -46,7 +46,6 @@ describe('browse.panel.selections.spec - tests for selection items in Browse Pan
         assert.equal(status, appConst.CONTENT_STATUS.OFFLINE);
         await contentBrowsePanel.waitForStatus(appConst.TEST_FOLDER_WITH_IMAGES_NAME, 'Offline');
         let currentProject = await contentBrowsePanel.getCurrentProjectDisplayName();
-        //let aaa = await contentBrowsePanel.getWorkflowStateByDisplayName(appConst.TEST_FOLDER_WITH_IMAGES);
 
         // 1. Click on the checkbox:
         await contentBrowsePanel.clickOnCheckboxAndSelectRowByName(appConst.TEST_FOLDER_WITH_IMAGES_NAME);
@@ -190,7 +189,7 @@ describe('browse.panel.selections.spec - tests for selection items in Browse Pan
 
     it("WHEN 'Select All' checkbox has been clicked THEN 'New' button should be disabled and 'Archive', 'Duplicate' are enabled", async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
-        await contentBrowsePanel.pause(2000);
+        await contentBrowsePanel.pause(1000);
         // 1. Click on Selection Controller checkbox:
         await contentBrowsePanel.clickOnSelectAllCheckbox();
         await studioUtils.saveScreenshot('all_grid_items_selected');
@@ -202,7 +201,7 @@ describe('browse.panel.selections.spec - tests for selection items in Browse Pan
 
     it("WHEN one row with content has been clicked THEN the row gets highlighted AND 'Selection Toggler' should not be visible", async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
-        await contentBrowsePanel.pause(1500);
+        await contentBrowsePanel.pause(1000);
         // 1. click on existing folder(the row gets highlighted):
         await contentBrowsePanel.clickOnRowByDisplayName(appConst.TEST_FOLDER_WITH_IMAGES);
         await contentBrowsePanel.pause(700);

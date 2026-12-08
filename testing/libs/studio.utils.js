@@ -980,14 +980,17 @@ module.exports = {
     },
     // Creates a folder through the Content Studio REST API (no wizard), returns the JSON of the created content (id, path, ...).
     // The browser must already be logged in (session cookie) and stay on the XP admin origin, e.g. after navigateToContentStudioApp().
-    // folder - object from contentBuilder.buildFolder(); only 'name' and 'displayName' are sent, 'settings' (owner, language) are ignored.
+    // folder - object from contentBuilder.buildFolder(); 'name' and 'displayName' are sent in the 'create' request,
+    // 'settings.language' and 'settings.owner' are applied by the follow-up 'updateLanguage' and 'updateMetadata' requests.
+    // 'settings.language' may be a label from appConst.LANGUAGES ('English (en)') or a plain tag ('en').
+    // 'settings.owner' must be a principal key, e.g. 'user:system:su', not a display name.
     // options.parentPath - path of the parent content, the root by default, e.g. '/my-site'
     // options.project - name (id) of the project, 'default' by default
     // options.ready - true creates the folder as 'Ready for publishing', otherwise it is 'Work in progress'
     // The grid may need a moment (or a refresh) to show the new item - find it with findAndSelectItem(name).
     async doAddFolderByApi(folder, options = {}) {
         const { parentPath = '/', project = 'default', ready = false } = options;
-        const url = `/admin/rest-v2/cs/cms/${project}/content/content/create`;
+        const baseUrl = `/admin/rest-v2/cs/cms/${project}/content/content`;
         const body = {
             valid: true,
             requireValid: false,
@@ -999,6 +1002,42 @@ module.exports = {
             displayName: folder.displayName,
             workflow: { state: ready ? 'READY' : 'IN_PROGRESS', checks: {} },
         };
+        let content = await this.postContentJson(
+            `${baseUrl}/create`,
+            body,
+            `Folder '${body.name}' was not created by API`,
+        );
+        const { owner } = folder.settings || {};
+        // appConst.LANGUAGES holds the labels shown in the UI, e.g. 'norsk (Norge) (no-NO)', the API expects the tag: 'no-NO'
+        const languageLabel = (folder.settings || {}).language;
+        const languageTag = languageLabel && /\(([^()]+)\)\s*$/.exec(languageLabel);
+        const language = languageTag ? languageTag[1] : languageLabel;
+        if (language) {
+            content = await this.postContentJson(
+                `${baseUrl}/updateLanguage`,
+                { contentId: content.id, language },
+                `Language '${language}' was not set for folder '${body.name}' by API`,
+            );
+        }
+        if (owner) {
+            content = await this.postContentJson(
+                `${baseUrl}/updateMetadata`,
+                { contentId: content.id, owner },
+                `Owner '${owner}' was not set for folder '${body.name}' by API`,
+            );
+        }
+        // Updating the content resets its workflow to 'Work in progress', so 'Ready for publishing' is restored.
+        if (ready && (language || owner)) {
+            content = await this.postContentJson(
+                `${baseUrl}/updateWorkflow`,
+                { contentId: content.id, workflow: body.workflow },
+                `Folder '${body.name}' was not marked as ready by API`,
+            );
+        }
+        return content;
+    },
+    // Sends a POST request with JSON body from the browser (session cookie) and returns the parsed JSON response.
+    async postContentJson(url, body, errorMessage) {
         const result = await this.getBrowser().execute(
             async function (url, body) {
                 try {
@@ -1018,9 +1057,7 @@ module.exports = {
             body,
         );
         if (result.status !== 200) {
-            throw new Error(
-                `Folder '${body.name}' was not created by API: status ${result.status}, ${result.text.substring(0, 300)}`,
-            );
+            throw new Error(`${errorMessage}: status ${result.status}, ${result.text.substring(0, 300)}`);
         }
         return JSON.parse(result.text);
     },
