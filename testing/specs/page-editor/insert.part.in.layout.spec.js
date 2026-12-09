@@ -24,13 +24,10 @@ describe('insert.part.in.layout.spec - test for parts in a layout', function () 
     const CONTROLLER_NAME = appConst.CONTROLLER_NAME.MAIN_REGION;
     const LAYOUT_3_COL = appConst.LAYOUT_NAME.COL_3;
 
-    // Verifies the bug - Wrong descriptor is loaded when clicking on part/layout #8241
-    // https://github.com/enonic/app-contentstudio/issues/8241
-    it(`GIVEN a valid part has been inserted in the left region of '3-col' layout AND the part has been clicked in 'Live Edit' WHEN a part with required config has been inserted in the center region THEN red icon should be displayed only for the second part in 'Page' wizard step`, async () => {
+    it(`GIVEN a valid part has been inserted in the left region of '3-col' layout WHEN a part with required config has been inserted in the center region THEN red icon should be displayed only for the second part in 'Page' wizard step`, async () => {
         let contentWizard = new ContentWizard();
         let pageComponentsWizardStepForm = new PageComponentsWizardStepForm();
         let layoutInspectionPanel = new LayoutInspectionPanel();
-        let liveFormPanel = new LiveFormPanel();
         let partInspectionPanel = new PartInspectionPanel();
         let displayName = contentBuilder.generateRandomName('site');
         SITE = contentBuilder.buildSite(
@@ -54,30 +51,49 @@ describe('insert.part.in.layout.spec - test for parts in a layout', function () 
         await pageComponentsWizardStepForm.selectContextMenuItem(['Insert', 'Part']);
         await partInspectionPanel.waitForOpened();
         await partInspectionPanel.typeNameAndSelectPart(appConst.PART_NAME.CONTENT_TYPES_CITIES_DISTANCE_FACET);
-        // 4. Click on the part in 'Live Edit' twice (the correct descriptor should be loaded, issue #8241):
-        await contentWizard.switchToLiveEditFrame();
-        await liveFormPanel.clickOnPartComponentByName('Cities distances');
-        await liveFormPanel.pause(500);
-        await liveFormPanel.clickOnPartComponentByName('Cities distances');
-        await liveFormPanel.pause(500);
-        await studioUtils.saveScreenshot('part_clicked_valid');
-        await liveFormPanel.switchToParentFrame();
-        // 5. Verify that red icon is not displayed for the valid part in 'Page' wizard step:
+        // 4. Verify that red icon is not displayed for the valid part in 'Page' wizard step:
         let isInvalid = await pageComponentsWizardStepForm.isComponentInvalid(
             appConst.PART_NAME.CONTENT_TYPES_CITIES_DISTANCE_FACET,
         );
         assert.ok(isInvalid === false, 'The part should be valid');
-        // 6. Insert the second part (invalid, its config has a required input) in the center region of the layout:
+        // 5. Insert the second part (invalid, its config has a required input) in the center region of the layout:
         await pageComponentsWizardStepForm.rightClickAndOpenContextMenu(appConst.LAYOUT_REGION.CENTER);
         await pageComponentsWizardStepForm.selectContextMenuItem(['Insert', 'Part']);
         await partInspectionPanel.waitForOpened();
         await partInspectionPanel.typeNameAndSelectPart(appConst.PART_NAME.MY_FIRST_APP_CITY_CREATION);
-        // 7. Verify that red icon is displayed beside the second part in 'Page' wizard step:
+        // 6. Verify that red icon is displayed beside the second part in 'Page' wizard step:
         isInvalid = await pageComponentsWizardStepForm.isComponentInvalid(
             appConst.PART_NAME.MY_FIRST_APP_CITY_CREATION,
         );
         await studioUtils.saveScreenshot('part_in_layout_invalid');
         assert.ok(isInvalid, 'The part should be displayed as invalid');
+    });
+
+    // Verifies the bug - Wrong descriptor is loaded when clicking on part/layout #8241
+    // https://github.com/enonic/app-contentstudio/issues/8241
+    // The bug is reproduced only when the layout is collapsed in the components tree and the part is clicked on the page.
+    it(`GIVEN existing site with parts in a layout is reopened AND the layout is collapsed in 'Page' wizard step WHEN the valid part has been clicked in 'Live Edit' THEN its own descriptor should be loaded in Part Inspection panel AND red icon should not be displayed for the part`, async () => {
+        let contentWizard = new ContentWizard();
+        let pageComponentsWizardStepForm = new PageComponentsWizardStepForm();
+        let liveFormPanel = new LiveFormPanel();
+        let partInspectionPanel = new PartInspectionPanel();
+        const VALID_PART_NAME = appConst.PART_NAME.CONTENT_TYPES_CITIES_DISTANCE_FACET;
+        // 1. Reopen the site and go to 'Page' wizard step, the layout is collapsed after reopening - do not expand it:
+        await studioUtils.selectContentAndOpenWizard(SITE.displayName);
+        await contentWizard.clickOnWizardStep('Page');
+        await pageComponentsWizardStepForm.waitForItemDisplayed(LAYOUT_3_COL);
+        // 2. Click on the valid part on the page in 'Live Edit' (not in the components tree):
+        await contentWizard.switchToLiveEditFrame();
+        await liveFormPanel.clickOnPartComponentByName('Cities distances');
+        await liveFormPanel.switchToParentFrame();
+        // 3. Verify that the descriptor of the clicked part is loaded in Part Inspection panel:
+        await partInspectionPanel.waitForOpened();
+        let selectedPart = await partInspectionPanel.getDropdownSelectedOption();
+        await studioUtils.saveScreenshot('part_clicked_layout_collapsed');
+        assert.equal(selectedPart, VALID_PART_NAME, 'The clicked part should be selected in Part Inspection panel');
+        // 4. Verify that the part gets shown in the components tree and red icon is not displayed for it:
+        let isInvalid = await pageComponentsWizardStepForm.isComponentInvalid(VALID_PART_NAME);
+        assert.ok(isInvalid === false, 'The valid part should not be displayed as invalid after clicking on it');
     });
 
     // Verifies the bug - Fragment created from an invalid part is not marked as invalid in Page Component View #11533
