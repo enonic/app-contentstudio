@@ -154,6 +154,19 @@ describe('publication dialog submit commands', () => {
                 expect(mockPublishContent.mock.calls[0][0].excludedIds.map(String)).toEqual(['d1']);
             });
 
+            it('should name the item published when a ticked one before it has nothing to publish', async () => {
+                $publicationDialog.set({
+                    ...$publicationDialog.get(),
+                    items: [createItem('main', 'Main'), createItem('other', 'Other')],
+                    publishableIds: toIds('other'),
+                });
+
+                await submitPublicationDialog();
+                completeTask('SUCCESS');
+
+                expect(mockNotifySuccess).toHaveBeenCalledExactlyOnceWith('dialog.publish.success.single Other');
+            });
+
             it('should name the ticked item when it is the only one published', async () => {
                 $publicationDialog.set({
                     ...$publicationDialog.get(),

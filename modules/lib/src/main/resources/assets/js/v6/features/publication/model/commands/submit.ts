@@ -3,6 +3,7 @@
 // is created in one call: the dialog waits for it, then closes.
 
 import { parsePrincipalKey } from '@enonic/ui-utils';
+import type { ContentSummary } from '../../../../../app/content/ContentSummary';
 import { IssueType } from '../../../../shared/lib/cms/issue/IssueType';
 import { PublishRequest } from '../../../../../app/issue/PublishRequest';
 import { publishContent, type PublishContentParams } from '../../../../entities/content/api/publish.api';
@@ -18,6 +19,7 @@ import {
     $publicationPublishableCount,
     getPublicationExcludedIds,
     getPublicationIncludedItems,
+    type PublicationDialogStore,
 } from '../publicationDialog.store';
 import {
     $isPublicationScheduleOpen,
@@ -86,7 +88,7 @@ async function publishItems({ message, schedule }: PublishOptions): Promise<void
     const items = getPublicationIncludedItems(state);
     const ids = items.map((item) => item.getContentId());
     const count = $publicationPublishableCount.get();
-    const name = items[0]?.getDisplayName() || items[0]?.getPath()?.toString() || '';
+    const name = getPublishedName(state, items);
     const isScheduled = schedule != null;
 
     // A load that waits for more events would change what is on screen behind the progress.
@@ -194,6 +196,19 @@ function failSubmit(sessionId: number, text: string): void {
     $publicationDialog.setKey('submitting', undefined);
     // The events were ignored meanwhile, so the list may be behind.
     void loadPublicationDialogData();
+}
+
+// The name for the message about a single item: the one with something to publish, which
+// need not be the first ticked one.
+function getPublishedName(
+    { dependants, publishableIds, excludedDependantIds }: PublicationDialogStore,
+    items: ContentSummary[],
+): string {
+    const [id] = publishableIds.filter((publishableId) => !hasContentIdInIds(publishableId, excludedDependantIds));
+    const published = id && [...items, ...dependants].find((item) => item.getContentId().equals(id));
+    const item = published || items[0];
+
+    return item?.getDisplayName() || item?.getPath()?.toString() || '';
 }
 
 function getSuccessText(isScheduled: boolean, count: number, name: string): string {

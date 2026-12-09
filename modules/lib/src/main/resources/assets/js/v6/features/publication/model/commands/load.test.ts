@@ -237,6 +237,28 @@ describe('publication dialog load commands', () => {
             expect(appliedExcludedDependantIds).toEqual([]);
         });
 
+        it('should show the excluded dependencies again once none is left applied', async () => {
+            const ids = createIds(2);
+            exclude([ids[0]]);
+            $publicationDialog.setKey('showExcluded', false);
+            mockResolved(ids, [ids[0]]);
+
+            await loadPublicationDialogData();
+
+            expect($publicationDialog.get().showExcluded).toBe(true);
+        });
+
+        it('should keep the excluded dependencies hidden while one is still applied', async () => {
+            const ids = createIds(2);
+            exclude([ids[0]]);
+            $publicationDialog.setKey('showExcluded', false);
+            mockResolved(ids);
+
+            await loadPublicationDialogData();
+
+            expect($publicationDialog.get().showExcluded).toBe(false);
+        });
+
         it('should keep the list shown while it loads again', async () => {
             const ids = createIds(2);
             mockResolved(ids);
@@ -399,6 +421,17 @@ describe('publication dialog load commands', () => {
             await loadPublicationDialogData();
 
             expect($publicationDialog.get()).toMatchObject({ loading: false, failed: true, dependants: [] });
+        });
+
+        it('should mark the load as failed when resolving throws', async () => {
+            vi.spyOn(console, 'error').mockImplementation(() => undefined);
+            mockResolvePublishDependencies.mockImplementation(() => {
+                throw new Error('boom');
+            });
+
+            await loadPublicationDialogData();
+
+            expect($publicationDialog.get()).toMatchObject({ loading: false, failed: true });
         });
 
         it('should mark the load as failed when the summaries cannot be loaded', async () => {
