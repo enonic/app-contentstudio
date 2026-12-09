@@ -92,7 +92,7 @@ function fetchUnpublishedChildren(items: readonly ContentSummary[]): ResultAsync
 
 /**
  * Re-reads the facts for the current items; a newer call supersedes the answers of an older one.
- * Permissions and unpublished descendants are asked together and written at once.
+ * The permissions are written as they arrive; the answer on unpublished descendants follows them.
  */
 export function refreshBrowseActions(): void {
     clearTimeout(pendingRefresh);
@@ -104,27 +104,23 @@ export function refreshBrowseActions(): void {
     const id = ++requestId;
     trackedItems = items;
 
-    // ! Started before the permissions are in: writing them first would show "Publish tree"
-    // ! as the main action until the descendants answer turns it into "Publish".
     const unpublishedChildren = fetchUnpublishedChildren(items);
 
     void fetchPermittedActions(
         items.map((item) => item.getId()),
         items.length === 0 ? ROOT_PERMISSIONS : ITEM_PERMISSIONS,
-    )
-        .andThen((permissions) =>
-            unpublishedChildren.map((hasUnpublishedChildren): BrowseActionFacts => ({
-                items,
-                permissions,
-                hasUnpublishedChildren,
-            })),
-        )
-        .match((facts) => {
-            if (id !== requestId) return;
+    ).match((permissions) => {
+        if (id !== requestId) return;
 
-            $browseActionFacts.set(facts);
-            checkChildrenAllowed(id, facts);
-        }, handleError);
+        // The same items read again keep their last answer until the new one is in.
+        const last = $browseActionFacts.get();
+        const lastAnswer = isSameItems(items, last.items) ? last.hasUnpublishedChildren : undefined;
+        const facts: BrowseActionFacts = { items, permissions, hasUnpublishedChildren: lastAnswer };
+
+        $browseActionFacts.set(facts);
+        checkChildrenAllowed(id, facts);
+        void unpublishedChildren.map((answer) => mergeFacts(id, { hasUnpublishedChildren: answer }));
+    }, handleError);
 }
 
 function refreshForProject(): void {
