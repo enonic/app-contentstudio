@@ -21,12 +21,14 @@ export const shouldSkipPrincipal = (principal: Principal): boolean => isSystemUs
 
 export type UsePrincipalSearchResult = {
     options: PrincipalOption[];
+    query: string;
     loadOptions: (query: string) => Promise<void>;
     handleSearchChange: (value: string) => void;
 };
 
 export const usePrincipalSearch = (): UsePrincipalSearchResult => {
     const [options, setOptions] = useState<PrincipalOption[]>([]);
+    const [answeredQuery, setAnsweredQuery] = useState('');
     const requestIdRef = useRef(0);
 
     const loadOptions = useCallback(async (query: string): Promise<void> => {
@@ -38,6 +40,7 @@ export const usePrincipalSearch = (): UsePrincipalSearchResult => {
             console.error(result.error);
             if (requestId === requestIdRef.current) {
                 setOptions([]);
+                setAnsweredQuery(query);
             }
             return;
         }
@@ -51,6 +54,7 @@ export const usePrincipalSearch = (): UsePrincipalSearchResult => {
             .map(buildPrincipalOption);
 
         setOptions(nextOptions);
+        setAnsweredQuery(query);
     }, []);
 
     useEffect(() => {
@@ -64,7 +68,7 @@ export const usePrincipalSearch = (): UsePrincipalSearchResult => {
         [loadOptions],
     );
 
-    return { options, loadOptions, handleSearchChange };
+    return { options, query: answeredQuery, loadOptions, handleSearchChange };
 };
 
 export type UsePrincipalSelectionParams = {
