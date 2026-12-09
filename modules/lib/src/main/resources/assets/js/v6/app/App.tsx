@@ -25,7 +25,10 @@ import { setActiveProjectResolver } from '../shared/lib/url/cms';
 import { $isWizard } from '../shared/app-state/app.store';
 import { getRequestProjectId } from '../entities/project';
 import { BrowsePage } from '../pages/browse/BrowsePage';
+import { setBrowseSidebarOpen } from '../pages/browse/model/browseSidebar.store';
 import { WizardPage } from '../pages/wizard/ui/WizardPage';
+import { BROWSE_MAIN_ID, PRIMARY_CONTENT_FOCUS_SELECTOR, WIZARD_MAIN_ID } from '../shared/lib/dom/mainContent';
+import { SkipToContent } from '../shared/ui/SkipToContent';
 
 const APP_NAME = 'App';
 
@@ -36,7 +39,16 @@ const APP_NAME = 'App';
 const App = (): ReactElement => {
     const isWizard = useStore($isWizard);
 
-    return isWizard ? <WizardPage /> : <BrowsePage />;
+    return (
+        <>
+            <SkipToContent
+                targetId={isWizard ? WIZARD_MAIN_ID : BROWSE_MAIN_ID}
+                primaryTargetSelector={isWizard ? undefined : PRIMARY_CONTENT_FOCUS_SELECTOR}
+                onBeforeFocus={isWizard ? undefined : () => setBrowseSidebarOpen(false)}
+            />
+            {isWizard ? <WizardPage /> : <BrowsePage />}
+        </>
+    );
 };
 
 App.displayName = APP_NAME;
@@ -76,7 +88,7 @@ export function mountApp(): void {
     host = document.createElement('div');
     host.dataset.component = APP_NAME;
     host.className = 'contents';
-    document.body.appendChild(host);
+    document.body.prepend(host);
 
     render(
         <IdProvider prefix={APP_NAME}>

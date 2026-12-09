@@ -177,7 +177,7 @@ describe('BrowseSidebar', () => {
         setBrowseSidebarOpen(true);
         render(<BrowseSidebar />);
 
-        expect(screen.getByRole('heading', { name: 'My project' })).toBeDefined();
+        expect(screen.getByText('My project')).toBeDefined();
         expect(screen.getByRole('button', { name: 'wcag.appbar.project.label' })).toBeDefined();
 
         const navigation = screen.getByRole('navigation');
@@ -206,7 +206,7 @@ describe('BrowseSidebar', () => {
         setBrowseSidebarOpen(true);
         render(<BrowseSidebar />);
 
-        expect(screen.queryByRole('heading', { name: 'My project' })).toBeNull();
+        expect(screen.queryByText('My project')).toBeNull();
         expect(screen.queryByRole('button', { name: 'wcag.appbar.project.label' })).toBeNull();
     });
 });

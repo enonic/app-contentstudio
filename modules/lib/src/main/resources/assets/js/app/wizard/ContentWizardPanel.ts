@@ -203,8 +203,6 @@ export class ContentWizardPanel extends WizardPanel<Content> {
     constructor(params: ContentWizardPanelParams, cls?: string) {
         super(params);
 
-        this.getEl().setAttribute('role', 'main');
-
         if (cls) {
             this.addClass(cls);
         }

@@ -573,6 +573,7 @@ export const ContentTreeList = ({
                     <ContextMenuWrapper>
                         <Virtuoso<ContentFlatNode>
                             ref={virtuosoRef}
+                            data-primary-content-focus
                             data={visibleItems}
                             className={cn('h-full px-5 py-2.5 bg-surface-neutral', containerClassName)}
                             components={virtuosoComponents}
