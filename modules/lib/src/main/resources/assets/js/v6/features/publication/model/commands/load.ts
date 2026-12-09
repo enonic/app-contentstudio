@@ -35,46 +35,51 @@ export async function loadPublicationDialogData(): Promise<void> {
 
     patchDialog({ loading: true, failed: false });
 
-    // ? Every unticked item is sent as excluded: which of them a ticked one requires is only
-    // ? known by the answer.
-    const resolved = await resolveAppliedPublishDependencies({
-        ids,
-        excludeChildrenIds: state.excludeChildrenIds.filter((id) => hasContentIdInIds(id, ids)),
-        excludedIds: [...appliedExcludedDependantIds, ...excludedItemIds],
-    });
-    if (currentRun !== runId) return;
-    if (resolved.isErr()) return markLoadFailed();
+    try {
+        // ? Every unticked item is sent as excluded: which of them a ticked one requires is only
+        // ? known by the answer.
+        const resolved = await resolveAppliedPublishDependencies({
+            ids,
+            excludeChildrenIds: state.excludeChildrenIds.filter((id) => hasContentIdInIds(id, ids)),
+            excludedIds: [...appliedExcludedDependantIds, ...excludedItemIds],
+        });
+        if (currentRun !== runId) return;
+        if (resolved.isErr()) return markLoadFailed();
 
-    // `maxResult` has every dependency; `minResult` is the answer for the applied selection.
-    // An unticked item is not an unticked dependency: it is listed among them only when required.
-    const { maxResult, minResult } = resolved.value;
-    const hiddenIds = findUnreachedIds(
-        maxResult.getDependants(),
-        minResult.getDependants(),
-        appliedExcludedDependantIds,
-    );
-    const dependantIds = maxResult.getDependants().filter((id) => !hasContentIdInIds(id, hiddenIds));
-    const requiredDependantIds = minResult.getRequired();
-    const invalidIds = minResult.getInvalid();
+        // `maxResult` has every dependency; `minResult` is the answer for the applied selection.
+        // An unticked item is not an unticked dependency: it is listed among them only when required.
+        const { maxResult, minResult } = resolved.value;
+        const hiddenIds = findUnreachedIds(
+            maxResult.getDependants(),
+            minResult.getDependants(),
+            appliedExcludedDependantIds,
+        );
+        const dependantIds = maxResult.getDependants().filter((id) => !hasContentIdInIds(id, hiddenIds));
+        const requiredDependantIds = minResult.getRequired();
+        const invalidIds = minResult.getInvalid();
 
-    const { summaries, failed } = await fetchDependantWindowSlice(dependantIds, 0);
-    if (currentRun !== runId) return;
-    if (failed) return markLoadFailed();
+        const { summaries, failed } = await fetchDependantWindowSlice(dependantIds, 0);
+        if (currentRun !== runId) return;
+        if (failed) return markLoadFailed();
 
-    patchDialog({
-        loading: false,
-        loaded: true,
-        dependants: orderSummariesByIds(summaries, dependantIds),
-        dependantIds,
-        dependantWindow: Math.min(DEPENDANT_LOAD_SIZE, dependantIds.length),
-        requiredDependantIds,
-        invalidIds,
-        inProgressIds: minResult.getInProgress().filter((id) => !hasContentIdInIds(id, invalidIds)),
-        notPublishableIds: minResult.getNotPublishable(),
-        publishableIds: maxResult.getPublishable().filter((id) => !hasContentIdInIds(id, hiddenIds)),
-        schedulable: minResult.isSchedulable(),
-        ...pruneExclusions(dependantIds, requiredDependantIds),
-    });
+        patchDialog({
+            loading: false,
+            loaded: true,
+            dependants: orderSummariesByIds(summaries, dependantIds),
+            dependantIds,
+            dependantWindow: Math.min(DEPENDANT_LOAD_SIZE, dependantIds.length),
+            requiredDependantIds,
+            invalidIds,
+            inProgressIds: minResult.getInProgress().filter((id) => !hasContentIdInIds(id, invalidIds)),
+            notPublishableIds: minResult.getNotPublishable(),
+            publishableIds: maxResult.getPublishable().filter((id) => !hasContentIdInIds(id, hiddenIds)),
+            schedulable: minResult.isSchedulable(),
+            ...pruneExclusions(dependantIds, requiredDependantIds),
+        });
+    } catch (error) {
+        console.error(error);
+        if (currentRun === runId) markLoadFailed();
+    }
 }
 
 /**
@@ -98,7 +103,7 @@ export function cancelPublicationDialogLoad(): void {
 // * Internal
 // *
 
-type Exclusions = Pick<PublicationDialogStore, 'excludedDependantIds' | 'appliedExcludedDependantIds'>;
+type Exclusions = Pick<PublicationDialogStore, 'excludedDependantIds' | 'appliedExcludedDependantIds' | 'showExcluded'>;
 
 // Number of the latest load. An answer that belongs to an older number is dropped.
 let runId = 0;
@@ -118,11 +123,14 @@ function findUnreachedIds(allIds: ContentId[], reachedIds: ContentId[], excluded
 }
 
 // Drops the exclusions of dependencies that are gone from the list or have become required.
+// With none left applied there is nothing to hide, so the next one excluded stays listed.
 function pruneExclusions(dependantIds: ContentId[], requiredIds: ContentId[]): Exclusions {
-    const { excludedDependantIds, appliedExcludedDependantIds } = $publicationDialog.get();
+    const { excludedDependantIds, appliedExcludedDependantIds, showExcluded } = $publicationDialog.get();
+    const appliedIds = pruneExcludedDependantIds(appliedExcludedDependantIds, dependantIds, requiredIds);
 
     return {
         excludedDependantIds: pruneExcludedDependantIds(excludedDependantIds, dependantIds, requiredIds),
-        appliedExcludedDependantIds: pruneExcludedDependantIds(appliedExcludedDependantIds, dependantIds, requiredIds),
+        appliedExcludedDependantIds: appliedIds,
+        showExcluded: showExcluded || appliedIds.length === 0,
     };
 }

@@ -8,8 +8,11 @@ import { cancelPublicationDialogLoad, loadPublicationDialogData } from './load';
 /**
  * Opens the dialog for the given items on its first step, with empty fields, and loads their
  * dependencies. With `includeChildren`, the children of every item come along as dependencies.
+ * Does nothing without items, or while the dialog is open.
  */
 export function openPublicationDialog(items: readonly ContentSummary[], includeChildren = false): void {
+    if (items.length === 0 || $publicationDialog.get().open) return;
+
     sessionId += 1;
 
     $publicationFields.set({ ...INITIAL_PUBLICATION_FIELDS_STATE });

@@ -108,6 +108,23 @@ describe('publication dialog open commands', () => {
             expect($publicationFields.get()).toEqual(INITIAL_PUBLICATION_FIELDS_STATE);
         });
 
+        it('should do nothing without items', () => {
+            openPublicationDialog([]);
+
+            expect($publicationDialog.get().open).toBe(false);
+            expect(mockLoad).not.toHaveBeenCalled();
+        });
+
+        it('should do nothing while the dialog is open', () => {
+            const items = [createItem('a')];
+            openPublicationDialog(items);
+
+            openPublicationDialog([createItem('b')]);
+
+            expect($publicationDialog.get().items).toEqual(items);
+            expect(mockLoad).toHaveBeenCalledOnce();
+        });
+
         it('should load the dependencies of the items', () => {
             openPublicationDialog([createItem('a')]);
 

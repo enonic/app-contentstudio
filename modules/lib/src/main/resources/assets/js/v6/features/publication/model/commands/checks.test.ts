@@ -230,6 +230,7 @@ describe('publication dialog checks commands', () => {
             $publicationDialog.setKey('inProgressIds', toIds('d0'));
 
             const marking = markPublicationInProgressAsReady();
+            closePublicationDialog();
             openPublicationDialog([createItem('other', 'Other')]);
             mockLoad.mockReset();
             await marking;
