@@ -8,7 +8,6 @@ import { type PublicationDialogStep } from '../../model/publicationDialog.store'
 import { $isPublicationSubmitAllowed } from '../../model/publicationFields.store';
 import { PublicationSummaryChecksEntry } from '../summary/PublicationSummaryChecksEntry';
 import { PublicationSummaryInfoEntry } from '../summary/PublicationSummaryInfoEntry';
-import { PublicationSummaryOfflineEntry } from '../summary/PublicationSummaryOfflineEntry';
 import { PublicationSummaryOnlineEntry } from '../summary/PublicationSummaryOnlineEntry';
 import { PublicationSummaryPublicationEntry } from '../summary/PublicationSummaryPublicationEntry';
 import { PublicationSummaryPublishingEntry } from '../summary/PublicationSummaryPublishingEntry';
@@ -28,7 +27,6 @@ export const PublicationSummaryStep = (): ReactElement => {
                 <PublicationSummaryInfoEntry />
                 <PublicationSummaryChecksEntry />
                 <PublicationSummaryOnlineEntry />
-                <PublicationSummaryOfflineEntry />
                 <PublicationSummaryPublishingEntry />
             </Timeline>
         </Dialog.StepContent>
