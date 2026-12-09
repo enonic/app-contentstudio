@@ -46,6 +46,7 @@ export const PublicationItemsStep = (): ReactElement => {
         dependantIds,
         loading,
         excludedDependantIds,
+        appliedExcludedDependantIds,
         requiredDependantIds,
         showExcluded,
         invalidIds,
@@ -59,6 +60,7 @@ export const PublicationItemsStep = (): ReactElement => {
             'dependantIds',
             'loading',
             'excludedDependantIds',
+            'appliedExcludedDependantIds',
             'requiredDependantIds',
             'showExcluded',
             'invalidIds',
@@ -82,6 +84,9 @@ export const PublicationItemsStep = (): ReactElement => {
     const allExcludedMessage = useI18n('dialog.dependencies.allExcluded');
 
     const hasDependencies = dependantIds.length > 0;
+    const isDependantStatusKnown = (item: ContentSummary): boolean =>
+        !hasContentIdInIds(item.getContentId(), excludedDependantIds) &&
+        !hasContentIdInIds(item.getContentId(), appliedExcludedDependantIds);
     const checks = { invalidIds, inProgressIds, notPublishableIds };
     const isOneItemIncluded = items.length - excludedItemIds.length === 1;
 
@@ -194,9 +199,9 @@ export const PublicationItemsStep = (): ReactElement => {
                                         }
                                     />
                                     <ContentRow.Label action="edit" hideStatus={isStatusColumnShown} />
-                                    {/* Blank when unticked: the checks are of what is published. */}
+                                    {/* Blank when unticked, and when ticked again but not applied yet: */}
                                     <ContentRow.Cell interactive={false} className={ITEM_STATUS_CELL_CLASS_NAME}>
-                                        {!hasContentIdInIds(item.getContentId(), excludedDependantIds) && (
+                                        {isDependantStatusKnown(item) && (
                                             <PublicationItemStatus
                                                 blockers={getPublicationItemBlockers(
                                                     item.getContentId(),
