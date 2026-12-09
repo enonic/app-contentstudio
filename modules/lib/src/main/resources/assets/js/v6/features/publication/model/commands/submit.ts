@@ -25,15 +25,24 @@ import {
     $publicationAction,
     $publicationFields,
 } from '../publicationFields.store';
+import { refreshPublicationScheduleCheck } from './fields';
 import { cancelPublicationDialogLoad, loadPublicationDialogData } from './load';
 import { closePublicationDialog, getPublicationDialogSessionId } from './open';
+import { setPublicationDialogStep } from './steps';
 
 /**
  * Runs what the second step was filled for: publishes the items, now or at the dates entered,
- * or asks the assignees to. Does nothing while the dialog cannot be submitted.
+ * or asks the assignees to. Does nothing while the dialog cannot be submitted, and goes back
+ * to the second step when a date of the schedule has passed since it was entered.
  */
 export async function submitPublicationDialog(): Promise<void> {
     if (!$isPublicationSubmitAllowed.get()) return;
+
+    refreshPublicationScheduleCheck();
+    if (!$isPublicationSubmitAllowed.get()) {
+        setPublicationDialogStep('publishing');
+        return;
+    }
 
     const action = $publicationAction.get();
     if (action === 'request') {

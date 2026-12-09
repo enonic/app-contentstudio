@@ -33,6 +33,9 @@ export type PublicationFieldsStore = {
     scheduleFromError: string | undefined;
     scheduleToError: string | undefined;
 
+    // When the dates were last checked against the clock on submit
+    scheduleCheckedAt: number;
+
     // Title and comment
     title: string;
     comment: string;
@@ -76,6 +79,9 @@ export const INITIAL_PUBLICATION_FIELDS_STATE: PublicationFieldsStore = {
     scheduleFromError: undefined,
     scheduleToError: undefined,
 
+    // When the dates were last checked against the clock on submit
+    scheduleCheckedAt: 0,
+
     // Title and comment
     title: '',
     comment: '',
@@ -100,7 +106,7 @@ export const $isPublicationScheduleOpen = computed(
 
 /**
  * What is wrong with the dates entered, while the schedule is asked for.
- * Checked against the time the fields last changed.
+ * Checked against the time the fields last changed, or the dialog was last submitted.
  */
 export const $publicationScheduleProblem = computed(
     [$isPublicationScheduleOpen, $publicationFields],

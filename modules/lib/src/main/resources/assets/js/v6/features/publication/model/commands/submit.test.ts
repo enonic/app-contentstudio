@@ -4,7 +4,11 @@ import { ContentId } from '../../../../../app/content/ContentId';
 import type { ContentSummary } from '../../../../../app/content/ContentSummary';
 import { IssueType } from '../../../../shared/lib/cms/issue/IssueType';
 import { $publicationDialog, INITIAL_PUBLICATION_DIALOG_STATE } from '../publicationDialog.store';
-import { $publicationFields, INITIAL_PUBLICATION_FIELDS_STATE } from '../publicationFields.store';
+import {
+    $isPublicationSubmitAllowed,
+    $publicationFields,
+    INITIAL_PUBLICATION_FIELDS_STATE,
+} from '../publicationFields.store';
 import { closePublicationDialog } from './open';
 import { publishPublicationItemsNow, submitPublicationDialog } from './submit';
 
@@ -107,6 +111,7 @@ describe('publication dialog submit commands', () => {
     afterEach(() => {
         closePublicationDialog();
         vi.restoreAllMocks();
+        vi.useRealTimers();
     });
 
     describe('submitPublicationDialog', () => {
@@ -273,6 +278,21 @@ describe('publication dialog submit commands', () => {
                 await submitPublicationDialog();
 
                 expect(mockPublishContent.mock.calls[0][0].schedule).toEqual({ from: undefined, to: TO });
+            });
+
+            it('should send nothing and go back to the second step when "online to" has passed meanwhile', async () => {
+                vi.useFakeTimers();
+                vi.setSystemTime(new Date(TO.getTime() - 60_000));
+                setFields({ scheduleChecked: true, scheduleTo: TO, comment: 'Later' });
+                $publicationDialog.setKey('step', 'summary');
+                // Checked while the date was still ahead, as when it was typed.
+                expect($isPublicationSubmitAllowed.get()).toBe(true);
+                vi.setSystemTime(new Date(TO.getTime() + 60_000));
+
+                await submitPublicationDialog();
+
+                expect(mockPublishContent).not.toHaveBeenCalled();
+                expect($publicationDialog.get()).toMatchObject({ step: 'publishing', submitting: undefined });
             });
 
             it('should be submitting a schedule, with its task', async () => {
