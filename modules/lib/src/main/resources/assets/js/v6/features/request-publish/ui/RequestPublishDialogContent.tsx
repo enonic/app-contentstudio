@@ -85,7 +85,7 @@ export const RequestPublishDialogContent = (): ReactElement => {
     const { allowContentUpdate } = useStore($config, { keys: ['allowContentUpdate'] });
 
     const dialogTitle = useI18n('action.requestPublish');
-    const titleLabel = `${useI18n('field.title')} *`;
+    const titleLabel = useI18n('field.title');
     const addCommentLabel = useI18n('field.comment.aria.label');
     const assigneesLabel = useI18n('dialog.requestPublish.assignees');
     const itemsLabel = useI18n('field.items');
@@ -174,6 +174,7 @@ export const RequestPublishDialogContent = (): ReactElement => {
                 <div className="flex min-h-0 flex-col gap-7.5 px-5">
                     <Input
                         label={titleLabel}
+                        aria-required={true}
                         ref={titleInputRef}
                         value={title}
                         onInput={(event) => setRequestPublishTitle(event.currentTarget.value)}

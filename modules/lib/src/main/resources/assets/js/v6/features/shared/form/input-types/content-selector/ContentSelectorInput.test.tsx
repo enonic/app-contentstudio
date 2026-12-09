@@ -35,7 +35,11 @@ vi.mock('../hooks', () => ({
         handleSelectionChange: vi.fn(),
     }),
 }));
-vi.mock('../../../selectors/content', () => ({ ContentCombobox: () => null }));
+vi.mock('../../../selectors/content', () => ({
+    ContentCombobox: (props: { 'aria-label'?: string; 'aria-required'?: boolean }) => (
+        <input aria-label={props['aria-label']} aria-required={props['aria-required']} />
+    ),
+}));
 vi.mock('../../../selectors/shared/combobox/ContentRow', () => ({ ContentRow: () => null }));
 vi.mock('./ContentSelectorInputAddButton', () => ({ ContentSelectorInputAddButton: () => null }));
 vi.mock('./ContentSelectorDescriptor', () => ({ CONTENT_SELECTOR_SCOPE_REQUIREMENT: {} }));
@@ -86,6 +90,7 @@ const tooltips = (): string[] =>
 
 describe('ContentSelectorInput', () => {
     beforeEach(() => {
+        selection.splice(0, selection.length, 'first');
         setPhrases({
             'action.edit': 'action.edit',
             'action.remove': 'action.remove',
@@ -98,6 +103,29 @@ describe('ContentSelectorInput', () => {
         cleanup();
         setPhrases({});
         vi.useRealTimers();
+    });
+
+    it('requires a selection only while the schema minimum is missing', () => {
+        const occurrences = Occurrences.minmax(2, 0);
+        selection.splice(0);
+        const { rerender } = render(<ContentSelectorInput {...props} occurrences={occurrences} />);
+        const draft = screen.getByRole('textbox', { name: 'Related' });
+        expect(draft.getAttribute('aria-required')).toBe('true');
+
+        selection.push('first');
+        rerender(<ContentSelectorInput {...props} occurrences={occurrences} />);
+        expect(draft.getAttribute('aria-required')).toBe('true');
+
+        selection.push('second');
+        rerender(<ContentSelectorInput {...props} occurrences={occurrences} />);
+        expect(draft.hasAttribute('aria-required')).toBe(false);
+
+        selection.pop();
+        rerender(<ContentSelectorInput {...props} occurrences={occurrences} />);
+        expect(draft.getAttribute('aria-required')).toBe('true');
+
+        rerender(<ContentSelectorInput {...props} occurrences={Occurrences.minmax(0, 0)} />);
+        expect(draft.hasAttribute('aria-required')).toBe(false);
     });
 
     it('should show the workflow status of a single selected content on keyboard focus', async () => {

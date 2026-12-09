@@ -28,6 +28,8 @@ export const ImageSelectorInput = (props: SelfManagedComponentProps<ImageSelecto
 
     return (
         <ImageSelector
+            aria-required={props.occurrences.minimumBreached(selection.length) || undefined}
+            aria-label={props.input.getLabel() || props.input.getName()}
             selection={selection}
             onSelectionChange={handleSelectionChange}
             canAdd={canAdd}
