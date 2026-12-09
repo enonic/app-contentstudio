@@ -18,7 +18,7 @@ export const PublicationInProgressWarning = (): ReactElement => {
     const { inProgressIds } = useStore($publicationDialog, { keys: ['inProgressIds'] });
     const { allowContentUpdate } = useStore($config, { keys: ['allowContentUpdate'] });
     const isExcludable = useStore($isPublicationInProgressExcludable);
-    const text = useI18n('dialog.statusBar.error.inProgress.text');
+    const text = useI18n('dialog.publication.item.inProgress');
     const excludeLabel = useI18n('action.exclude');
     const markAsReadyLabel = useI18n('action.markAsReady');
 

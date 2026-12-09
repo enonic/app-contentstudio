@@ -14,7 +14,7 @@ const PUBLICATION_PERMISSIONS_WARNING_NAME = 'PublicationPermissionsWarning';
 export const PublicationPermissionsWarning = (): ReactElement => {
     const { notPublishableIds } = useStore($publicationDialog, { keys: ['notPublishableIds'] });
     const isExcludable = useStore($isPublicationNotPublishableExcludable);
-    const text = useI18n('dialog.statusBar.error.noPermissions.text');
+    const text = useI18n('dialog.publication.item.noPermission');
     const excludeLabel = useI18n('action.exclude');
 
     return (
