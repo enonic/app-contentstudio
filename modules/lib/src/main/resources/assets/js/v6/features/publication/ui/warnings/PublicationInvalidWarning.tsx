@@ -14,7 +14,7 @@ const PUBLICATION_INVALID_WARNING_NAME = 'PublicationInvalidWarning';
 export const PublicationInvalidWarning = (): ReactElement => {
     const { invalidIds } = useStore($publicationDialog, { keys: ['invalidIds'] });
     const isExcludable = useStore($isPublicationInvalidExcludable);
-    const text = useI18n('dialog.statusBar.error.invalid.text');
+    const text = useI18n('dialog.publication.item.invalid');
     const excludeLabel = useI18n('action.exclude');
 
     return (
