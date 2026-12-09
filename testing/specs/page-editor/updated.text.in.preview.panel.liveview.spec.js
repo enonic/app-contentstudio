@@ -61,9 +61,9 @@ describe('updated.text.in.preview.panel.liveview.spec - verify that text is upda
         // 6. Switch to Content Browse panel:
         await studioUtils.doSwitchToContentBrowsePanel();
         // 7. Verify the inserted text in LiveView in Preview panel:
-        await contentItemPreviewPanel.switchToTextFrame();
-        let actualText = await contentItemPreviewPanel.getTextFromTextComponent(0);
+        let actualText = await contentItemPreviewPanel.waitForTextInTextComponent(TEST_TEXT_1);
         assert.equal(actualText, TEST_TEXT_1, 'The inserted text should be displayed in the preview panel');
+        await contentItemPreviewPanel.switchToParentFrame();
         // 8. Switch to the site again:
         await studioUtils.switchToContentTabWindow(SITE.displayName);
         // 9. Update the text in text-component:
@@ -77,9 +77,8 @@ describe('updated.text.in.preview.panel.liveview.spec - verify that text is upda
         // await contentWizard.waitForNotificationMessage();
         // 11. Switch to Content Browse panel:
         await studioUtils.doSwitchToContentBrowsePanel();
-        // 12. Verify the updated text in LiveView in Preview panel:
-        await contentItemPreviewPanel.switchToTextFrame();
-        actualText = await contentItemPreviewPanel.getTextFromTextComponent(0);
+        // 12. Verify that the text gets updated in LiveView in Preview panel:
+        actualText = await contentItemPreviewPanel.waitForTextInTextComponent(TEST_TEXT_2);
         assert.equal(actualText, TEST_TEXT_2, 'The updated text should be displayed in the preview panel');
     });
 

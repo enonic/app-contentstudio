@@ -360,6 +360,47 @@ class ContentItemPreviewPanel extends Page {
             );
         }
     }
+
+    // Waits until the text component in Live View shows the expected text, returns the actual text.
+    // The preview is refreshed asynchronously after the content is saved in the wizard and its iframe may be reloaded,
+    // so the frame is located again on every attempt. Call it from the main document - the method switches to the
+    // text frame itself and stays in it.
+    async waitForTextInTextComponent(expectedText, index = 0) {
+        let frameLocator = xpath.container + "//iframe[contains(@class,'text')]";
+        let textLocator = "//section[@data-portal-component-type='text']/p";
+        let actualText = null;
+        try {
+            await this.getBrowser().waitUntil(
+                async () => {
+                    try {
+                        await this.getBrowser().switchFrame(null);
+                        let frames = await this.getDisplayedElements(frameLocator);
+                        if (frames.length === 0) {
+                            return false;
+                        }
+                        await this.getBrowser().switchFrame(frames[0]);
+                        let txtComponents = await this.findElements(textLocator);
+                        if (txtComponents.length <= index) {
+                            return false;
+                        }
+                        actualText = await txtComponents[index].getText();
+                        return actualText === expectedText;
+                    } catch (err) {
+                        // the iframe is being reloaded
+                        return false;
+                    }
+                },
+                { timeout: appConst.mediumTimeout, interval: 500 },
+            );
+            return actualText;
+        } catch (err) {
+            await this.handleError(
+                `Preview Panel, text component - expected text: '${expectedText}', actual text: '${actualText}'`,
+                'err_text_component_live_view',
+                err,
+            );
+        }
+    }
 }
 
 module.exports = ContentItemPreviewPanel;
