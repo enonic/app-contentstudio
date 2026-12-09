@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ContentId } from '../../../../../app/content/ContentId';
+import { ContentPath } from '../../../../../app/content/ContentPath';
 import type { ContentSummary } from '../../../../../app/content/ContentSummary';
+import { $config } from '../../../../shared/config/config.store';
 import { $publicationDialog, INITIAL_PUBLICATION_DIALOG_STATE } from '../publicationDialog.store';
 import { setPublicationItemChildrenIncluded, setPublicationItemIncluded } from './items';
 
@@ -8,14 +10,18 @@ const { mockLoad } = vi.hoisted(() => ({ mockLoad: vi.fn() }));
 
 vi.mock('./load', () => ({ loadPublicationDialogData: mockLoad }));
 
-const createItem = (id: string): ContentSummary =>
-    ({ getId: () => id, getContentId: () => new ContentId(id) }) as unknown as ContentSummary;
+const createItem = (id: string, path = `/${id}`): ContentSummary =>
+    ({
+        getId: () => id,
+        getContentId: () => new ContentId(id),
+        getPath: () => ContentPath.create().fromString(path).build(),
+    }) as unknown as ContentSummary;
 
 const openWith = (...ids: string[]): void => {
     $publicationDialog.set({
         ...INITIAL_PUBLICATION_DIALOG_STATE,
         open: true,
-        items: ids.map(createItem),
+        items: ids.map((id) => createItem(id)),
     });
 };
 
@@ -24,6 +30,10 @@ const itemIds = (): string[] => $publicationDialog.get().items.map((item) => ite
 const excludedItemIds = (): string[] => $publicationDialog.get().excludedItemIds.map(String);
 
 const excludeChildrenIds = (): string[] => $publicationDialog.get().excludeChildrenIds.map(String);
+
+const excludedDependantIds = (): string[] => $publicationDialog.get().excludedDependantIds.map(String);
+
+const appliedExcludedDependantIds = (): string[] => $publicationDialog.get().appliedExcludedDependantIds.map(String);
 
 describe('publication dialog items commands', () => {
     beforeEach(() => {
@@ -107,6 +117,35 @@ describe('publication dialog items commands', () => {
 
             expect(excludeChildrenIds()).toEqual(['b']);
             expect(mockLoad).toHaveBeenCalledOnce();
+        });
+
+        describe('with dependencies listed', () => {
+            const ids = [new ContentId('child'), new ContentId('other')];
+
+            beforeEach(() => {
+                $config.setKey('excludeDependencies', true);
+                $publicationDialog.set({
+                    ...$publicationDialog.get(),
+                    dependants: [createItem('child', '/a/child'), createItem('other', '/b/other')],
+                    excludedDependantIds: ids,
+                    appliedExcludedDependantIds: ids,
+                });
+            });
+
+            it('should tick the children that were listed as dependencies', () => {
+                setPublicationItemChildrenIncluded(new ContentId('a'), true);
+
+                expect(excludedDependantIds()).toEqual(['other']);
+                expect(appliedExcludedDependantIds()).toEqual(['other']);
+            });
+
+            it('should keep them unticked when dependencies are not excluded by default', () => {
+                $config.setKey('excludeDependencies', false);
+
+                setPublicationItemChildrenIncluded(new ContentId('a'), true);
+
+                expect(appliedExcludedDependantIds()).toEqual(['child', 'other']);
+            });
         });
 
         it('should leave out the children of the item and load the dependencies again', () => {

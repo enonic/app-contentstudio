@@ -2,6 +2,7 @@
 // and whether their children come along. Each change resolves the dependencies again.
 
 import type { ContentId } from '../../../../../app/content/ContentId';
+import { $config } from '../../../../shared/config/config.store';
 import { withIdExcluded } from '../../../../shared/lib/cms/content/draftSelection';
 import { hasContentById } from '../../../../shared/lib/cms/content/ids';
 import { $publicationDialog } from '../publicationDialog.store';
@@ -33,5 +34,26 @@ export function setPublicationItemChildrenIncluded(id: ContentId, included: bool
     if (next === excludeChildrenIds) return;
 
     $publicationDialog.setKey('excludeChildrenIds', next);
+    if (included && $config.get().excludeDependencies) tickListedChildren(id);
     void loadPublicationDialogData();
+}
+
+// *
+// * Internal
+// *
+
+// A child listed before as a dependency is unticked by default: it is ticked as its siblings.
+function tickListedChildren(parentId: ContentId): void {
+    const { items, dependants, excludedDependantIds, appliedExcludedDependantIds } = $publicationDialog.get();
+    const parentPath = items.find((item) => item.getContentId().equals(parentId))?.getPath();
+    if (parentPath == null) return;
+
+    const isNoChild = (id: ContentId): boolean =>
+        !dependants.some((item) => item.getContentId().equals(id) && item.getPath().isDescendantOf(parentPath));
+
+    $publicationDialog.set({
+        ...$publicationDialog.get(),
+        excludedDependantIds: excludedDependantIds.filter(isNoChild),
+        appliedExcludedDependantIds: appliedExcludedDependantIds.filter(isNoChild),
+    });
 }
