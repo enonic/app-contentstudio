@@ -136,10 +136,10 @@ describe('resolveBrowseActions', () => {
         expect(actions.publishTree.enabled).toBe(false);
     });
 
-    it('should keep Publish tree enabled until the children check says otherwise', () => {
+    it('should enable Publish tree only once the children check says yes', () => {
         const items = [createItem({ children: true })];
 
-        expect(resolve({ items }).publishTree.enabled).toBe(true);
+        expect(resolve({ items }).publishTree.enabled).toBe(false);
         expect(resolve({ items, hasUnpublishedChildren: true }).publishTree.enabled).toBe(true);
         expect(resolve({ items, hasUnpublishedChildren: false }).publishTree.enabled).toBe(false);
     });
@@ -193,7 +193,11 @@ describe('resolveBrowseActions', () => {
     });
 
     it('should enable Publish tree without the publish permission, for a user who may request', () => {
-        const facts = { items: [createItem({ children: true })], permissions: ['MODIFY'] as ContentPermission[] };
+        const facts = {
+            items: [createItem({ children: true })],
+            permissions: ['MODIFY'] as ContentPermission[],
+            hasUnpublishedChildren: true,
+        };
 
         expect(resolve(facts).publishTree.enabled).toBe(true);
         expect(resolve({ ...facts, hasUnpublishedChildren: false }).publishTree.enabled).toBe(false);

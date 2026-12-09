@@ -180,7 +180,7 @@ export function resolveBrowseActions(facts: BrowseActionFacts, env: BrowseAction
         sort: s.single && s.canCreate && !childrenBlocked,
         preview: some && env.previewResolved,
         publish: (publishAllowed || requestAllowed) && !contentTypeMissing,
-        publishTree: publishTreeAllowed && !contentTypeMissing && hasUnpublishedChildren !== false,
+        publishTree: publishTreeAllowed && !contentTypeMissing && hasUnpublishedChildren === true,
         unpublish: some && idle && s.canPublish && s.anyPublished,
         createIssue: true,
         search: true,
