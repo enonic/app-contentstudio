@@ -491,8 +491,9 @@ export class ContentWizardActions extends WizardActions<Content> {
         return this.canBePublished() || (this.contentCanBePublished && this.canBeRequestedPublish());
     }
 
+    // Online content has nothing of its own to publish: its children are for "Publish tree".
     private canBeRequestedPublish(): boolean {
-        return this.userCanRequestPublish() && (!this.isOnline() || this.hasUnpublishedChildren);
+        return this.userCanRequestPublish() && !this.isOnline();
     }
 
     private userCanRequestPublish(): boolean {
@@ -541,7 +542,7 @@ export class ContentWizardActions extends WizardActions<Content> {
             return;
         }
 
-        if (!canPublishTree && !this.userCanRequestPublish()) {
+        if (!canPublishTree) {
             return;
         }
 
@@ -559,7 +560,6 @@ export class ContentWizardActions extends WizardActions<Content> {
                     .getResult()
                     .some((item: HasUnpublishedChildren) => item.getHasChildren());
                 this.enableActions({
-                    PUBLISH: this.canBePublishedOrRequested(),
                     PUBLISH_TREE: canPublishTree && this.hasUnpublishedChildren,
                 });
             })

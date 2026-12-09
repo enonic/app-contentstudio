@@ -144,17 +144,23 @@ describe('resolveBrowseActions', () => {
         expect(resolve({ items, hasUnpublishedChildren: false }).publishTree.enabled).toBe(false);
     });
 
-    it('should enable Publish for online items with unpublished children, for a user who may request', () => {
-        const items = [createItem({ online: true, published: true, children: true })];
-
-        expect(resolve({ items }).publish.enabled).toBe(false);
-        expect(resolve({ items, hasUnpublishedChildren: true }).publish).toMatchObject({
-            enabled: true,
-            visible: true,
+    it('should leave online items with unpublished children to Publish tree', () => {
+        const parent = createItem({ online: true, published: true, children: true });
+        const actions = resolve({
+            items: [parent, createItem({ online: true, published: true })],
+            hasUnpublishedChildren: true,
         });
-        expect(resolve({ items, hasUnpublishedChildren: true }, { canRequestPublish: false }).publish.enabled).toBe(
-            false,
-        );
+
+        expect(actions.publish).toMatchObject({ enabled: false, visible: false });
+        expect(actions.publishTree.enabled).toBe(true);
+    });
+
+    it('should enable Publish once one of the items is not online', () => {
+        const parent = createItem({ online: true, published: true, children: true });
+        const actions = resolve({ items: [parent, createItem()], hasUnpublishedChildren: true });
+
+        expect(actions.publish.enabled).toBe(true);
+        expect(actions.publishTree.enabled).toBe(true);
     });
 
     it('should offer Publish, not Mark as ready, for a valid item in progress', () => {

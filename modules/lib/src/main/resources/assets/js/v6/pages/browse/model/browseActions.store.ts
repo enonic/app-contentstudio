@@ -166,7 +166,8 @@ export function resolveBrowseActions(facts: BrowseActionFacts, env: BrowseAction
     const canRequest = s.allValid && env.canRequestPublish;
     // "Publish" opens one dialog for publishing and for requesting it, so either rule enables it.
     const publishAllowed = s.readyForPublishing;
-    const requestAllowed = some && canRequest && (!s.allOnline || hasUnpublishedChildren === true);
+    // Online items have nothing of their own to publish: their children are for "Publish tree".
+    const requestAllowed = some && canRequest && !s.allOnline;
     // "Publish tree" only brings the children along: whoever may publish or request may use it.
     const publishTreeAllowed = s.publishTreeAllowed || (some && canRequest && !s.allLeafs);
 
