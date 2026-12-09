@@ -8,12 +8,10 @@ const ContentWizard = require('../../page_objects/wizardpanel/content.wizard.pan
 const contentBuilder = require('../../libs/content.builder');
 const PageComponentView = require('../../page_objects/wizardpanel/liveform/page.components.view');
 const appConst = require('../../libs/app_const');
-const LiveFormPanel = require('../../page_objects/wizardpanel/liveform/live.form.panel');
 const CityListPartInspectionPanel = require('../../page_objects/wizardpanel/liveform/inspection/city.list.part.inspection.panel');
-const LayoutInspectionPanel = require('../../page_objects/wizardpanel/liveform/inspection/layout.inspection.panel');
 const FragmentInspectionPanel = require('../../page_objects/wizardpanel/liveform/inspection/fragment.inspection.panel');
 
-describe('null.layout.spec - test for layout-controller that returns null ', function () {
+describe('fragment.part.inspect.panel.spec - tests for a part with config saved as fragment', function () {
     this.timeout(appConst.SUITE_TIMEOUT);
 
     if (typeof browser === 'undefined') {
@@ -22,7 +20,6 @@ describe('null.layout.spec - test for layout-controller that returns null ', fun
 
     let SITE;
     const CONTROLLER_NAME = appConst.CONTROLLER_NAME.MAIN_REGION;
-    const LAYOUT_NULL = 'Layout Null';
     const TEST_TEXT = 'test1';
     const PART_WITH_CONFIG = appConst.PART_NAME.MY_FIRST_APP_CITY_LIST;
 
@@ -34,27 +31,7 @@ describe('null.layout.spec - test for layout-controller that returns null ', fun
             [appConst.TEST_APPS_NAME.APP_CONTENT_TYPES, appConst.TEST_APPS_NAME.MY_FIRST_APP],
             CONTROLLER_NAME,
         );
-        await studioUtils.doAddSite(SITE);
-    });
-
-    it(`WHEN null layout has been inserted THEN 'layout is empty' text should be displayed in LiveEdit`, async () => {
-        let contentWizard = new ContentWizard();
-        let pageComponentView = new PageComponentView();
-        let layoutInspectionPanel = new LayoutInspectionPanel();
-        let liveFormPanel = new LiveFormPanel();
-        // 1. Open the existing site:
-        await studioUtils.selectContentAndOpenWizard(SITE.displayName);
-        // 2. Maximize the Live Edit:
-        await contentWizard.clickOnCollapseContentForm();
-        // 3. Insert the layout with controller that returns null:
-        await pageComponentView.rightClickAndOpenContextMenu('main');
-        await pageComponentView.selectContextMenuItem(['Insert', 'Layout']);
-        await layoutInspectionPanel.waitForOpened();
-        await layoutInspectionPanel.typeNameAndSelectLayout(LAYOUT_NULL);
-        await contentWizard.waitForNotificationMessage();
-        // 4. Verify the text in the Live Edit:
-        let option = await layoutInspectionPanel.getDropdownSelectedOption();
-        assert.equal(option, 'Layout Null', 'Layout Null should be selected in Layout Inspection Panel');
+        await studioUtils.doAddSiteByApi(SITE);
     });
 
     // Verify  https://github.com/enonic/app-contentstudio/issues/7676

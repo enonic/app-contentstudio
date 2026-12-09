@@ -190,6 +190,20 @@ class BasePageComponentView extends Page {
         return await this.getTextInDisplayedElements(locator);
     }
 
+    // Waits until the context menu of the components tree gets closed.
+    // The menu is rendered in the parent document, switch to the parent frame before calling this method.
+    async waitForContextMenuNotDisplayed() {
+        try {
+            return await this.waitForElementNotDisplayed(COMMON.PCV.contextMenuDiv, appConst.mediumTimeout);
+        } catch (err) {
+            await this.handleError(
+                'Page Component View - the context menu should be closed',
+                'err_pcv_context_menu_not_closed',
+                err,
+            );
+        }
+    }
+
     waitForMenuItemNotDisplayed(menuItem) {
         let selector = xpath.contextMenuItemByName(menuItem);
         return this.waitForElementNotDisplayed(selector, appConst.shortTimeout);
@@ -446,33 +460,28 @@ class BasePageComponentView extends Page {
         }
     }
 
-    async isComponentInvalid(name) {
+    // Returns true when the red (alert) icon is displayed in the component's row.
+    // The icon gets rendered asynchronously, after the descriptor and its config are loaded, so the method waits for it.
+    async isComponentInvalid(name, ms = appConst.shortTimeout) {
         try {
-            let locator =
-                this.container +
-                `//div[@role='treeitem' and descendant::span[contains(@class,'truncate') and text()='${name}']]` +
-                `//*[contains(@class,'lucide-octagon-alert')]`;
-            return await this.isElementDisplayed(locator);
+            let treeItem = this.container + xpath.treeItemByName(name);
+            let alertIcon = treeItem + `//*[name()='svg' and contains(@class,'lucide-octagon-alert')]`;
+            // The row must be present, otherwise 'false' would mean 'the component was not found' (wrong frame, collapsed parent, wrong name)
+            await this.waitForElementDisplayed(treeItem, appConst.mediumTimeout);
+            try {
+                await this.getBrowser().waitUntil(async () => await this.isElementDisplayed(alertIcon), {
+                    timeout: ms,
+                    interval: 200,
+                });
+                return true;
+            } catch (err) {
+                return false;
+            }
         } catch (err) {
             let screenshot = await this.saveScreenshotUniqueName('err_pcv_component_invalid');
             throw new Error(
                 `Error checking invalid state for component '${name}' in PCV, screenshot:${screenshot} ` + err,
             );
-        }
-    }
-
-    async isComponentItemInvalid(itemDisplayName) {
-        try {
-            let locator =
-                this.container +
-                xpath.componentByName(itemDisplayName) +
-                "//div[contains(@class,'xp-admin-common-wrapper')]"; //div[contains(@class,'xp-admin-common-wrapper')]
-            await this.waitForElementDisplayed(locator, appConst.mediumTimeout);
-            let attr = await this.getAttribute(locator, 'class');
-            return attr.includes('icon-state-invalid');
-        } catch (err) {
-            let screenshot = await this.saveScreenshotUniqueName('err_select_layout');
-            throw new Error(`Error during checking the component  in PCV, screenshot:${screenshot} ` + err);
         }
     }
 

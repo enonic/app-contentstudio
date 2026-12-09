@@ -39,7 +39,7 @@ describe('insert.part.htmlarea.spec - insert a part with html-area in htmlarea-c
         let partInspectionPanel = new PartInspectionPanel();
         let displayName = contentBuilder.generateRandomName('site');
         SITE = contentBuilder.buildSite(displayName, null, [appConst.APP_CONTENT_TYPES], CONTROLLER_NAME);
-        await studioUtils.doAddSite(SITE);
+        await studioUtils.doAddSiteByApi(SITE);
         let htmlAreaForm = new HtmlAreaForm();
         CONTENT_NAME = contentBuilder.generateRandomName('content');
         // 1. Open new html-area wizard, type the name and the initial text in the html-area:
@@ -126,9 +126,6 @@ describe('insert.part.htmlarea.spec - insert a part with html-area in htmlarea-c
         await pageComponentsWizardStepForm.clickOnComponent(HTML_AREA_PART_NAME);
         await studioUtils.saveScreenshot('fragment_wizard_component_step');
         await pageComponentsWizardStepForm.waitForItemWithCustomIcon(HTML_AREA_PART_NAME);
-        //7. Verify that expected part-descriptions should be displayed in the dialog:
-        //let actualDescription = await pageComponentsWizardStepForm.getComponentDescription(HTML_AREA_PART_NAME);
-        //assert.equal(actualDescription, HTML_AREA_PART_NAME, "Expected description should be present in the menu item");
     });
 
     // Verifies issue #7543: layout/part/text of the fragment should be preselected when nothing is selected in the Page Component view of a fragment.

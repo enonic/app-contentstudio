@@ -989,64 +989,164 @@ module.exports = {
     // options.ready - true creates the folder as 'Ready for publishing', otherwise it is 'Work in progress'
     // The grid may need a moment (or a refresh) to show the new item - find it with findAndSelectItem(name).
     async doAddFolderByApi(folder, options = {}) {
-        const { parentPath = '/', project = 'default', ready = false } = options;
-        const baseUrl = `/admin/rest-v2/cs/cms/${project}/content/content`;
-        const body = {
-            valid: true,
-            requireValid: false,
-            name: folder.name || folder.displayName,
-            parent: parentPath,
-            contentType: 'base:folder',
-            data: [],
-            meta: [],
-            displayName: folder.displayName,
-            workflow: { state: ready ? 'READY' : 'IN_PROGRESS', checks: {} },
-        };
-        let content = await this.postContentJson(
-            `${baseUrl}/create`,
-            body,
-            `Folder '${body.name}' was not created by API`,
-        );
+        const { project = 'default', ready = false } = options;
+        const contentUrl = this.contentApiUrl(project);
+        const name = folder.name || folder.displayName;
+        let content = await this.createContentByApi('base:folder', folder, [], options);
         const { owner } = folder.settings || {};
         // appConst.LANGUAGES holds the labels shown in the UI, e.g. 'norsk (Norge) (no-NO)', the API expects the tag: 'no-NO'
         const languageLabel = (folder.settings || {}).language;
         const languageTag = languageLabel && /\(([^()]+)\)\s*$/.exec(languageLabel);
         const language = languageTag ? languageTag[1] : languageLabel;
         if (language) {
-            content = await this.postContentJson(
-                `${baseUrl}/updateLanguage`,
+            content = await this.requestContentJson(
+                `${contentUrl}/updateLanguage`,
+                `Language '${language}' was not set for folder '${name}' by API`,
                 { contentId: content.id, language },
-                `Language '${language}' was not set for folder '${body.name}' by API`,
             );
         }
         if (owner) {
-            content = await this.postContentJson(
-                `${baseUrl}/updateMetadata`,
+            content = await this.requestContentJson(
+                `${contentUrl}/updateMetadata`,
+                `Owner '${owner}' was not set for folder '${name}' by API`,
                 { contentId: content.id, owner },
-                `Owner '${owner}' was not set for folder '${body.name}' by API`,
             );
         }
         // Updating the content resets its workflow to 'Work in progress', so 'Ready for publishing' is restored.
         if (ready && (language || owner)) {
-            content = await this.postContentJson(
-                `${baseUrl}/updateWorkflow`,
-                { contentId: content.id, workflow: body.workflow },
-                `Folder '${body.name}' was not marked as ready by API`,
-            );
+            content = await this.markAsReadyByApi(content, project);
         }
         return content;
     },
-    // Sends a POST request with JSON body from the browser (session cookie) and returns the parsed JSON response.
-    async postContentJson(url, body, errorMessage) {
+    // Creates a site through the Content Studio REST API (no wizard), returns the JSON of the created content (id, path, ...).
+    // The browser must already be logged in (session cookie) and stay on the XP admin origin, e.g. after navigateToContentStudioApp().
+    // site - object from contentBuilder.buildSite(): 'data.applications' are display names of the applications
+    // ('All Content Types App'), 'data.controller' is the display name of the page controller ('main region').
+    // The keys of the applications and of the controller are resolved by these display names.
+    // The page is created only when 'data.controller' is set, otherwise the site is created without a controller.
+    // options.parentPath - path of the parent content, the root by default
+    // options.project - name (id) of the project, 'default' by default
+    // options.ready - true creates the site as 'Ready for publishing', otherwise it is 'Work in progress'
+    // Do not use it in the tests that verify the site-wizard itself - those should create the site with doAddSite().
+    async doAddSiteByApi(site, options = {}) {
+        const { project = 'default', ready = false } = options;
+        const restUrl = '/admin/rest-v2/cs';
+        const name = site.name || site.displayName;
+        const { description, applications = [], controller } = site.data || {};
+        // 1. Resolve the keys of the applications by their display names:
+        let applicationKeys = [];
+        if (applications.length > 0) {
+            const json = await this.requestContentJson(
+                `${restUrl}/application/getSiteApplications`,
+                'Site applications were not loaded by API',
+            );
+            applicationKeys = applications.map(
+                (displayName) => this.findByDisplayNameOrKey(json.applications, displayName, 'Application').key,
+            );
+        }
+        // 2. Create the site:
+        const stringProperty = (propertyName, value) => ({
+            name: propertyName,
+            type: 'String',
+            values: [{ v: value }],
+        });
+        const data = [];
+        if (description) {
+            data.push(stringProperty('description', description));
+        }
+        if (applicationKeys.length > 0) {
+            data.push({
+                name: 'siteConfig',
+                type: 'PropertySet',
+                values: applicationKeys.map((key) => ({
+                    set: [
+                        stringProperty('applicationKey', key),
+                        { name: 'config', type: 'PropertySet', values: [{ set: [] }] },
+                    ],
+                })),
+            });
+        }
+        let content = await this.createContentByApi('portal:site', site, data, options);
+        if (!controller) {
+            return content;
+        }
+        // 3. Resolve the key of the controller by its display name, only controllers of the site's applications are available:
+        const pages = await this.requestContentJson(
+            `${restUrl}/cms/${project}/content/schema/filter/pages?contentId=${content.id}`,
+            `Page controllers were not loaded by API for site '${name}'`,
+        );
+        const descriptor = this.findByDisplayNameOrKey(pages.descriptors, controller, 'Page controller');
+        // 4. Create the page with the controller:
+        content = await this.requestContentJson(
+            `${this.contentApiUrl(project)}/page/create`,
+            `Page controller '${controller}' was not set for site '${name}' by API`,
+            {
+                contentId: content.id,
+                controller: descriptor.key,
+                template: null,
+                config: null,
+                regions: null,
+                fragment: null,
+            },
+        );
+        // Creating the page resets the workflow to 'Work in progress', so 'Ready for publishing' is restored.
+        return ready ? await this.markAsReadyByApi(content, project) : content;
+    },
+    contentApiUrl(project = 'default') {
+        return `/admin/rest-v2/cs/cms/${project}/content/content`;
+    },
+    // Sends the 'create' request, returns the JSON of the created content.
+    // content - object from contentBuilder ('name' and 'displayName' are used), data - the property tree in JSON.
+    async createContentByApi(contentType, content, data, options = {}) {
+        const { parentPath = '/', project = 'default', ready = false } = options;
+        const name = content.name || content.displayName;
+        return await this.requestContentJson(
+            `${this.contentApiUrl(project)}/create`,
+            `Content '${name}' (${contentType}) was not created by API`,
+            {
+                valid: true,
+                requireValid: false,
+                name: name,
+                parent: parentPath,
+                contentType: contentType,
+                data: data,
+                meta: [],
+                displayName: content.displayName,
+                workflow: { state: ready ? 'READY' : 'IN_PROGRESS', checks: {} },
+            },
+        );
+    },
+    // Sets 'Ready for publishing' workflow state, content - the JSON returned by the API.
+    async markAsReadyByApi(content, project = 'default') {
+        return await this.requestContentJson(
+            `${this.contentApiUrl(project)}/updateWorkflow`,
+            `Content '${content.name}' was not marked as ready by API`,
+            { contentId: content.id, workflow: { state: 'READY', checks: {} } },
+        );
+    },
+    // Finds the item (application, descriptor) by its display name or key in the list returned by the API.
+    findByDisplayNameOrKey(items, displayNameOrKey, description) {
+        const list = items || [];
+        const result = list.find((item) => item.displayName === displayNameOrKey || item.key === displayNameOrKey);
+        if (!result) {
+            const available = list.map((item) => item.displayName).join(', ');
+            throw new Error(`${description} '${displayNameOrKey}' was not found, available: ${available}`);
+        }
+        return result;
+    },
+    // Sends a request from the browser (session cookie) and returns the parsed JSON response.
+    // POST with JSON body when 'body' is passed, otherwise GET.
+    async requestContentJson(url, errorMessage, body) {
         const result = await this.getBrowser().execute(
             async function (url, body) {
                 try {
-                    const response = await fetch(url, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                        credentials: 'same-origin',
-                        body: JSON.stringify(body),
-                    });
+                    const init = { headers: { Accept: 'application/json' }, credentials: 'same-origin' };
+                    if (body) {
+                        init.method = 'POST';
+                        init.headers['Content-Type'] = 'application/json';
+                        init.body = JSON.stringify(body);
+                    }
+                    const response = await fetch(url, init);
                     const text = await response.text();
                     return { status: response.status, text: text };
                 } catch (err) {

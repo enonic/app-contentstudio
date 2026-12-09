@@ -16,19 +16,17 @@ const WizardContextPanel = require('../../page_objects/wizardpanel/details/wizar
 const WizardDependenciesWidget = require('../../page_objects/wizardpanel/details/wizard.dependencies.widget');
 const FragmentInspectionPanel = require('../../page_objects/wizardpanel/liveform/inspection/fragment.inspection.panel');
 const appConst = require('../../libs/app_const');
-const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
 const PageComponentsWizardStepForm = require('../../page_objects/wizardpanel/wizard-step-form/page.components.wizard.step.form');
-const SiteFormPanel = require('../../page_objects/wizardpanel/site.form.panel');
 const TextComponentInspectionPanel = require('../../page_objects/wizardpanel/liveform/inspection/text.component.inspect.panel');
 
-describe('Generate name for fragments specification', function () {
+describe('Fragment created from a text component: generated name, dependencies, removing and inserting specification', function () {
     this.timeout(appConst.SUITE_TIMEOUT);
     if (typeof browser === 'undefined') {
         webDriverHelper.setupBrowser();
     }
 
     let SITE;
-    const CONTROLLER_NAME = 'main region';
+    const CONTROLLER_NAME = appConst.CONTROLLER_NAME.MAIN_REGION;
     const TEST_IMAGE_NAME = appConst.TEST_IMAGES.FOSS;
     const FRAGMENT_GENERATED_NAME = 'fragment-text';
 
@@ -39,13 +37,12 @@ describe('Generate name for fragments specification', function () {
     });
 
     // Verifies https://github.com/enonic/app-contentstudio/issues/1455 Text component name should be sanitised
-    it(`GIVEN an image is inserted in text-component WHEN the component has been saved as fragment THEN expected fragment-name should be generated`, async () => {
+    it(`GIVEN an image has been inserted in a text component WHEN the component has been saved as fragment AND the fragment has been opened in a new tab THEN 'Text' display name should be generated AND the fragment gets invalid after enabling x-data with required input`, async () => {
         let contentWizard = new ContentWizard();
         let textComponentInspectionPanel = new TextComponentInspectionPanel();
         let pageComponentView = new PageComponentView();
         let insertImageDialog = new InsertImageDialog();
         let fragmentInspectionPanel = new FragmentInspectionPanel();
-        let siteFormPanel = new SiteFormPanel();
         let pageComponentsWizardStepForm = new PageComponentsWizardStepForm();
         // 1. Open existing site:
         await studioUtils.selectContentAndOpenWizard(SITE.displayName);
@@ -94,7 +91,7 @@ describe('Generate name for fragments specification', function () {
 
     // Verify the https://github.com/enonic/app-contentstudio/issues/8255
     // Content Grid displays _path instead of _name #8255
-    it(`WHEN a fragment-text with an image has been selected AND Show Inbound button has been pressed THEN the parent site should be filtered in the grid`, async () => {
+    it(`GIVEN the text fragment with an image has been selected in the grid WHEN 'Show all incoming' button has been clicked in Dependencies widget THEN only the parent site should be filtered in the grid in the new browser tab`, async () => {
         let contentFilterPanel = new ContentFilterPanel();
         let contentBrowsePanel = new ContentBrowsePanel();
         // 1. Insert the fragment-text in the search input
@@ -119,7 +116,7 @@ describe('Generate name for fragments specification', function () {
     });
 
     // Verify the bug - Content Grid displays _path instead of _name #8255
-    it(`WHEN the site has been expanded THEN the expected fragment name should be displayed beneath the site-name`, async () => {
+    it(`GIVEN existing site with a fragment has been filtered in the grid WHEN the site has been expanded THEN the generated fragment name (not the path) should be displayed beneath the site`, async () => {
         let contentFilterPanel = new ContentFilterPanel();
         let contentBrowsePanel = new ContentBrowsePanel();
         // 1. Insert the site-name in the search input
@@ -136,7 +133,7 @@ describe('Generate name for fragments specification', function () {
         );
     });
 
-    it(`WHEN a fragment-text has been clicked in Page Component View and 'Remove' menu item has been selected THEN the fragment should be removed in the Page Component View`, async () => {
+    it(`GIVEN existing site with a text fragment is opened WHEN 'Remove' menu item has been clicked in the fragment's context menu AND the site has been saved THEN the fragment should be removed from 'Page Component View' AND 'No outgoing dependencies' message should be displayed in Dependencies widget`, async () => {
         let pageComponentView = new PageComponentView();
         let contentWizard = new ContentWizard();
         let wizardContextPanel = new WizardContextPanel();
@@ -161,7 +158,7 @@ describe('Generate name for fragments specification', function () {
         await wizardDependenciesWidget.waitForNoOutgoingDependenciesMessage();
     });
 
-    it(`WHEN existing fragment-text has been inserted in site THEN the site should be automatically saved`, async () => {
+    it(`GIVEN existing site is opened WHEN the existing text fragment has been selected in Fragment Inspection panel THEN the site should be automatically saved AND single 'Text' fragment should be displayed in 'Page Component View'`, async () => {
         let pageComponentView = new PageComponentView();
         let contentWizard = new ContentWizard();
         let liveFormPanel = new LiveFormPanel();
@@ -178,49 +175,6 @@ describe('Generate name for fragments specification', function () {
         let result = await pageComponentView.getFragmentsDisplayName();
         assert.equal(result.length, 1, 'single Fragment should be present in Page Component View');
         assert.equal(result[0], 'Text', 'Text Fragment should be present in Page Component View');
-    });
-
-    //Verifies : Workflow state is incorrect after pressing Mark as Ready #4964
-    it.skip(`GIVEN an image has been inserted in new text-component WHEN 'Mark as ready' button has been pressed THEN Ready for publishing state should be displayed in the wizard`, async () => {
-        let contentWizard = new ContentWizard();
-        let textComponentInspectionPanel = new TextComponentInspectionPanel();
-        let pageComponentView = new PageComponentView();
-        let insertImageDialog = new InsertImageDialog();
-        let contentPublishDialog = new ContentPublishDialog();
-        // 1. Open existing site:
-        await studioUtils.selectContentAndOpenWizard(SITE.displayName);
-        await studioUtils.saveScreenshot('issue_valid_site');
-        // 2. Click on minimize-toggle, expand Live Edit and open Page Component modal dialog:
-        await contentWizard.clickOnCollapseContentForm();
-        // 3. Insert new text-component
-        await pageComponentView.rightClickAndOpenContextMenu('main');
-        await pageComponentView.selectContextMenuItem([
-            appConst.COMPONENT_VIEW_MENU_ITEMS.INSERT,
-            appConst.PCV_MENU_ITEM.TEXT,
-        ]);
-        await textComponentInspectionPanel.waitForOpened();
-
-        // 4. Open 'Insert Image' dialog and insert an image in htmlArea:
-        await textComponentInspectionPanel.showToolbarAndClickOnInsertImageButton();
-        await insertImageDialog.waitForDialogVisible();
-        await insertImageDialog.filterAndSelectImage(TEST_IMAGE_NAME);
-        await insertImageDialog.clickOnDecorativeImageRadioButton();
-        await insertImageDialog.clickOnInsertButton();
-        await studioUtils.saveScreenshot('issue_valid_site_2');
-        // 5. Click on Mark as ready button and save all:
-        await contentWizard.clickOnMarkAsReadyButton();
-        await contentWizard.waitForNotificationMessage();
-        await contentPublishDialog.clickOnCloseButton();
-        // 6. Verify the workflow state:
-        await contentWizard.clickOnCollapseContentForm();
-        let state = await contentWizard.getContentWorkflowState();
-        assert.equal(
-            state,
-            appConst.WORKFLOW_STATE.READY_FOR_PUBLISHING,
-            "'Ready for publishing' state should be displayed in the wizard",
-        );
-        // 7. Verify that Save button is disabled:
-        await contentWizard.waitForSaveButtonDisabled();
     });
 
     beforeEach(() => studioUtils.navigateToContentStudioApp());
