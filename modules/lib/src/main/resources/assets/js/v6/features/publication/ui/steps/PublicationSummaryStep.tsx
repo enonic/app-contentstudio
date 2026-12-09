@@ -12,7 +12,6 @@ import { PublicationSummaryOfflineEntry } from '../summary/PublicationSummaryOff
 import { PublicationSummaryOnlineEntry } from '../summary/PublicationSummaryOnlineEntry';
 import { PublicationSummaryPublicationEntry } from '../summary/PublicationSummaryPublicationEntry';
 import { PublicationSummaryPublishingEntry } from '../summary/PublicationSummaryPublishingEntry';
-import { PublicationSummaryReadyEntry } from '../summary/PublicationSummaryReadyEntry';
 
 const PUBLICATION_SUMMARY_STEP_NAME = 'PublicationSummaryStep';
 
@@ -28,7 +27,6 @@ export const PublicationSummaryStep = (): ReactElement => {
                 <PublicationSummaryPublicationEntry />
                 <PublicationSummaryInfoEntry />
                 <PublicationSummaryChecksEntry />
-                <PublicationSummaryReadyEntry />
                 <PublicationSummaryOnlineEntry />
                 <PublicationSummaryOfflineEntry />
                 <PublicationSummaryPublishingEntry />
