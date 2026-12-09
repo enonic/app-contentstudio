@@ -33,6 +33,7 @@ const FILLED_FIELDS: PublicationFieldsStore = {
     scheduleTo: new Date('2030-02-01T08:00:00Z'),
     scheduleFromError: 'Bad from',
     scheduleToError: 'Bad to',
+    scheduleCheckedAt: 1,
     title: 'Title',
     comment: 'Comment',
 };

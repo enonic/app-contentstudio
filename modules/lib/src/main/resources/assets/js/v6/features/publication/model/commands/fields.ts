@@ -43,6 +43,11 @@ export function setPublicationScheduleToError(error: string | undefined): void {
     $publicationFields.setKey('scheduleToError', error);
 }
 
+/** Checks the dates of the schedule against the current time again. */
+export function refreshPublicationScheduleCheck(): void {
+    $publicationFields.setKey('scheduleCheckedAt', Date.now());
+}
+
 /** Sets the title, as typed. */
 export function setPublicationTitle(title: string): void {
     $publicationFields.setKey('title', title);

@@ -91,6 +91,7 @@ describe('publication fields store', () => {
                 scheduleTo: undefined,
                 scheduleFromError: undefined,
                 scheduleToError: undefined,
+                scheduleCheckedAt: 0,
                 title: '',
                 comment: '',
             });
