@@ -102,6 +102,15 @@ describe('publication dialog step commands', () => {
             expect($publicationDialog.get().step).toBe('publishing');
         });
 
+        it('should go back from the summary while something stands in the way', () => {
+            setPublicationDialogStep('summary');
+            $publicationDialog.setKey('failed', true);
+
+            setPublicationDialogStep('publishing');
+
+            expect($publicationDialog.get().step).toBe('publishing');
+        });
+
         it('should keep the dialog open', () => {
             setPublicationDialogStep('publishing');
 
