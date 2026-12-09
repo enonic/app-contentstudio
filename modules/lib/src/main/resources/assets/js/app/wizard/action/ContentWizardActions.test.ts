@@ -944,7 +944,7 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
         expect(withRoleState).toMatchObject({ publish: 'on', publishTree: 'on', unpublish: 'off' });
     });
 
-    it('offers Publish for requesting, when the project allows it', async () => {
+    it('offers Publish for requesting unless the content is online, when the project allows it', async () => {
         mocks.canRequestPublish = true;
         const offline = await open();
         const offlineState = describeActions(offline.actions);
@@ -1006,7 +1006,7 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "move": "on",
               "openRequest": "hidden:off",
               "preview": "off",
-              "publish": "on",
+              "publish": "off",
               "publishTree": "on",
               "reset": "hidden:off",
               "save": "off",
