@@ -11,11 +11,13 @@ import { $isPublicationSubmitAllowed } from '../publicationFields.store';
 /**
  * Shows the given step. The dialog reports steps as plain strings, so unknown ones are ignored.
  * Moving past the items is refused while something stands in the way, and on to the summary
- * while the dialog cannot be submitted.
+ * while the dialog cannot be submitted. Going back is never refused.
  */
 export function setPublicationDialogStep(step: string): void {
     if (!isPublicationDialogStep(step)) return;
-    if (step === 'publishing' && !$isPublicationNextAllowed.get()) return;
+
+    const isOnItems = $publicationDialog.get().step === 'items';
+    if (step === 'publishing' && isOnItems && !$isPublicationNextAllowed.get()) return;
     if (step === 'summary' && !$isPublicationSubmitAllowed.get()) return;
 
     $publicationDialog.setKey('step', step);
