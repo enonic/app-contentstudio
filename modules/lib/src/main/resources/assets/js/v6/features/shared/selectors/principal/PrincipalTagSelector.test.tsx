@@ -14,11 +14,12 @@ const OPTIONS: PrincipalOption[] = [
 
 type HarnessProps = {
     initial?: string[];
+    optionsQuery?: string;
     onSearchChange?: (value: string) => void;
 };
 
 // Holds the selection, as the dialog's store does.
-const Harness = ({ initial = [], onSearchChange }: HarnessProps): ReactElement => {
+const Harness = ({ initial = [], optionsQuery, onSearchChange }: HarnessProps): ReactElement => {
     const [selection, setSelection] = useState<readonly string[]>(initial);
 
     return (
@@ -27,6 +28,7 @@ const Harness = ({ initial = [], onSearchChange }: HarnessProps): ReactElement =
                 ariaLabel="Assignees"
                 placeholder="Add person"
                 options={OPTIONS}
+                optionsQuery={optionsQuery}
                 selection={selection}
                 onSelectionChange={setSelection}
                 onSearchChange={onSearchChange}
@@ -106,6 +108,24 @@ describe('PrincipalTagSelector', () => {
         expect(getSelection()).toBe('user:system:ann');
         expect(queryTags()).toHaveLength(1);
         expect(screen.queryAllByRole('option')).toHaveLength(2);
+    });
+
+    it('should pick nothing on Enter while the options answer another search', () => {
+        render(<Harness optionsQuery="" />);
+
+        fireEvent.input(getInput(), { target: { value: 'bo' } });
+        fireEvent.keyDown(getInput(), { key: 'Enter' });
+
+        expect(getSelection()).toBe('');
+    });
+
+    it('should pick on Enter once the options answer what is typed', () => {
+        render(<Harness optionsQuery="bo" />);
+
+        fireEvent.input(getInput(), { target: { value: 'bo' } });
+        fireEvent.keyDown(getInput(), { key: 'Enter' });
+
+        expect(getSelection()).toBe('user:system:ann');
     });
 
     it('should pick a clicked option, and keep the list open and the focus in the input', () => {

@@ -23,14 +23,12 @@ import { PrincipalOptionsContent } from './PrincipalOptionsContent';
 import type { PrincipalOption } from './principal.types';
 
 export type PrincipalTagSelectorProps = {
-    /** Accessible name for the input and the options listbox. */
     ariaLabel: string;
     options: PrincipalOption[];
+    optionsQuery?: string;
     selection: readonly string[];
     onSelectionChange: (selection: readonly string[]) => void;
-    /** The picked principals, resolved: the options of the current search may not hold them. */
     selectedOptions?: PrincipalOption[];
-    /** Shown in the input, also with principals picked. */
     placeholder?: string;
     emptyLabel?: string;
     listClassName?: string;
@@ -51,6 +49,7 @@ const PRINCIPAL_TAG_SELECTOR_NAME = 'PrincipalTagSelector';
 export const PrincipalTagSelector = ({
     ariaLabel,
     options,
+    optionsQuery,
     selection,
     onSelectionChange,
     selectedOptions,
@@ -163,6 +162,8 @@ export const PrincipalTagSelector = ({
     };
 
     const handleEnter = (isListOpen: boolean): void => {
+        if (isListOpen && optionsQuery != null && optionsQuery !== text) return;
+
         if (isListOpen && highlighted != null) {
             add(highlighted);
         } else {
