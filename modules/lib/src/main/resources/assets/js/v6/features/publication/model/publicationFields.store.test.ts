@@ -734,12 +734,6 @@ describe('publication fields store', () => {
             expect($publicationScheduleProblem.get()).toBeUndefined();
         });
 
-        it('should find nothing wrong with "online from" alone, even in the past', () => {
-            setSchedule(YESTERDAY, undefined);
-
-            expect($publicationScheduleProblem.get()).toBeUndefined();
-        });
-
         it('should find nothing wrong with "online to" after "online from"', () => {
             setSchedule(TOMORROW, NEXT_WEEK);
 
@@ -750,6 +744,30 @@ describe('publication fields store', () => {
             setSchedule(undefined, TOMORROW);
 
             expect($publicationScheduleProblem.get()).toBeUndefined();
+        });
+
+        it('should find nothing wrong with a coming "online from" alone', () => {
+            setSchedule(TOMORROW, undefined);
+
+            expect($publicationScheduleProblem.get()).toBeUndefined();
+        });
+
+        it('should tell when "online from" has passed', () => {
+            setSchedule(YESTERDAY, undefined);
+
+            expect($publicationScheduleProblem.get()).toBe('from-in-past');
+        });
+
+        it('should tell when "online from" is now', () => {
+            setSchedule(NOW, TOMORROW);
+
+            expect($publicationScheduleProblem.get()).toBe('from-in-past');
+        });
+
+        it('should tell that "online from" has passed when both dates have', () => {
+            setSchedule(YESTERDAY, YESTERDAY);
+
+            expect($publicationScheduleProblem.get()).toBe('from-in-past');
         });
 
         it('should tell when "online to" has passed', () => {

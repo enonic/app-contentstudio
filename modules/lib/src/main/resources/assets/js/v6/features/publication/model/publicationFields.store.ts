@@ -50,7 +50,7 @@ export type PublicationFieldState = {
 export type PublicationFieldStates = Record<'assign' | 'schedule' | 'title' | 'comment', PublicationFieldState>;
 
 /** What is wrong with the dates of the schedule: "online to" has passed, or is not after "online from". */
-export type PublicationScheduleProblem = 'to-in-past' | 'to-not-after-from';
+export type PublicationScheduleProblem = 'from-in-past' | 'to-in-past' | 'to-not-after-from';
 
 /** What the dialog does with the items: publishes them now, at the dates entered, or asks someone to. */
 export type PublicationAction = 'publish' | 'schedule' | 'request';
@@ -219,13 +219,14 @@ function getCommentFieldState(isAssignOpen: boolean, isScheduleOpen: boolean): P
     return getAction(isAssignOpen, isScheduleOpen) === 'schedule' ? REQUIRED_FIELD_STATE : OPTIONAL_FIELD_STATE;
 }
 
-// Without "online to" the items stay online, so nothing can be wrong. Without "online from"
-// they go online now.
+// "Online from" cannot have passed. Without it the items go online now, and without
+// "online to" they stay online.
 function getScheduleProblem(
     from: Date | undefined,
     to: Date | undefined,
     now: Date,
 ): PublicationScheduleProblem | undefined {
+    if (from != null && from.getTime() <= now.getTime()) return 'from-in-past';
     if (to == null) return undefined;
     if (to.getTime() <= now.getTime()) return 'to-in-past';
 
