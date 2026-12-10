@@ -275,6 +275,11 @@ describe('BrowseLayout', () => {
         await act(async () => setContextOpen(true));
         await settle();
         expect(document.querySelector('[data-component="BrowseLayout.MobileContext"]')).not.toBeNull();
+        expect(screen.getByTestId('grid-region').getAttribute('data-primary-content-hidden')).toBe('true');
+
+        await act(async () => setContextOpen(false));
+        await settle();
+        expect(screen.getByTestId('grid-region').hasAttribute('data-primary-content-hidden')).toBe(false);
     });
 
     it('keeps grid and preview hosted through mode changes', async () => {
@@ -326,6 +331,7 @@ describe('BrowseLayout', () => {
         const overlay = document.querySelector('[data-component="BrowseLayout.MobileFilter"]');
         expect(overlay).not.toBeNull();
         expect(overlay?.querySelector('.legacy-filter')).toBe(panels.filterPanel.getHTMLElement());
+        expect(screen.getByTestId('grid-region').getAttribute('data-primary-content-hidden')).toBe('true');
     });
 
     it('mounts mobile filter out of view while dependency query is pending', async () => {
@@ -341,10 +347,12 @@ describe('BrowseLayout', () => {
         expect(overlay?.classList.contains('invisible')).toBe(true);
         expect(overlay?.classList.contains('pointer-events-none')).toBe(true);
         expect(overlay?.getAttribute('aria-hidden')).toBe('true');
+        expect(screen.getByTestId('grid-region').hasAttribute('data-primary-content-hidden')).toBe(false);
 
         await act(async () => setDependencySearchPending(false));
         await settle();
         expect(overlay?.classList.contains('invisible')).toBe(false);
+        expect(screen.getByTestId('grid-region').getAttribute('data-primary-content-hidden')).toBe('true');
     });
 
     it('closes the mobile filter when the context or preview panel opens', async () => {
@@ -371,6 +379,11 @@ describe('BrowseLayout', () => {
         await settle();
         expect(document.querySelector('[data-component="BrowseLayout.MobileFilter"]')).toBeNull();
         expect($isContentFilterOpen.get()).toBe(false);
+        expect(screen.getByTestId('grid-region').getAttribute('data-primary-content-hidden')).toBe('true');
+
+        await act(async () => setMobilePreviewOpen(false));
+        await settle();
+        expect(screen.getByTestId('grid-region').hasAttribute('data-primary-content-hidden')).toBe(false);
     });
 
     it('reacts to context open toggling', async () => {

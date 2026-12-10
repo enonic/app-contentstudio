@@ -110,6 +110,7 @@ export const SettingsTreeList = (): ReactElement => {
                     <SettingsTreeContextMenu>
                         <Virtuoso<SettingsFlatNode>
                             ref={virtuosoRef}
+                            data-primary-content-focus
                             data={items as SettingsFlatNode[]}
                             className={cn('h-full px-5 py-2.5 bg-surface-neutral', containerClassName)}
                             components={virtuosoComponents}

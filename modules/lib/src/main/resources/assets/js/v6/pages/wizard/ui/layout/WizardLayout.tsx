@@ -1,9 +1,12 @@
 import { type Element } from '@enonic/lib-admin-ui/dom/Element';
+import { NamePrettyfier } from '@enonic/lib-admin-ui/NamePrettyfier';
 import { ResponsiveManager } from '@enonic/lib-admin-ui/ui/responsive/ResponsiveManager';
 import { cn } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
 import { useCallback, useEffect, useRef, type ReactElement } from 'react';
 import type { Layout } from 'react-resizable-panels';
+import { MAIN_CONTENT_FOCUS_CLASS_NAME, WIZARD_MAIN_ID } from '../../../../shared/lib/dom/mainContent';
+import { useI18n } from '../../../../shared/lib/hooks/useI18n';
 import { LayoutTokens } from '../../../../shared/ui/layout.tokens';
 import { LegacyElement } from '../../../../shared/ui/LegacyElement';
 import { LegacyElementHost } from '../../../../shared/ui/LegacyElementHost';
@@ -13,7 +16,12 @@ import { $isContextOpen } from '../../../../widgets/context-panel/model/contextW
 import { type ContextPanelConfig, ContextPanelView } from '../../../../widgets/context-panel/ui/ContextPanelView';
 import { FloatingContextPanel } from '../../../../widgets/context-panel/ui/FloatingContextPanel';
 import { PageEditorExtension } from '../../../../widgets/inspectors/ui/page-editor';
-import { $isContentFormExpanded, setContentFormExpanded } from '../../model/wizardContent.store';
+import {
+    $contentTypeDisplayName,
+    $displayName,
+    $isContentFormExpanded,
+    setContentFormExpanded,
+} from '../../model/wizardContent.store';
 import { $wizardContextPanelMode, $wizardViewMode, setWizardLayoutMetrics } from '../../model/wizardLayout.store';
 import { resolveWizardPanelLayout } from './resolveWizardPanelLayout';
 
@@ -51,13 +59,26 @@ export type WizardLayoutProps = {
 
 const WIZARD_LAYOUT_NAME = 'WizardLayout';
 
+const WizardHeading = (): ReactElement => {
+    const displayName = useStore($displayName);
+    const typeTitle = useStore($contentTypeDisplayName);
+    const contentTitle = useI18n('field.content');
+    const title = displayName.trim() || (typeTitle ? NamePrettyfier.prettifyUnnamed(typeTitle) : contentTitle);
+
+    return (
+        <h1 id="wizard-heading" className="sr-only">
+            {title}
+        </h1>
+    );
+};
+
 export const WizardLayout = ({ formPanel, livePanel, onResized }: WizardLayoutProps): ReactElement => {
     const viewMode = useStore($wizardViewMode);
     const formExpanded = useStore($isContentFormExpanded);
     const isContextOpen = useStore($isContextOpen);
     const mode = useStore($wizardContextPanelMode);
 
-    const rootRef = useRef<HTMLDivElement>(null);
+    const rootRef = useRef<HTMLElement>(null);
     const totalWidthRef = useRef(0);
 
     const isMobile = mode === 'mobile';
@@ -151,11 +172,14 @@ export const WizardLayout = ({ formPanel, livePanel, onResized }: WizardLayoutPr
 
     // The host wrapper panel is offset below the toolbar; the layout fills it.
     return (
-        <div
+        <main
+            id={WIZARD_MAIN_ID}
+            aria-labelledby="wizard-heading"
             ref={rootRef}
             data-component={WIZARD_LAYOUT_NAME}
-            className={cn('absolute inset-0', isMobile && 'overflow-hidden')}
+            className={cn('absolute inset-0', MAIN_CONTENT_FOCUS_CLASS_NAME, isMobile && 'overflow-hidden')}
         >
+            <WizardHeading />
             <SplitView
                 orientation="horizontal"
                 storageId="wizard-layout"
@@ -213,7 +237,7 @@ export const WizardLayout = ({ formPanel, livePanel, onResized }: WizardLayoutPr
                     <ContextPanelView config={WIZARD_CONTEXT_PANEL} />
                 </div>
             )}
-        </div>
+        </main>
     );
 };
 

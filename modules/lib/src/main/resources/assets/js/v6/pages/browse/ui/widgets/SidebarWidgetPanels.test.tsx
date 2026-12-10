@@ -1,9 +1,11 @@
 import { Extension, ExtensionConfig } from '@enonic/lib-admin-ui/extension/Extension';
 import { CONFIG } from '@enonic/lib-admin-ui/util/Config';
-import { act, render, waitFor } from '@testing-library/preact';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import { errAsync, okAsync } from 'neverthrow';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { $config } from '../../../../shared/config/config.store';
+import { BROWSE_MAIN_ID } from '../../../../shared/lib/dom/mainContent';
+import { SkipToContent } from '../../../../shared/ui/SkipToContent';
 import { $sidebarWidgets, setActiveWidget } from '../../../../widgets/context-panel/model/sidebarWidgets.store';
 import { setBrowseSidebarOpen } from '../../model/browseSidebar.store';
 import { SidebarWidgetPanels } from './SidebarWidgetPanels';
@@ -60,6 +62,49 @@ describe('SidebarWidgetPanels', () => {
     afterEach(() => {
         vi.restoreAllMocks();
         document.head.replaceChildren();
+    });
+
+    it('labels one main landmark with the active view heading', async () => {
+        act(() => setActiveWidget(studio));
+        render(<SidebarWidgetPanels />);
+
+        const main = screen.getByRole('main', { name: studio.getDisplayName() });
+        expect(main.id).toBe(BROWSE_MAIN_ID);
+        expect(main.hasAttribute('tabindex')).toBe(false);
+        expect(main.contains(screen.getByRole('heading', { level: 1, name: studio.getDisplayName() }))).toBe(true);
+
+        act(() => setActiveWidget(settings));
+        await waitFor(() => expect(screen.getByRole('main', { name: settings.getDisplayName() })).toBe(main));
+        expect(screen.getAllByRole('main')).toHaveLength(1);
+        expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    });
+
+    it('uses the localized content heading before a widget is active', () => {
+        render(<SidebarWidgetPanels />);
+
+        expect(screen.getByRole('main', { name: 'app.admin.widget.main' })).toBeDefined();
+    });
+
+    it('focuses the main only after the sidebar closes', async () => {
+        setBrowseSidebarOpen(true);
+        render(
+            <>
+                <SkipToContent targetId={BROWSE_MAIN_ID} onBeforeFocus={() => setBrowseSidebarOpen(false)} />
+                <SidebarWidgetPanels />
+            </>,
+        );
+        const main = document.getElementById(BROWSE_MAIN_ID);
+        const focusStates: boolean[] = [];
+        const focus = main.focus.bind(main);
+        vi.spyOn(main, 'focus').mockImplementation((options) => {
+            focusStates.push(main.hasAttribute('inert'));
+            focus(options);
+        });
+
+        fireEvent.click(screen.getByRole('link', { name: 'wcag.skipToContent' }));
+
+        await waitFor(() => expect(document.activeElement).toBe(main));
+        expect(focusStates).toEqual([false]);
     });
 
     it('mounts the external widget on activation and moves its script to the head', async () => {

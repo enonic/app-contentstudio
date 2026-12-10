@@ -104,9 +104,9 @@ export const BrowseSidebar = (): ReactElement => {
                 <div className="h-15 w-full shrink-0 border-b border-bdr-soft px-3.5 sm:hidden">
                     {!noProjectMode && (
                         <div className="ml-11 flex h-full items-center gap-2">
-                            <h1 title={activeProjectName} className="block font-semibold min-w-0 truncate">
+                            <span title={activeProjectName} className="block font-semibold min-w-0 truncate">
                                 {activeProjectName}
-                            </h1>
+                            </span>
                             <IconButton
                                 className="ml-auto shrink-0"
                                 size="sm"
@@ -132,12 +132,12 @@ export const BrowseSidebar = (): ReactElement => {
                         />
                     )}
                 </div>
-                <h1
+                <span
                     title={applicationName}
                     className="my-1.5 max-w-full overflow-hidden text-ellipsis text-right text-nowrap text-base font-semibold sm:my-0 sm:ml-0 sm:max-w-none sm:overflow-visible sm:text-left sm:text-clip sm:[writing-mode:vertical-lr] max-sm:hidden"
                 >
                     {applicationName}
-                </h1>
+                </span>
                 <div className="flex h-full w-full max-w-full flex-col justify-between px-3.5 sm:w-auto sm:px-0">
                     {/* Widgets */}
                     <div className="flex flex-col items-start sm:items-center sm:gap-2">

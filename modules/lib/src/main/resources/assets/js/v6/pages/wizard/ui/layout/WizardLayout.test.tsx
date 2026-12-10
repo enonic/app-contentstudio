@@ -3,8 +3,11 @@ import { ResponsiveManager } from '@enonic/lib-admin-ui/ui/responsive/Responsive
 import { act, cleanup, render, screen } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setFloatingContextWidth } from '../../../../widgets/context-panel/model/floatingContextWidth.store';
+import { setPhrases } from '../../../../shared/i18n';
+import { WIZARD_MAIN_ID } from '../../../../shared/lib/dom/mainContent';
 import { setContextOpen } from '../../../../widgets/context-panel/model/contextWidgets.store';
-import { setContentFormExpanded } from '../../model/wizardContent.store';
+import { $contentType, $displayName, setContentFormExpanded } from '../../model/wizardContent.store';
+import { ContentTypeBuilder } from '../../../../../app/inputtype/schema/ContentType';
 import { setWizardLayoutMetrics, setWizardViewMode } from '../../model/wizardLayout.store';
 import { WizardLayout } from './WizardLayout';
 
@@ -163,6 +166,9 @@ describe('WizardLayout', () => {
         setContextOpen(false);
         setFloatingContextWidth(0);
         setWizardLayoutMetrics({ totalWidth: 0 });
+        $displayName.set('');
+        $contentType.set(null);
+        setPhrases({ 'field.content': 'Content' });
     });
 
     afterEach(() => {
@@ -180,6 +186,39 @@ describe('WizardLayout', () => {
         expect(screen.getByTestId('form').querySelector('.legacy-form')).toBe(panels.formPanel.getHTMLElement());
         expect(screen.getByTestId('live').querySelector('.legacy-live')).toBe(panels.livePanel.getHTMLElement());
         expect(document.querySelector('[data-component="ContextPanelView"]')).toBeNull();
+    });
+
+    it('labels the main with the draft content name and follows renames', async () => {
+        $displayName.set('Article');
+        await renderLayout(createPanels());
+
+        const main = screen.getByRole('main', { name: 'Article' });
+        expect(main.id).toBe(WIZARD_MAIN_ID);
+        expect(main.hasAttribute('tabindex')).toBe(false);
+        expect(main.contains(screen.getByRole('heading', { level: 1, name: 'Article' }))).toBe(true);
+        expect(main.querySelector('[aria-live]')).toBeNull();
+
+        await act(async () => $displayName.set('Renamed article'));
+        await settle();
+
+        expect(screen.getByRole('main', { name: 'Renamed article' })).toBe(main);
+        expect(screen.getAllByRole('main')).toHaveLength(1);
+    });
+
+    it('uses an unnamed-content heading when the content type has loaded', async () => {
+        const builder = new ContentTypeBuilder();
+        builder.setTitle('Article');
+        $contentType.set(builder.build());
+        $displayName.set('   ');
+        await renderLayout(createPanels());
+
+        expect(screen.getByRole('main', { name: /Article/ })).toBeDefined();
+    });
+
+    it('uses the localized content heading before content loads', async () => {
+        await renderLayout(createPanels());
+
+        expect(screen.getByRole('main', { name: 'Content' })).toBeDefined();
     });
 
     it('collapses the live panel in form mode and unmounts the handle', async () => {

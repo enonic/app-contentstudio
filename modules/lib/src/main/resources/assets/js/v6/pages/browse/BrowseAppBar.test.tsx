@@ -114,6 +114,10 @@ vi.mock('./model/browseSidebar.store', () => ({
 
 import { BrowseAppBar } from './BrowseAppBar';
 
+function getMobileTitle(): HTMLElement {
+    return screen.getByRole('banner').querySelector<HTMLElement>('span[tabindex="0"]:not([data-project-display-name])');
+}
+
 function createWidget(key: string, label: string, context?: string): NonNullable<typeof mocks.activeWidget> {
     return {
         getDescriptorKey: () => ({ toString: () => key }),
@@ -153,7 +157,7 @@ describe('BrowseAppBar', () => {
         mocks.projectIconHash = 'custom-icon';
         const { rerender } = render(<BrowseAppBar />);
 
-        const projectTitle = screen.getByRole('heading', { name: 'My project' });
+        const projectTitle = getMobileTitle();
         expect(projectTitle.getAttribute('title')).toBeNull();
         expect(projectTitle.tabIndex).toBe(0);
         expect(projectTitle.querySelector('button')).toBeNull();
@@ -165,7 +169,7 @@ describe('BrowseAppBar', () => {
 
         expect(projectTitle.querySelector('img')).toBeNull();
         expect(projectTitle.querySelector('svg')).not.toBeNull();
-        expect(screen.getByRole('heading', { name: 'My project' })).toBe(projectTitle);
+        expect(getMobileTitle()).toBe(projectTitle);
     });
 
     it('keeps the mobile project title while preserving the desktop project selector', () => {
@@ -173,7 +177,7 @@ describe('BrowseAppBar', () => {
         mocks.noProjectMode = false;
         const { rerender } = render(<BrowseAppBar />);
 
-        const projectTitle = screen.getByRole('heading', { name: 'My project' });
+        const projectTitle = getMobileTitle();
         expect(projectTitle.classList.contains('sm:hidden')).toBe(true);
         expect(screen.getByRole('button', { name: 'tooltip.sidebar.open' }).classList.contains('max-sm:mr-auto')).toBe(
             true,
@@ -187,12 +191,12 @@ describe('BrowseAppBar', () => {
 
         mocks.activeWidget = undefined;
         rerender(<BrowseAppBar />);
-        expect(screen.getByRole('heading', { name: 'My project' })).toBeDefined();
+        expect(getMobileTitle()).toBeDefined();
 
         mocks.activeWidget = createWidget('plus:archive', 'Archive', 'project');
         mocks.hasMultipleProjects = true;
         rerender(<BrowseAppBar />);
-        expect(screen.getByRole('heading', { name: 'Archive' }).classList.contains('sm:hidden')).toBe(true);
+        expect(getMobileTitle().classList.contains('sm:hidden')).toBe(true);
         const archiveProjectSelector = screen.getByRole<HTMLButtonElement>('button', {
             name: 'My project, Switch project',
         });
@@ -205,7 +209,8 @@ describe('BrowseAppBar', () => {
         mocks.activeWidget = createWidget('studio:settings', 'Settings');
         mocks.noProjectMode = true;
         rerender(<BrowseAppBar />);
-        expect(screen.getAllByRole('heading', { name: 'Settings' })).toHaveLength(2);
+        expect(getMobileTitle().textContent).toBe('Settings');
+        expect(screen.queryByRole('heading')).toBeNull();
 
         const header = screen.getByRole('banner');
         expect(header.classList.contains('h-15')).toBe(true);
@@ -216,7 +221,7 @@ describe('BrowseAppBar', () => {
     it('uses language and layer icons with the same precedence as the project selector', () => {
         mocks.projectIsLayer = true;
         const { rerender } = render(<BrowseAppBar />);
-        const projectTitle = screen.getByRole('heading', { name: 'My project' });
+        const projectTitle = getMobileTitle();
 
         expect(projectTitle.querySelector('[data-testid="layer-icon"]')).not.toBeNull();
 
@@ -236,7 +241,7 @@ describe('BrowseAppBar', () => {
         (multiple) => {
             mocks.hasMultipleProjects = multiple;
             const { rerender } = render(<BrowseAppBar />);
-            const projectTitle = screen.getByRole('heading', { name: 'My project' });
+            const projectTitle = getMobileTitle();
             const desktopProject = document.querySelector('[data-project-display-name]');
             const projectTooltips = () =>
                 screen.getAllByRole('tooltip').filter((tooltip) => tooltip.textContent === 'My project');
@@ -299,7 +304,7 @@ describe('BrowseAppBar', () => {
         mocks.stats = { open: 3, openAssignedToMe: 0 };
         const { rerender } = render(<BrowseAppBar />);
         const triggers = [
-            { element: screen.getByRole('heading', { name: 'My project' }), label: 'My project' },
+            { element: getMobileTitle(), label: 'My project' },
             {
                 element: screen.getByRole('button', { name: 'Open issues (3), View project issues' }),
                 label: 'Open issues (3)',
@@ -334,7 +339,7 @@ describe('BrowseAppBar', () => {
     it('keeps the project tooltip open while the pointer moves onto it', async () => {
         vi.useFakeTimers();
         render(<BrowseAppBar />);
-        const projectTitle = screen.getByRole('heading', { name: 'My project' });
+        const projectTitle = getMobileTitle();
 
         fireEvent.mouseEnter(projectTitle);
         await act(() => {

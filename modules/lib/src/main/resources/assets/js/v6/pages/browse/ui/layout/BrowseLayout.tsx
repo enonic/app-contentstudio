@@ -168,6 +168,12 @@ export const BrowseLayout = ({
                 )}
                 <SplitView.Panel
                     id={GRID_PANEL_ID}
+                    data-primary-content-hidden={
+                        gridCollapsed ||
+                        showMobileContext ||
+                        (showMobileFilter && !isDependencySearchPending) ||
+                        undefined
+                    }
                     defaultSize={GRID_DEFAULT_SIZE}
                     minSize={isMobile ? undefined : PANEL_MIN_WIDTH}
                     collapsible={isMobile}

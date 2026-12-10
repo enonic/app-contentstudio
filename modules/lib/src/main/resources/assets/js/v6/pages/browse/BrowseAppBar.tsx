@@ -111,7 +111,7 @@ export const BrowseAppBar = (): ReactElement => {
                     disabled={sm}
                     className="max-w-28 whitespace-normal break-words"
                 >
-                    <h1
+                    <span
                         tabIndex={0}
                         className="mr-auto min-w-0 truncate rounded-sm font-semibold sm:hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                     >
@@ -128,7 +128,7 @@ export const BrowseAppBar = (): ReactElement => {
                             </span>
                         )}
                         <span className={cn(showProjectTitle && 'max-[400px]:sr-only')}>{mobileTitle}</span>
-                    </h1>
+                    </span>
                 </Tooltip>
 
                 {!noProjectMode && hasProjectContext ? (
@@ -161,12 +161,12 @@ export const BrowseAppBar = (): ReactElement => {
                         )}
                     </Tooltip>
                 ) : (
-                    <h1
+                    <span
                         title={appName || applicationName}
                         className="mr-auto hidden min-w-0 truncate text-2xl font-semibold sm:block"
                     >
                         {appName || applicationName}
-                    </h1>
+                    </span>
                 )}
 
                 {showProjectTitle && (
