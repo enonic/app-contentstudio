@@ -250,6 +250,7 @@ const createPanel = (state: PanelState): ContentWizardPanel => {
             const current = contentState;
             return current != null && current !== 'invalid' && mocks.hasContentType;
         },
+        getContentType: () => (mocks.hasContentType ? {} : undefined),
         setContentStateForTest: (value: unknown) => {
             contentState = value;
         },
@@ -687,7 +688,7 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
         `);
     });
 
-    it('invalid content', async () => {
+    it('invalid content, for a user who can request publishing', async () => {
         mocks.canRequestPublish = true;
         const { actions } = await open({ contentState: 'invalid' });
 
@@ -701,7 +702,7 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
             "move": "on",
             "openRequest": "hidden:off",
             "preview": "off",
-            "publish": "off",
+            "publish": "on",
             "publishTree": "off",
             "reset": "hidden:off",
             "save": "off",
@@ -712,8 +713,23 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
         `);
     });
 
+    it('invalid content, for a user who cannot request publishing', async () => {
+        const { actions } = await open({ contentState: 'invalid' });
+
+        expect(describeActions(actions)).toMatchObject({ publish: 'off', publishTree: 'off' });
+    });
+
+    it('offers Publish tree on invalid content with unpublished children to a user who can request', async () => {
+        mocks.canRequestPublish = true;
+        mocks.hasUnpublishedChildren = true;
+        const { actions } = await open({ contentState: 'invalid', summary: { hasChildren: true } });
+
+        expect(describeActions(actions)).toMatchObject({ publish: 'on', publishTree: 'on' });
+    });
+
     it('content without a resolved content type', async () => {
         mocks.hasContentType = false;
+        mocks.canRequestPublish = true;
         const { actions } = await open();
 
         expect(describeActions(actions)).toMatchInlineSnapshot(`
@@ -1915,6 +1931,31 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
                 },
               }
             `);
+        });
+
+        it('should open the dialog with invalid content for a user who can request', async () => {
+            mocks.canRequestPublish = true;
+            const { actions, setContentState } = await open();
+
+            setContentState('invalid');
+            actions.getPublishAction().execute();
+            await flush();
+
+            expect(mocks.showWarning).not.toHaveBeenCalled();
+            expect(mocks.openPublicationDialog).toHaveBeenCalledTimes(1);
+        });
+
+        it('should warn instead of marking invalid content as ready, even for a user who can request', async () => {
+            mocks.canRequestPublish = true;
+            const { actions, setContentState } = await open();
+
+            setContentState('invalid');
+            actions.getMarkAsReadyAction().setEnabled(true);
+            actions.getMarkAsReadyAction().execute();
+            await flush();
+
+            expect(mocks.showWarning).toHaveBeenCalledTimes(1);
+            expect(mocks.openPublicationDialog).not.toHaveBeenCalled();
         });
 
         it('should warn instead of publishing invalid content', async () => {
