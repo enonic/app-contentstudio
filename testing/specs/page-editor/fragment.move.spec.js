@@ -30,7 +30,7 @@ describe('Move Fragment specification', function () {
         let displayName = contentBuilder.generateRandomName('site');
         let folderName = contentBuilder.generateRandomName('folder');
         SITE = contentBuilder.buildSite(displayName, null, [appConst.APP_CONTENT_TYPES], CONTROLLER_NAME);
-        await studioUtils.doAddSite(SITE);
+        await studioUtils.doAddSiteByApi(SITE);
         FOLDER = contentBuilder.buildFolder(folderName);
         await studioUtils.doAddFolderByApi(FOLDER);
     });

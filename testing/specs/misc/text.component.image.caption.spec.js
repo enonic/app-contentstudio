@@ -128,7 +128,7 @@ describe('text.component.image.caption.spec: Inserts a text component with an im
         await contentWizard.pause(700);
         await contentWizard.switchToLiveEditFrame();
         // 6. Verify the image in fragment-component
-        let srcAttr = await liveFormPanel.verifyImageElementsInFragmentComponent(0);
+        let srcAttr = await liveFormPanel.waitForImageLoadedInFragmentComponent(0);
         await contentWizard.switchToParentFrame();
         assert.ok(srcAttr.includes('/admin/rest'), "Image in the fragment - Attribute 'src' is not correct");
     });

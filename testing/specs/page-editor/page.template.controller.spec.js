@@ -145,7 +145,7 @@ describe('page.template.controller: select a controller in a template-wizard', f
         await studioUtils.saveScreenshot('page_template_image_rendered');
         // 3. Verify that the image that was inserted in the template is displayed in the site
         await contentWizard.switchToLiveEditFrame();
-        let srcAttr = await liveFormPanel.verifyImageElementsInTextComponent(0);
+        let srcAttr = await liveFormPanel.waitForImageLoadedInTextComponent(0);
         await contentWizard.switchToParentFrame();
         assert.ok(srcAttr.includes('/admin/rest'), "Image in the Text Component - Attribute 'src' is not correct");
     });

@@ -69,24 +69,49 @@ class LiveFormPanel extends Page {
         }
     }
 
-    async verifyImageElementsInFragmentComponent(index) {
-        let locator = xpath.fragmentComponentView + xpath.imageInComponent;
-        let elements = await this.findElements(locator);
-        if (elements.length === 0) {
-            await this.saveScreenshotUniqueName('err_image_element');
-            throw new Error("Live Edit - 'img' element was not found!");
-        }
-        return elements[index].getAttribute('src');
+    // Waits until the image in a fragment component is completely loaded, then returns its 'src' attribute
+    waitForImageLoadedInFragmentComponent(index = 0) {
+        return this.waitForImageLoaded(xpath.fragmentComponentView + xpath.imageInComponent, index);
     }
 
-    async verifyImageElementsInTextComponent(index) {
-        let locator = xpath.sectionTextComponentView + xpath.imageInComponent;
-        let elements = await this.findElements(locator);
-        if (elements.length === 0) {
-            await this.saveScreenshotUniqueName('err_image_element');
-            throw new Error("Live Edit - 'img' element was not found!");
+    // Waits until the image in a text component is completely loaded, then returns its 'src' attribute
+    waitForImageLoadedInTextComponent(index = 0) {
+        return this.waitForImageLoaded(xpath.textComponentView + xpath.imageInComponent, index);
+    }
+
+    // 'src' attribute only shows that the URL is resolved, 'naturalWidth' is 0 until the image is really loaded and decoded.
+    async waitForImageLoaded(locator, index) {
+        let state = null;
+        try {
+            await this.getBrowser().waitUntil(
+                async () => {
+                    try {
+                        let elements = await this.findElements(locator);
+                        if (elements.length <= index) {
+                            state = null;
+                            return false;
+                        }
+                        state = await this.getBrowser().execute(
+                            (img) => ({
+                                src: img.getAttribute('src'),
+                                complete: img.complete,
+                                width: img.naturalWidth,
+                            }),
+                            elements[index],
+                        );
+                        return state.complete && state.width > 0;
+                    } catch (err) {
+                        // the component is being re-rendered
+                        return false;
+                    }
+                },
+                { timeout: appConst.mediumTimeout, timeoutMsg: 'The image is not loaded' },
+            );
+            return state.src;
+        } catch (err) {
+            let details = state ? `src: ${state.src}, naturalWidth: ${state.width}` : `'img' element was not found`;
+            await this.handleError(`Live Edit, image in the component (${details})`, 'err_image_not_loaded', err);
         }
-        return elements[index].getAttribute('src');
     }
 
     async waitForTextComponentEmpty(index) {
@@ -133,28 +158,25 @@ class LiveFormPanel extends Page {
 
     // Opens the context menu for the text component with the given text.
     // Switch to the Live Edit frame before calling this method.
-    async doRightClickOnTextComponent(text) {
-        try {
-            let selector = xpath.textComponentContainingText(text);
-            await this.waitForElementDisplayed(selector, appConst.mediumTimeout);
-            let element = await this.findElement(selector);
-            await element.click({ button: 2 });
-            await this.waitForItemViewContextMenu();
-            return await this.pause(300);
-        } catch (err) {
-            await this.handleError(
-                `Try to open the context menu for text component`,
-                'err_live_frame_right_click',
-                err,
-            );
-        }
+    doRightClickOnTextComponent(text) {
+        return this.doRightClickOnItemView(xpath.textComponentContainingText(text), 'text component');
     }
 
     // Opens the context menu for the region with the given name ('main' etc.).
     // Switch to the Live Edit frame before calling this method.
-    async doRightClickOnRegion(regionName) {
+    doRightClickOnRegion(regionName) {
+        return this.doRightClickOnItemView(xpath.regionByName(regionName), `'${regionName}' region`);
+    }
+
+    // Opens the context menu for the part with the given header ('h2' element in the part).
+    // Switch to the Live Edit frame before calling this method.
+    doRightClickOnPartComponent(name) {
+        return this.doRightClickOnItemView(xpath.partComponentByName(name), `'${name}' part`);
+    }
+
+    // Right-clicks on the item view (component, region) in the Live Edit frame and waits for its context menu.
+    async doRightClickOnItemView(selector, description) {
         try {
-            let selector = xpath.regionByName(regionName);
             await this.waitForElementDisplayed(selector, appConst.mediumTimeout);
             let element = await this.findElement(selector);
             await element.click({ button: 2 });
@@ -162,8 +184,8 @@ class LiveFormPanel extends Page {
             return await this.pause(300);
         } catch (err) {
             await this.handleError(
-                `Try to open the context menu for '${regionName}' region`,
-                'err_live_frame_right_click_region',
+                `Try to open the context menu for ${description}`,
+                'err_live_frame_right_click',
                 err,
             );
         }
