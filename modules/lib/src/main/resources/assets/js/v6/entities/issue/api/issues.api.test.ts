@@ -10,6 +10,7 @@ import {
     createIssueComment,
     deleteIssueComment,
     fetchIssue,
+    findIssueAssignees,
     findIssuesByContent,
     listIssueComments,
     listIssues,
@@ -63,6 +64,39 @@ beforeEach(() => {
 afterEach(() => {
     restoreFetch();
     setActiveProjectResolver(() => undefined);
+});
+
+describe('findIssueAssignees', () => {
+    it('should GET the assignees of the project with the query and size, and parse the users', async () => {
+        mockFetch.mockResolvedValue(
+            jsonResponse({ principals: [{ key: 'user:system:editor', displayName: 'Editor' }], totalSize: 1 }),
+        );
+
+        const result = await findIssueAssignees({ query: 'ed it', size: 20 });
+
+        const [url, init] = mockFetch.mock.calls[0];
+        expect(url).toContain('/rest-v2/cs/cms/test-project/issue/assignees?query=ed+it&size=20');
+        expect(init.method).toBe('GET');
+        expect(result._unsafeUnwrap().map((principal) => principal.key)).toEqual(['user:system:editor']);
+    });
+
+    it('should leave an empty query out', async () => {
+        mockFetch.mockResolvedValue(jsonResponse({ principals: [], totalSize: 0 }));
+
+        await findIssueAssignees({ query: '', size: 20 });
+
+        const [url] = mockFetch.mock.calls[0];
+        expect(url).toContain('/issue/assignees?size=20');
+    });
+
+    it('should return an AppError for non-ok responses', async () => {
+        mockFetch.mockResolvedValue(errorResponse(500, 'Server Error'));
+
+        const result = await findIssueAssignees({ size: 20 });
+
+        expect(result.isErr()).toBe(true);
+        expect(result._unsafeUnwrapErr()).toBeInstanceOf(AppError);
+    });
 });
 
 describe('listIssues', () => {

@@ -32,6 +32,7 @@ import com.enonic.app.contentstudio.rest.resource.issue.json.DeleteIssueCommentJ
 import com.enonic.app.contentstudio.rest.resource.issue.json.ListIssuesJson;
 import com.enonic.app.contentstudio.rest.resource.issue.json.UpdateIssueCommentJson;
 import com.enonic.app.contentstudio.rest.resource.issue.json.UpdateIssueJson;
+import com.enonic.app.contentstudio.rest.resource.security.json.FindPrincipalsResultJson;
 import com.enonic.xp.content.Content;
 import com.enonic.xp.content.ContentConstants;
 import com.enonic.xp.content.ContentId;
@@ -75,6 +76,9 @@ import com.enonic.xp.security.IdProviderKey;
 import com.enonic.xp.security.PrincipalKey;
 import com.enonic.xp.security.PrincipalKeys;
 import com.enonic.xp.security.PrincipalNotFoundException;
+import com.enonic.xp.security.PrincipalQuery;
+import com.enonic.xp.security.PrincipalQueryResult;
+import com.enonic.xp.security.PrincipalType;
 import com.enonic.xp.security.RoleKeys;
 import com.enonic.xp.security.SecurityService;
 import com.enonic.xp.security.User;
@@ -386,6 +390,81 @@ public class IssueResourceTest
 
         verify( issueService ).create( issueParamsArgumentCaptor.capture() );
         assertTrue( issueParamsArgumentCaptor.getValue().getApproverIds().isNotEmpty() );
+    }
+
+    @Test
+    public void findAssignees_keeps_only_valid_assignees()
+    {
+        final User editor = createUser( "editor" );
+        final User author = createUser( "author" );
+
+        runInTestProject( () -> {
+            final IssueResource issueResource = getResourceInstance();
+            when( securityService.getAllMemberships( editor.getKey() ) ).thenReturn(
+                PrincipalKeys.from( PrincipalKey.ofRole( "cms.project.test-project.editor" ) ) );
+            when( securityService.getAllMemberships( author.getKey() ) ).thenReturn(
+                PrincipalKeys.from( PrincipalKey.ofRole( "cms.project.test-project.author" ) ) );
+            mockUsersFound( editor, author );
+
+            final FindPrincipalsResultJson result = issueResource.findAssignees( null, null );
+
+            assertEquals( 1, result.getPrincipals().size() );
+            assertEquals( editor.getKey().toString(), result.getPrincipals().get( 0 ).getKey() );
+        } );
+    }
+
+    @Test
+    public void findAssignees_cuts_to_size()
+    {
+        final User first = createUser( "first" );
+        final User second = createUser( "second" );
+
+        runInTestProject( () -> {
+            final IssueResource issueResource = getResourceInstance();
+            when( securityService.getAllMemberships( isA( PrincipalKey.class ) ) ).thenReturn( PrincipalKeys.from( RoleKeys.ADMIN ) );
+            mockUsersFound( first, second );
+
+            final FindPrincipalsResultJson result = issueResource.findAssignees( "", 1 );
+
+            assertEquals( 1, result.getPrincipals().size() );
+            assertEquals( first.getKey().toString(), result.getPrincipals().get( 0 ).getKey() );
+        } );
+    }
+
+    @Test
+    public void findAssignees_searches_users_by_text_up_to_the_scan_limit()
+    {
+        runInTestProject( () -> {
+            final IssueResource issueResource = getResourceInstance();
+            mockUsersFound();
+
+            issueResource.findAssignees( "bre", null );
+
+            final ArgumentCaptor<PrincipalQuery> queryCaptor = ArgumentCaptor.forClass( PrincipalQuery.class );
+            verify( securityService ).query( queryCaptor.capture() );
+            assertEquals( "bre", queryCaptor.getValue().getSearchText() );
+            assertEquals( 200, queryCaptor.getValue().getSize() );
+            assertEquals( List.of( PrincipalType.USER ), List.copyOf( queryCaptor.getValue().getPrincipalTypes() ) );
+        } );
+    }
+
+    private static User createUser( final String login )
+    {
+        return User.create().key( PrincipalKey.ofUser( IdProviderKey.system(), login ) ).login( login ).displayName( login ).build();
+    }
+
+    private static void runInTestProject( final Runnable runnable )
+    {
+        ContextBuilder.from( ContextAccessor.current() )
+            .repositoryId( ProjectName.from( "test-project" ).getRepoId() )
+            .build()
+            .runWith( runnable );
+    }
+
+    private void mockUsersFound( final User... users )
+    {
+        when( securityService.query( isA( PrincipalQuery.class ) ) ).thenReturn(
+            PrincipalQueryResult.create().addPrincipals( List.of( users ) ).totalSize( users.length ).build() );
     }
 
     @Test
