@@ -128,7 +128,7 @@ function refreshForProject(): void {
 }
 
 // ! Any content change counts, not only one to the current items: publishing a child
-// ! changes what Publish tree and Request publish offer for its parent.
+// ! changes what Publish and Publish tree offer for its parent.
 function handleContentChanged(event: unknown): void {
     if (event == null || $currentItems.get().length === 0) return;
 

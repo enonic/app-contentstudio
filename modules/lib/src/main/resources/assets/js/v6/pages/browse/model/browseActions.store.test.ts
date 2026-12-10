@@ -177,11 +177,28 @@ describe('resolveBrowseActions', () => {
         expect(resolve(facts, { canRequestPublish: false }).publish).toMatchObject({ enabled: false, visible: false });
     });
 
-    it('should not enable Publish for an invalid item, whatever the user may do', () => {
+    it('should enable Publish for an invalid item, for a user who may request', () => {
         const items = [createItem({ valid: false })];
 
-        expect(resolve({ items }).publish.enabled).toBe(false);
-        expect(resolve({ items, permissions: ['MODIFY'] }).publish.enabled).toBe(false);
+        expect(resolve({ items }).publish.enabled).toBe(true);
+        expect(resolve({ items, permissions: ['MODIFY'] }).publish.enabled).toBe(true);
+    });
+
+    it('should not enable Publish for an invalid item, for a user who may publish but not request', () => {
+        const items = [createItem({ valid: false })];
+
+        expect(resolve({ items }, { canRequestPublish: false }).publish.enabled).toBe(false);
+    });
+
+    it('should enable Publish tree for an invalid parent, for a user who may request', () => {
+        const facts = {
+            items: [createItem({ valid: false, children: true })],
+            permissions: ['MODIFY'] as ContentPermission[],
+            hasUnpublishedChildren: true,
+        };
+
+        expect(resolve(facts).publishTree.enabled).toBe(true);
+        expect(resolve(facts, { canRequestPublish: false }).publishTree.enabled).toBe(false);
     });
 
     it('should hold an item in progress back from a user who can neither edit it nor request', () => {

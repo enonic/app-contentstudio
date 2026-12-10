@@ -103,7 +103,6 @@ type ItemsSummary = {
     anyPublished: boolean;
     anyValidNonOnline: boolean;
     anyInProgress: boolean;
-    allValid: boolean;
     allOnline: boolean;
     allLeafs: boolean;
     allReadOnly: boolean;
@@ -134,7 +133,6 @@ function summarize({ items, permissions }: BrowseActionFacts, stashed: boolean):
         anyPublished: items.some(isPublished),
         anyValidNonOnline,
         anyInProgress,
-        allValid: items.every((item) => item.isValid()),
         allOnline,
         allLeafs,
         allReadOnly: items.every((item) => item.isReadOnly()),
@@ -163,7 +161,8 @@ export function resolveBrowseActions(facts: BrowseActionFacts, env: BrowseAction
     const some = !s.empty;
     const childrenBlocked = s.single && childrenAllowed === false;
     const isPageTemplate = s.single && items[0].getType().isPageTemplate();
-    const canRequest = s.allValid && env.canRequestPublish;
+    // A request may hold invalid items, so requesting does not ask for valid ones.
+    const canRequest = env.canRequestPublish;
     // "Publish" opens one dialog for publishing and for requesting it, so either rule enables it.
     const publishAllowed = s.readyForPublishing;
     // Online items have nothing of their own to publish: their children are for "Publish tree".
