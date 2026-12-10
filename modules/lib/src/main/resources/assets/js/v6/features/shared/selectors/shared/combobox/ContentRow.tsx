@@ -2,7 +2,7 @@ import { ListItem, VirtualizedTreeList, type VirtualizedTreeListItemProps } from
 import { Loader2 } from 'lucide-react';
 import type { ReactElement } from 'react';
 import type { ContentSummary } from '../../../../../../app/content/ContentSummary';
-import { ContentLabel } from '../../../../../entities/content/ui/content/ContentLabel';
+import { ContentLabel, type ContentLabelProps } from '../../../../../entities/content/ui/content/ContentLabel';
 import { StatusBadge } from '../../../status/StatusBadge';
 import { calcTreePublishStatus } from '../../../../../shared/lib/cms/content/status';
 import type { ContentComboboxFlatNode } from '../../../hooks/useContentComboboxData';
@@ -13,6 +13,7 @@ import type { ContentComboboxFlatNode } from '../../../hooks/useContentComboboxD
 
 export type ContentRowProps = {
     node: ContentComboboxFlatNode;
+    fallbackLanguage?: ContentLabelProps['fallbackLanguage'];
     mode?: 'tree' | 'flat';
     itemProps: VirtualizedTreeListItemProps;
     /** Whether to show expand control (tree mode) or hide it (flat mode) */
@@ -95,10 +96,14 @@ SkeletonRow.displayName = 'SkeletonRow';
 // * Main Row Component
 //
 
-const DefaultRow = (content: ContentSummary, hideStatus: boolean): ReactElement => (
+const DefaultRow = (
+    content: ContentSummary,
+    hideStatus: boolean,
+    fallbackLanguage: ContentLabelProps['fallbackLanguage'],
+): ReactElement => (
     <ListItem className="p-0">
         <ListItem.Left className="flex-1">
-            <ContentLabel content={content} variant="detailed" />
+            <ContentLabel content={content} fallbackLanguage={fallbackLanguage} variant="detailed" />
         </ListItem.Left>
         {!hideStatus && (
             <ListItem.Right>
@@ -110,6 +115,7 @@ const DefaultRow = (content: ContentSummary, hideStatus: boolean): ReactElement 
 
 export const ContentRow = ({
     node,
+    fallbackLanguage,
     mode,
     itemProps,
     showExpandControl = true,
@@ -134,8 +140,10 @@ export const ContentRow = ({
     const content = data.item;
     const isSelectable = data.selectable;
     const hideStatus = !showStatusBadge;
-    const renderTree = renderTreeContent ?? DefaultRow;
-    const renderFlat = renderFlatContent ?? DefaultRow;
+    const renderDefault = (content: ContentSummary, hideStatus: boolean) =>
+        DefaultRow(content, hideStatus, fallbackLanguage);
+    const renderTree = renderTreeContent ?? renderDefault;
+    const renderFlat = renderFlatContent ?? renderDefault;
 
     return (
         <VirtualizedTreeList.Row {...itemProps} className={mode === 'flat' ? '@container' : undefined}>

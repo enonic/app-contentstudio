@@ -7,18 +7,26 @@ import { ContentId } from '../../../../../../app/content/ContentId';
 import { ContentPath } from '../../../../../../app/content/ContentPath';
 import { ContentSummaryBuilder } from '../../../../../../app/content/ContentSummary';
 import { fetchContentByIds } from '../../../../../entities/content';
+import { $config } from '../../../../../shared/config/config.store';
 import { setPhrases } from '../../../../../shared/i18n';
 import type { ContentSelectorConfig } from './ContentSelectorConfig';
 import { ContentSelectorInput } from './ContentSelectorInput';
 
 const selection = vi.hoisted(() => ['first']);
+const projectLanguage = vi.hoisted(() => ({ value: undefined as string | undefined }));
+const originalUiLocale = $config.get().locale;
+const originalHtmlLanguage = document.documentElement.getAttribute('lang');
 
 vi.unmock('@enonic/ui');
 vi.mock('../../../../../entities/content', () => ({ fetchContentByIds: vi.fn() }));
 vi.mock('../../../../../shared/notifications', () => ({ handleError: vi.fn() }));
 vi.mock('../../../../../../app/event/EditContentEvent', () => ({ EditContentEvent: vi.fn() }));
 vi.mock('../../FormScopeContext', () => ({
-    useFormScope: () => ({ project: undefined }),
+    useFormScope: () => ({
+        project: projectLanguage.value
+            ? { getName: () => 'project', getLanguage: () => projectLanguage.value }
+            : undefined,
+    }),
     useFormScopeRequirement: () => ({ enabled: true }),
 }));
 vi.mock('../hooks', () => ({
@@ -82,27 +90,65 @@ const content = new ContentSummaryBuilder()
     .build();
 
 const tooltips = (): string[] =>
-    [...document.querySelectorAll('[data-component="Tooltip.Content"]')].map((node) => node.textContent);
+    Array.from(document.querySelectorAll('[data-component="Tooltip.Content"]'), (node) => node.textContent);
 
 describe('ContentSelectorInput', () => {
     beforeEach(() => {
+        projectLanguage.value = undefined;
+        $config.setKey('locale', 'da');
+        document.documentElement.removeAttribute('lang');
         setPhrases({
-            'action.edit': 'action.edit',
-            'action.remove': 'action.remove',
-            'field.invalid': 'field.invalid',
+            'action.edit': 'Edit',
+            'action.remove': 'Remove',
+            'field.invalid': 'Invalid',
         });
         vi.mocked(fetchContentByIds).mockResolvedValue([content]);
     });
 
     afterEach(() => {
         cleanup();
+        $config.setKey('locale', originalUiLocale);
+        if (originalHtmlLanguage === null) {
+            document.documentElement.removeAttribute('lang');
+        } else {
+            document.documentElement.setAttribute('lang', originalHtmlLanguage);
+        }
         setPhrases({});
         vi.useRealTimers();
     });
 
+    it.each([
+        { contentLanguage: 'no', defaultLanguage: 'en', expectedLanguage: 'no' },
+        { contentLanguage: undefined, defaultLanguage: 'no', expectedLanguage: 'no' },
+        { contentLanguage: undefined, defaultLanguage: undefined, expectedLanguage: undefined },
+    ])(
+        'marks the selected name without assigning browser locale to UI controls: %o',
+        async ({ contentLanguage, defaultLanguage, expectedLanguage }) => {
+            const builder = new ContentSummaryBuilder(content);
+            builder.language = contentLanguage;
+            projectLanguage.value = defaultLanguage;
+            vi.mocked(fetchContentByIds).mockResolvedValue([builder.build()]);
+
+            render(<ContentSelectorInput {...props} />);
+
+            const row = await screen.findByRole('group', { name: 'first', description: 'Invalid' });
+            expect(row.hasAttribute('lang')).toBe(false);
+            expect(row.hasAttribute('aria-label')).toBe(false);
+            const name = document.getElementById(row.getAttribute('aria-labelledby'));
+            expect(name?.hidden).toBe(true);
+            expect(name?.getAttribute('lang')).toBe(expectedLanguage ?? null);
+            screen.getAllByText('first').forEach((node) => {
+                expect(node.getAttribute('lang')).toBe(expectedLanguage ?? null);
+            });
+            expect(screen.getByRole('button', { name: 'Edit' }).closest('[lang]')).toBeNull();
+            expect(screen.getByRole('button', { name: 'Remove' }).closest('[lang]')).toBeNull();
+            expect(document.getElementById(row.getAttribute('aria-describedby'))?.closest('[lang]')).toBeNull();
+        },
+    );
+
     it('should show the workflow status of a single selected content on keyboard focus', async () => {
         render(<ContentSelectorInput {...props} />);
-        const row = await screen.findByRole('group', { name: 'first', description: 'field.invalid' });
+        const row = await screen.findByRole('group', { name: 'first', description: 'Invalid' });
         vi.useFakeTimers();
         expect(row.tabIndex).toBe(0);
         await act(async () => {
@@ -112,6 +158,6 @@ describe('ContentSelectorInput', () => {
         await act(async () => {
             vi.advanceTimersByTime(500);
         });
-        expect(tooltips()).toEqual(['field.invalid']);
+        expect(tooltips()).toEqual(['Invalid']);
     });
 });

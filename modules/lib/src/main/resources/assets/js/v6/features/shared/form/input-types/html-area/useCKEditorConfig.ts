@@ -7,6 +7,7 @@ import { StyleHelper } from '../../../../../../app/inputtype/ui/text/styles/Styl
 import { Styles } from '../../../../../../app/inputtype/ui/text/styles/Styles';
 import { fetchStyles } from '../../../../../entities/content/api/styles.api';
 import { getCmsApiUrl } from '../../../../../shared/lib/url/cms';
+import { resolveContentLanguage } from '../../../../../shared/lib/cms/content/language';
 import { useCKEditorLoaded } from '../../../../../shared/lib/ckeditor/loadCKEditor';
 import type { HtmlAreaConfig } from './HtmlAreaConfig';
 import type { ContentSummary } from '../../../../../../app/content/ContentSummary';
@@ -220,7 +221,9 @@ function buildConfig(params: UseCKEditorConfigParams, cssPaths: string[]): CKEDI
         ],
     };
 
-    config.contentsLangDirection = getHtmlAreaLangDirection(params.contentSummary?.getLanguage());
+    const language = resolveContentLanguage(params.contentSummary?.getLanguage(), params.project?.getLanguage());
+    config.contentsLangDirection = getHtmlAreaLangDirection(language);
+    config.contentsLanguage = language ?? '';
 
     config['qtRows'] = 10;
     config['qtColumns'] = 10;

@@ -93,6 +93,25 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
+it.each(['image', 'media'] as const)(
+    'keeps the %s type-name fallback in the UI language, including the accessible name',
+    (variant) => {
+        const builder = new ContentSummaryBuilder(contents[0]).setDisplayName('');
+        builder.language = 'no';
+        render(<Selection items={[builder.build()]} variant={variant} />);
+
+        const row = screen.getByRole('group', { name: 'image', description: 'field.invalid' });
+        const name = document.getElementById(row.getAttribute('aria-labelledby'));
+        expect(name?.getAttribute('lang')).toBeNull();
+        screen.getAllByText('image').forEach((node) => {
+            expect(node.hasAttribute('lang')).toBe(false);
+        });
+        if (variant === 'image') {
+            expect(screen.getByRole('img', { name: 'image' }).hasAttribute('lang')).toBe(false);
+        }
+    },
+);
+
 it.each(['keyboard', 'pointer'])(
     'makes a single item focusable and respects %s focus for its status',
     async (input) => {

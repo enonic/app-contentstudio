@@ -5,6 +5,8 @@ import { buildImagePreviewUrl } from '../../../../shared/lib/url/images';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
 import { useFormScope } from '../../form/FormScopeContext';
 import { calcTreePublishStatus } from '../../../../shared/lib/cms/content/status';
+import { resolveContentLanguage } from '../../../../shared/lib/cms/content/language';
+import { getLanguageAttributes } from '../../../../shared/lib/dom/getLanguageAttributes';
 import { StatusIcon } from '../../../../shared/ui/icons/StatusIcon';
 import { getMediaSelectorStatus } from '../media/media-selector.utils';
 import { StatusBadge } from '../../status/StatusBadge';
@@ -52,6 +54,9 @@ export const ImageSelectorItemView = ({
     }
 
     const displayName = content.getDisplayName() || content.getType()?.getLocalName();
+    const language = content.getDisplayName()
+        ? resolveContentLanguage(content.getLanguage(), project?.getLanguage())
+        : undefined;
     const subName = content.getPath() ? content.getPath().toString() : '';
     const iconUrl = buildImagePreviewUrl({
         contentId: content.getContentId().toString(),
@@ -67,12 +72,16 @@ export const ImageSelectorItemView = ({
                 <img
                     src={iconUrl}
                     alt={displayName}
+                    {...getLanguageAttributes(language)}
                     className="object-contain object-center w-full max-h-[min(36cqw,240px)]"
                 />
             </div>
 
             <div className="min-w-0">
-                <span className="font-semibold text-base block whitespace-nowrap overflow-hidden text-ellipsis">
+                <span
+                    {...getLanguageAttributes(language)}
+                    className="font-semibold text-base block whitespace-nowrap overflow-hidden text-ellipsis"
+                >
                     {displayName}
                 </span>
                 <Tooltip delay={300} value={subName}>

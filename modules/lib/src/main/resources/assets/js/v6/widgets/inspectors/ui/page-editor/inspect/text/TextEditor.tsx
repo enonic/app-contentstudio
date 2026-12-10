@@ -52,6 +52,7 @@ import {
 } from '../../../../../../features/shared/form/input-types/html-area/setupEditor';
 import { useCKEditorConfig } from '../../../../../../features/shared/form/input-types/html-area/useCKEditorConfig';
 import { getCKEditorUrl } from '../../../../../../shared/lib/ckeditor/loadCKEditor';
+import { useCKEditorContentLanguage } from '../../../../../../shared/lib/ckeditor/useCKEditorContentLanguage';
 import { $contextContent } from '../../../../../context-panel/model/contextContent.store';
 import { requestUpdateTextComponent } from '../../../../model/page-editor';
 import { $activeProject } from '../../../../../../entities/project';
@@ -280,6 +281,8 @@ const TextEditorInner = ({
         subscribeTo: ['pluginsLoaded'],
         dispatchEvent: handleEditorEvent,
     });
+
+    useCKEditorContentLanguage(editor, status === 'ready', editorConfig.contentsLanguage || undefined);
 
     useEffect(() => {
         editorInstanceRef.current = editor ?? null;

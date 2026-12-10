@@ -1,6 +1,8 @@
 import { computed } from 'nanostores';
 import { $activeProject as $_activeProjectAtom } from './activeProject.store';
 
+export { useProjectLanguage } from './useProjectLanguage';
+
 export {
     $activeProjectName,
     getActiveProject,

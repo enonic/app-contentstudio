@@ -1,5 +1,7 @@
 import { IconButton, ListItem, Tooltip } from '@enonic/ui';
 import { useCallback, useId, type ReactElement } from 'react';
+import { resolveContentLanguage } from '../../../../../shared/lib/cms/content/language';
+import { getLanguageAttributes } from '../../../../../shared/lib/dom/getLanguageAttributes';
 import { useI18n } from '../../../../../shared/lib/hooks/useI18n';
 import { type ContentSummary } from '../../../../../../app/content/ContentSummary';
 import { PenIcon, XIcon } from 'lucide-react';
@@ -42,6 +44,10 @@ export const SelectorSelectionItem = ({
     // Content without a path is considered removed (deleted or archived)
     const isRemoved = !content.getPath();
     const isStatusFocusable = itemCount === 1 && !disabled && !isRemoved && status != null;
+    const language = content.getDisplayName()
+        ? resolveContentLanguage(content.getLanguage(), project?.getLanguage())
+        : undefined;
+    const nameId = useId();
     const statusDescriptionId = useId();
     const statusLabel = status ? i18n(getStatusTooltipKey(status)) : undefined;
     const displayName = content.getDisplayName() || content.getType()?.getLocalName() || content.getId();
@@ -63,7 +69,7 @@ export const SelectorSelectionItem = ({
             data-component={SELECTOR_SELECTION_ITEM_NAME}
             tabIndex={isStatusFocusable ? 0 : undefined}
             role={isStatusFocusable ? 'group' : undefined}
-            aria-label={isStatusFocusable ? displayName : undefined}
+            aria-labelledby={isStatusFocusable ? nameId : undefined}
             aria-describedby={isStatusFocusable ? statusDescriptionId : undefined}
             className="min-w-0 flex-1 rounded outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         >
@@ -94,9 +100,14 @@ export const SelectorSelectionItem = ({
                 </ListItem.Right>
             </ListItem>
             {isStatusFocusable && (
-                <span id={statusDescriptionId} hidden>
-                    {statusLabel}
-                </span>
+                <>
+                    <span id={nameId} {...getLanguageAttributes(language)} hidden>
+                        {displayName}
+                    </span>
+                    <span id={statusDescriptionId} hidden>
+                        {statusLabel}
+                    </span>
+                </>
             )}
         </div>
     );

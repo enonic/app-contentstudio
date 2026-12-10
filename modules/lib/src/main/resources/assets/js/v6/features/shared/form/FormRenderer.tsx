@@ -6,6 +6,7 @@ import type { Form } from '@enonic/input-types/schema';
 import { useStore } from '@nanostores/preact';
 import type { ReactElement, ReactNode } from 'react';
 import { $config } from '../../../shared/config/config.store';
+import { resolveContentLanguage } from '../../../shared/lib/cms/content/language';
 import { FormI18nProvider } from '../../../shared/ui/providers/FormI18nProvider';
 import { useApplicationKeys } from '../hooks/useApplicationKeys';
 import { type FormScope, FormScopeProvider, useFormScope } from './FormScopeContext';
@@ -52,8 +53,7 @@ type ScopedFormProps = FormRendererOwnProps & {
 const ScopedForm = ({ applicationKey, ownScope, ...props }: ScopedFormProps): ReactElement => {
     const { project, content } = useFormScope();
     const existingHtmlAreaContext = useOptionalHtmlAreaContext();
-    // A content without a language gets none, not the project's.
-    const language = content ? content.getLanguage() : project?.getLanguage();
+    const language = resolveContentLanguage(content?.getLanguage(), project?.getLanguage());
     const reuseHtmlAreaContext = existingHtmlAreaContext !== undefined && !ownScope;
 
     const renderedForm = (

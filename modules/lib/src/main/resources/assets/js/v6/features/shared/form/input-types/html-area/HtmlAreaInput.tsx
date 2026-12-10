@@ -15,6 +15,7 @@ import { shouldIgnoreHtmlAreaBlur } from '../../../../../../app/inputtype/ui/tex
 import { HtmlAreaSanitizer } from '../../../../../../app/inputtype/ui/text/HtmlAreaSanitizer';
 import type { Project } from '../../../../../../app/settings/data/project/Project';
 import { getCKEditorUrl } from '../../../../../shared/lib/ckeditor/loadCKEditor';
+import { useCKEditorContentLanguage } from '../../../../../shared/lib/ckeditor/useCKEditorContentLanguage';
 import { createAnchorDialogOverride } from '../../../../rich-text-inserts/ui/AnchorDialog';
 import { createBulletedListDialogOverride } from '../../../../rich-text-inserts/ui/BulletedListDialog';
 import { createCodeDialogOverride } from '../../../../rich-text-inserts/ui/CodeDialog';
@@ -236,6 +237,8 @@ const CKEditorWrapper = ({
         subscribeTo: ['pluginsLoaded'],
         dispatchEvent: handleEditorEvent,
     });
+
+    useCKEditorContentLanguage(editor, status === 'ready', editorConfig.contentsLanguage || undefined);
 
     const focusEditorFromWrapper = () => {
         requestAnimationFrame(() => {

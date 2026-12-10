@@ -1,4 +1,4 @@
-import { act, cleanup, render } from '@testing-library/preact';
+import { act, cleanup, render, screen } from '@testing-library/preact';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ContentPath } from '../../../../../../app/content/ContentPath';
 import { ContentSummaryBuilder, type ContentSummary } from '../../../../../../app/content/ContentSummary';
@@ -131,13 +131,13 @@ it.each(['result', 'error'])('ignores a stale %s after a newer selection has loa
     view.rerender(<Selection selection={['second']} />);
     await act(async () => {});
     await act(async () => newerRequest.resolve([contents[1]]));
-    expect(getItems()[0].getAttribute('aria-label')).toBe('second');
+    expect(screen.getByRole('group', { name: 'second' })).toBe(getItems()[0]);
     await act(async () => {
         if (outcome === 'result') oldRequest.resolve([contents[0]]);
         else oldRequest.reject(new Error('Stale request'));
     });
     expect(handleError).not.toHaveBeenCalled();
-    expect(getItems()[0].getAttribute('aria-label')).toBe('second');
+    expect(screen.getByRole('group', { name: 'second' })).toBe(getItems()[0]);
 });
 
 it('ignores errors after unmounting the selector', async () => {

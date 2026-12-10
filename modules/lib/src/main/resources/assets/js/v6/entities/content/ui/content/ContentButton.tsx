@@ -2,16 +2,23 @@ import { Button, type ButtonProps, cn } from '@enonic/ui';
 import type { ReactElement } from 'react';
 import type { ContentSummary } from '../../../../../app/content/ContentSummary';
 import { EditContentEvent } from '../../../../../app/event/EditContentEvent';
-import { ContentLabel, type ContentLabelVariant } from './ContentLabel';
+import { ContentLabel, type ContentLabelProps, type ContentLabelVariant } from './ContentLabel';
 
 const CONTENT_BUTTON_NAME = 'ContentButton';
 
 export type ContentButtonProps = {
     content: ContentSummary;
+    fallbackLanguage?: ContentLabelProps['fallbackLanguage'];
     labelVariant?: ContentLabelVariant;
 } & Omit<ButtonProps, 'onClick' | 'children'>;
 
-export const ContentButton = ({ content, labelVariant, className, ...rest }: ContentButtonProps): ReactElement => {
+export const ContentButton = ({
+    content,
+    fallbackLanguage,
+    labelVariant,
+    className,
+    ...rest
+}: ContentButtonProps): ReactElement => {
     const variant = labelVariant ?? 'compact';
     const isCompact = variant === 'compact';
 
@@ -26,7 +33,7 @@ export const ContentButton = ({ content, labelVariant, className, ...rest }: Con
             onClick={handleClick}
             {...rest}
         >
-            <ContentLabel content={content} variant={variant} />
+            <ContentLabel content={content} fallbackLanguage={fallbackLanguage} variant={variant} />
         </Button>
     );
 };
