@@ -71,7 +71,7 @@ type AssigneesSelectorProps = {
 function AssigneesSelector({ className }: AssigneesSelectorProps): ReactElement {
     const { assigneeIds, assignees } = useStore($publicationFields, { keys: ['assigneeIds', 'assignees'] });
 
-    const { options, query, handleSearchChange } = usePrincipalSearch();
+    const { options, query, handleSearchChange } = usePrincipalSearch({ scope: 'assignees' });
 
     const assigneesLabel = useI18n('field.assignees');
     const placeholder = useI18n('dialog.publication.assign.placeholder');
