@@ -308,6 +308,20 @@ describe('publication dialog submit commands', () => {
                 expect($publicationDialog.get()).toMatchObject({ step: 'publishing', submitting: undefined });
             });
 
+            it('should send nothing and go back to the second step when "online from" has passed meanwhile', async () => {
+                vi.useFakeTimers();
+                vi.setSystemTime(new Date(FROM.getTime() - 60_000));
+                setFields({ scheduleChecked: true, scheduleFrom: FROM, comment: 'Later' });
+                $publicationDialog.setKey('step', 'summary');
+                expect($isPublicationSubmitAllowed.get()).toBe(true);
+                vi.setSystemTime(new Date(FROM.getTime() + 60_000));
+
+                await submitPublicationDialog();
+
+                expect(mockPublishContent).not.toHaveBeenCalled();
+                expect($publicationDialog.get()).toMatchObject({ step: 'publishing', submitting: undefined });
+            });
+
             it('should be submitting a schedule, with its task', async () => {
                 const submit = submitPublicationDialog();
 

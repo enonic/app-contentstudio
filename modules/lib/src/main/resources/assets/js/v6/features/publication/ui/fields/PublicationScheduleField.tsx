@@ -21,6 +21,7 @@ import {
     $publicationFields,
     $publicationScheduleProblem,
     type PublicationAction,
+    type PublicationScheduleProblem,
 } from '../../model/publicationFields.store';
 
 const PUBLICATION_SCHEDULE_FIELD_NAME = 'PublicationScheduleField';
@@ -82,6 +83,7 @@ function ScheduleInputs(): ReactElement {
     const onlineFromLabel = useI18n('field.onlineFrom');
     const onlineToLabel = useI18n('field.onlineTo');
     const nowLabel = useI18n('text.now');
+    const fromInPastError = useI18n('field.schedule.invalid.from.past');
     const toInPastError = useI18n('field.schedule.invalid.past');
     const toNotAfterFromError = useI18n('field.schedule.invalid');
 
@@ -95,7 +97,11 @@ function ScheduleInputs(): ReactElement {
 
     // What an input says about its own text comes first. The order of the two dates is told
     // under "online from", as in the publish dialog.
-    const fromError = scheduleFromError ?? (problem === 'to-not-after-from' ? toNotAfterFromError : undefined);
+    const fromProblemErrors: Partial<Record<PublicationScheduleProblem, string>> = {
+        'from-in-past': fromInPastError,
+        'to-not-after-from': toNotAfterFromError,
+    };
+    const fromError = scheduleFromError ?? (problem && fromProblemErrors[problem]);
     const toError = scheduleToError ?? (problem === 'to-in-past' ? toInPastError : undefined);
 
     return (
