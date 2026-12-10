@@ -62,8 +62,6 @@ export class ContentWizardActions extends WizardActions<Content> {
 
     private userCanModify: boolean = true;
 
-    private isContentValid: boolean = false;
-
     private hasPublishRequest: boolean = false;
 
     private contentCanBeMarkedAsReady: boolean = false;
@@ -212,10 +210,8 @@ export class ContentWizardActions extends WizardActions<Content> {
                 return;
             }
 
-            const isValid = contentState !== 'invalid';
             this.setContentCanBeMarkedAsReady(contentState === 'in-progress')
                 .setContentCanBePublished(this.wizardPanel.checkContentCanBePublished())
-                .setIsValid(isValid)
                 .refreshState();
         });
 
@@ -436,11 +432,6 @@ export class ContentWizardActions extends WizardActions<Content> {
         return this;
     }
 
-    setIsValid(value: boolean): ContentWizardActions {
-        this.isContentValid = value;
-        return this;
-    }
-
     setContentCanBeMarkedAsReady(value: boolean): ContentWizardActions {
         this.contentCanBeMarkedAsReady = value;
         return this;
@@ -488,7 +479,7 @@ export class ContentWizardActions extends WizardActions<Content> {
 
     // "Publish" opens one dialog for publishing and for requesting it, so either rule enables it.
     private canBePublishedOrRequested(): boolean {
-        return this.canBePublished() || (this.contentCanBePublished && this.canBeRequestedPublish());
+        return this.canBePublished() || this.canBeRequestedPublish();
     }
 
     // Online content has nothing of its own to publish: its children are for "Publish tree".
@@ -496,8 +487,9 @@ export class ContentWizardActions extends WizardActions<Content> {
         return this.userCanRequestPublish() && !this.isOnline();
     }
 
+    // A request may hold invalid content, but not content without its content type.
     private userCanRequestPublish(): boolean {
-        return ProjectHelper.canRequestPublish() && this.isContentValid;
+        return ProjectHelper.canRequestPublish() && this.wizardPanel.getContentType() != null;
     }
 
     private userCanPublishContent(): boolean {
@@ -526,15 +518,11 @@ export class ContentWizardActions extends WizardActions<Content> {
 
     // "Publish tree" only brings the children along: whoever may publish or request may use it.
     canPublishTree(): boolean {
-        if (!this.contentCanBePublished) {
-            return false;
-        }
-
         if (!this.content.hasChildren()) {
             return false;
         }
 
-        return this.userCanPublishContent() || this.userCanRequestPublish();
+        return (this.contentCanBePublished && this.userCanPublishContent()) || this.userCanRequestPublish();
     }
 
     private updateActionsRequiringChildrenInfo(canPublishTree: boolean): void {
