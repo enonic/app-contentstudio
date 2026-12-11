@@ -53,6 +53,8 @@ import { SiteConfiguratorDescriptor } from '../../../features/shared/form/input-
 
 export const $validationVisibility = atom<ValidationVisibility>('none');
 
+export const $savedRevision = atom(0);
+
 // Tracks which tabs have invalid forms. Values are tab keys: 'content', 'page', or mixin name.
 export const $invalidTabs = atom<ReadonlySet<string>>(new Set());
 
@@ -400,6 +402,10 @@ export function escalateVisibility(mode: ValidationVisibility): void {
     if (next > current) {
         $validationVisibility.set(mode);
     }
+}
+
+export function markFormSaved(): void {
+    $savedRevision.set($savedRevision.get() + 1);
 }
 
 // Validation error codes are `<applicationKey>:<code>` (e.g. "system:cms.occurrencesInvalid").
