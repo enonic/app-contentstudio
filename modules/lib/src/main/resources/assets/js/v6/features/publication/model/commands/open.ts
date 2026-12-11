@@ -7,7 +7,8 @@ import { cancelPublicationDialogLoad, loadPublicationDialogData } from './load';
 
 /**
  * Opens the dialog for the given items on its first step, with empty fields, and loads their
- * dependencies. With `includeChildren`, the children of every item come along as dependencies.
+ * dependencies. With `includeChildren` ("Publish tree"), the descendants of every item come
+ * along, listed under their item.
  * Does nothing without items, or while the dialog is open.
  */
 export function openPublicationDialog(items: readonly ContentSummary[], includeChildren = false): void {
@@ -19,6 +20,7 @@ export function openPublicationDialog(items: readonly ContentSummary[], includeC
     $publicationDialog.set({
         ...INITIAL_PUBLICATION_DIALOG_STATE,
         open: true,
+        tree: includeChildren,
         items: [...items],
         excludeChildrenIds: includeChildren ? [] : items.map((item) => item.getContentId()),
     });

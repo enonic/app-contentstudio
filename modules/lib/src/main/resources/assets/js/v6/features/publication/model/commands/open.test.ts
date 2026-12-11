@@ -69,6 +69,7 @@ describe('publication dialog open commands', () => {
             openPublicationDialog([createItem('a'), createItem('b')], true);
 
             expect(excludeChildrenIds()).toEqual([]);
+            expect($publicationDialog.get().tree).toBe(true);
         });
 
         it('should keep its own copy of the items', () => {
