@@ -1,5 +1,5 @@
 import { type ResultAsync } from 'neverthrow';
-import { type PrincipalKey } from '@enonic/ui-types';
+import { type Principal, type PrincipalKey } from '@enonic/ui-types';
 import { requestJson } from '@enonic/ui-utils/request';
 import type { AppError } from '@enonic/ui-utils';
 import { Issue } from '../../../../app/issue/Issue';
@@ -12,6 +12,7 @@ import { type IssueCommentJson } from './IssueCommentJson';
 import { type IssueJson } from '../../../../app/issue/json/IssueJson';
 import { type IssueWithAssigneesJson } from '../../../../app/issue/json/IssueWithAssigneesJson';
 import { type ResultMetadataJson } from '../../../shared/api/ResultMetadataJson';
+import { parsePrincipal, type PrincipalJson } from '../../../shared/lib/cms/security/principal';
 import { getCmsProjectUrl } from '../../../shared/lib/url/cms';
 
 export type ListIssuesParams = {
@@ -24,12 +25,18 @@ export type ListIssuesResult = {
     totalHits: number;
 };
 
+export type FindIssueAssigneesParams = {
+    query?: string;
+    size?: number;
+};
+
 export type CreateIssueParams = {
     title: string;
     description: string;
     approvers?: PrincipalKey[];
     publishRequest: PublishRequest;
     type?: IssueType;
+    schedule?: { from?: Date; to?: Date };
 };
 
 export type UpdateIssueParams = {
@@ -57,6 +64,10 @@ export type UpdateIssueCommentParams = {
 type ListIssuesResponseJson = {
     issues: IssueWithAssigneesJson[];
     metadata: ResultMetadataJson;
+};
+
+type FindIssueAssigneesResponseJson = {
+    principals: PrincipalJson[];
 };
 
 type FindIssuesResponseJson = {
@@ -95,8 +106,27 @@ export function listIssues({ from, size }: ListIssuesParams): ResultAsync<ListIs
 }
 
 /**
+ * Search the users that can be assigned to an issue of the project (project-scoped, non-content endpoint).
+ * Used by: features/shared/selectors/principal.
+ */
+export function findIssueAssignees({ query, size }: FindIssueAssigneesParams): ResultAsync<Principal[], AppError> {
+    const params = new URLSearchParams();
+    if (query) {
+        params.append('query', query);
+    }
+    if (size != null) {
+        params.append('size', String(size));
+    }
+
+    const url = `${getCmsProjectUrl('issue/assignees')}?${params.toString()}`;
+
+    return requestJson<FindIssueAssigneesResponseJson>(url).map((json) => json.principals.map(parsePrincipal));
+}
+
+/**
  * Create an issue (project-scoped, non-content endpoint).
- * Used by: features/issues/model/newIssueDialog.store.
+ * Used by: features/issues/model/newIssueDialog.store,
+ * features/publication/model/commands/submit.
  */
 export function createIssue({
     title,
@@ -104,6 +134,7 @@ export function createIssue({
     approvers,
     publishRequest,
     type,
+    schedule,
 }: CreateIssueParams): ResultAsync<Issue, AppError> {
     const body = {
         title,
@@ -111,7 +142,7 @@ export function createIssue({
         ...(approvers != null && { approvers }),
         publishRequest: publishRequest.toJson(),
         ...(type != null && { type: IssueType[type] }),
-        schedule: null,
+        schedule: toScheduleJson(schedule),
     };
 
     return requestJson<IssueJson>(getCmsProjectUrl('issue/create'), { method: 'POST', body }).map(Issue.fromJson);
@@ -236,4 +267,23 @@ export function deleteIssueComment(commentId: string): ResultAsync<boolean, AppE
         method: 'POST',
         body,
     }).map((json) => json.ids.length > 0);
+}
+
+// *
+// * Internal
+// *
+
+type ScheduleJson = {
+    from: string | null;
+    to: string | null;
+};
+
+// No schedule without a date. A date left out stays empty: nothing is filled in for it.
+function toScheduleJson(schedule: CreateIssueParams['schedule']): ScheduleJson | null {
+    if (schedule?.from == null && schedule?.to == null) return null;
+
+    return {
+        from: schedule.from?.toISOString() ?? null,
+        to: schedule.to?.toISOString() ?? null,
+    };
 }

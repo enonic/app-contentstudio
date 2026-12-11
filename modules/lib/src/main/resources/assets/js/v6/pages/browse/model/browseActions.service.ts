@@ -1,5 +1,5 @@
+import { okAsync, type ResultAsync } from 'neverthrow';
 import type { ContentSummary } from '../../../../app/content/ContentSummary';
-import { ProjectHelper } from '../../../../app/settings/data/project/ProjectHelper';
 import { onApplicationEvent } from '../../../entities/application';
 import { $currentItems, hasUnpublishedChildren } from '../../../entities/content';
 import { type ContentPermission, fetchPermittedActions } from '../../../entities/content/api/permittedActions.api';
@@ -78,16 +78,22 @@ function checkChildrenAllowed(id: number, facts: BrowseActionFacts): void {
     );
 }
 
-function checkUnpublishedChildren(id: number, facts: BrowseActionFacts): void {
-    if (!needsUnpublishedChildrenCheck(facts, ProjectHelper.canRequestPublish())) return;
+/** Whether any item has unpublished descendants; `undefined` when not asked or when the check fails. */
+function fetchUnpublishedChildren(items: readonly ContentSummary[]): ResultAsync<boolean | undefined, never> {
+    if (!needsUnpublishedChildrenCheck(items)) return okAsync(undefined);
 
-    void hasUnpublishedChildren(facts.items.map((item) => item.getContentId())).match(
-        (result) => mergeFacts(id, { hasUnpublishedChildren: [...result.values()].some(Boolean) }),
-        handleError,
-    );
+    return hasUnpublishedChildren(items.map((item) => item.getContentId()))
+        .map((result): boolean | undefined => [...result.values()].some(Boolean))
+        .orElse((error) => {
+            handleError(error);
+            return okAsync(undefined);
+        });
 }
 
-/** Re-reads the facts for the current items; a newer call supersedes the answers of an older one. */
+/**
+ * Re-reads the facts for the current items; a newer call supersedes the answers of an older one.
+ * The permissions are written as they arrive; the answer on unpublished descendants follows them.
+ */
 export function refreshBrowseActions(): void {
     clearTimeout(pendingRefresh);
     pendingRefresh = undefined;
@@ -98,16 +104,22 @@ export function refreshBrowseActions(): void {
     const id = ++requestId;
     trackedItems = items;
 
+    const unpublishedChildren = fetchUnpublishedChildren(items);
+
     void fetchPermittedActions(
         items.map((item) => item.getId()),
         items.length === 0 ? ROOT_PERMISSIONS : ITEM_PERMISSIONS,
     ).match((permissions) => {
         if (id !== requestId) return;
 
-        const facts: BrowseActionFacts = { items, permissions };
+        // The same items read again keep their last answer until the new one is in.
+        const last = $browseActionFacts.get();
+        const lastAnswer = isSameItems(items, last.items) ? last.hasUnpublishedChildren : undefined;
+        const facts: BrowseActionFacts = { items, permissions, hasUnpublishedChildren: lastAnswer };
+
         $browseActionFacts.set(facts);
         checkChildrenAllowed(id, facts);
-        checkUnpublishedChildren(id, facts);
+        void unpublishedChildren.map((answer) => mergeFacts(id, { hasUnpublishedChildren: answer }));
     }, handleError);
 }
 
@@ -116,7 +128,7 @@ function refreshForProject(): void {
 }
 
 // ! Any content change counts, not only one to the current items: publishing a child
-// ! changes what Publish tree and Request publish offer for its parent.
+// ! changes what Publish and Publish tree offer for its parent.
 function handleContentChanged(event: unknown): void {
     if (event == null || $currentItems.get().length === 0) return;
 

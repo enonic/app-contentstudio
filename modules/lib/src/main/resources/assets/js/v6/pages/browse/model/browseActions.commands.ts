@@ -1,6 +1,5 @@
 import { PreviewActionHelper } from '../../../../app/action/PreviewActionHelper';
 import { CreateIssuePromptEvent } from '../../../../app/browse/CreateIssuePromptEvent';
-import { RequestContentPublishPromptEvent } from '../../../../app/browse/RequestContentPublishPromptEvent';
 import { SortContentEvent } from '../../../../app/browse/sort/SortContentEvent';
 import { ToggleSearchPanelEvent } from '../../../../app/browse/ToggleSearchPanelEvent';
 import { EditContentEvent } from '../../../../app/event/EditContentEvent';
@@ -9,7 +8,7 @@ import { openDeleteDialog } from '../../../features/delete/model/deleteDialog.st
 import { openDuplicateDialog } from '../../../features/duplicate/model/duplicateDialog.store';
 import { openMoveDialog } from '../../../features/move/model/moveDialog.store';
 import { openNewContentDialog } from '../../../features/new-content/model/newContentDialog.store';
-import { openPublishDialog } from '../../../features/publish/model/publishDialog.commands';
+import { openPublicationDialog } from '../../../features/publication/model/commands/open';
 import { openUnpublishDialog } from '../../../features/unpublish/model/unpublishDialog.store';
 import { i18n } from '../../../shared/i18n';
 import { notifyWarning } from '../../../shared/notifications';
@@ -55,10 +54,9 @@ const COMMANDS: Record<BrowseActionId, () => void> = {
     move: () => openMoveDialog([...getCurrentItems()]),
     sort: () => new SortContentEvent([...getCurrentItemsAsCSCS()]).fire(),
     preview: previewCurrentItems,
-    publish: () => openPublishDialog([...getCurrentItems()], false),
-    publishTree: () => openPublishDialog([...getCurrentItems()], true),
+    publish: () => openPublicationDialog(getCurrentItems(), false),
+    publishTree: () => openPublicationDialog(getCurrentItems(), true),
     unpublish: () => openUnpublishDialog([...getCurrentItems()]),
-    requestPublish: () => new RequestContentPublishPromptEvent([...getCurrentItemsAsCSCS()]).fire(),
     createIssue: () => new CreateIssuePromptEvent([...getCurrentItemsAsCSCS()]).fire(),
     search: () => new ToggleSearchPanelEvent().fire(),
 };

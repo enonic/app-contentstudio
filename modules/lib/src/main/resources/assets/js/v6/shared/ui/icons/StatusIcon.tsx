@@ -1,6 +1,6 @@
 import { cn, Tooltip, type TooltipTrigger } from '@enonic/ui';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { CircleAlert, CircleCheck, CircleX, Info, type LucideIcon } from 'lucide-react';
+import { CircleAlert, CircleCheck, CircleMinus, CircleX, Info, type LucideIcon } from 'lucide-react';
 import { type ComponentPropsWithoutRef, forwardRef, type ReactElement } from 'react';
 import { useI18n } from '../../lib/hooks/useI18n';
 
@@ -26,6 +26,7 @@ const statusIconVariants = cva(
                     '[&>line:last-of-type]:translate-y-px',
                 ],
                 invalid: '[&>path]:scale-[1.25] text-error [&>circle]:fill-current [&>path]:stroke-rev',
+                'no-permission': '[&>path]:scale-[1.25] text-subtle [&>circle]:fill-current [&>path]:stroke-rev',
             },
         },
     },
@@ -50,6 +51,8 @@ function getIcon(status: Status): LucideIcon {
             return CircleAlert;
         case 'invalid':
             return CircleX;
+        case 'no-permission':
+            return CircleMinus;
     }
 }
 
@@ -63,6 +66,8 @@ export function getStatusTooltipKey(status: Status): string {
             return 'field.workflow.status.inProgress';
         case 'invalid':
             return 'field.invalid';
+        case 'no-permission':
+            return 'tooltip.state.noPermission';
     }
 }
 
