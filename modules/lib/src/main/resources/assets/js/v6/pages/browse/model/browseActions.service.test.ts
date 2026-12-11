@@ -1,5 +1,5 @@
 import { atom } from 'nanostores';
-import { okAsync, ResultAsync } from 'neverthrow';
+import { errAsync, okAsync, ResultAsync } from 'neverthrow';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContentSummary } from '../../../../app/content/ContentSummary';
 
@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
     fetchPermittedActions: vi.fn(),
     fetchAllowsChildContent: vi.fn(),
     hasUnpublishedChildren: vi.fn(),
+    needsUnpublishedChildrenCheck: vi.fn(),
+    handleError: vi.fn(),
     projectChangedHandlers: [] as (() => void)[],
 }));
 
@@ -55,8 +57,9 @@ vi.mock('../../../entities/project', async () => {
     };
 });
 
-vi.mock('../../../../app/settings/data/project/ProjectHelper', () => ({
-    ProjectHelper: { canRequestPublish: () => true },
+vi.mock('../../../shared/notifications', () => ({
+    handleError: mocks.handleError,
+    notifyWarning: vi.fn(),
 }));
 
 vi.mock('./browseActions.store', async () => {
@@ -65,7 +68,7 @@ vi.mock('./browseActions.store', async () => {
     return {
         $browseActionFacts: createAtom({ items: [], permissions: [] }),
         needsChildrenAllowedCheck: ({ items }: { items: unknown[] }) => items.length === 1,
-        needsUnpublishedChildrenCheck: () => false,
+        needsUnpublishedChildrenCheck: mocks.needsUnpublishedChildrenCheck,
     };
 });
 
@@ -76,6 +79,7 @@ import { $browseActionFacts } from './browseActions.store';
 const createItem = (id: string): ContentSummary =>
     ({
         getId: () => id,
+        getContentId: () => id,
         getType: () => ({ toString: () => 'app:type', getLocalName: () => 'type' }),
     }) as unknown as ContentSummary;
 
@@ -89,6 +93,8 @@ describe('browseActions.service', () => {
         mocks.fetchPermittedActions.mockReset().mockReturnValue(okAsync(['CREATE']));
         mocks.fetchAllowsChildContent.mockReset().mockReturnValue(okAsync(true));
         mocks.hasUnpublishedChildren.mockReset().mockReturnValue(okAsync(new Map()));
+        mocks.needsUnpublishedChildrenCheck.mockReset().mockReturnValue(false);
+        mocks.handleError.mockReset();
         mocks.projectChangedHandlers.length = 0;
     });
 
@@ -120,6 +126,101 @@ describe('browseActions.service', () => {
             permissions: ['CREATE', 'MODIFY'],
             childrenAllowed: false,
         });
+    });
+
+    const holdChildrenAnswer = (): ((result: Map<string, boolean>) => void) => {
+        let resolveChildren: (result: Map<string, boolean>) => void = () => undefined;
+        mocks.needsUnpublishedChildrenCheck.mockReturnValue(true);
+        mocks.hasUnpublishedChildren.mockReturnValueOnce(
+            ResultAsync.fromSafePromise(new Promise<Map<string, boolean>>((resolve) => (resolveChildren = resolve))),
+        );
+
+        return (result) => resolveChildren(result);
+    };
+
+    it('should write the permissions as they arrive, and the unpublished children answer after', async () => {
+        start();
+        await flush();
+        const item = createItem('a');
+        const answerChildren = holdChildrenAnswer();
+        mocks.fetchPermittedActions.mockReturnValue(okAsync(['CREATE', 'PUBLISH']));
+
+        stores.$currentItems.set([item]);
+        await flush();
+
+        expect(mocks.fetchPermittedActions).toHaveBeenLastCalledWith(['a'], ['CREATE', 'DELETE', 'PUBLISH', 'MODIFY']);
+        expect(mocks.hasUnpublishedChildren).toHaveBeenCalledWith(['a']);
+        expect($browseActionFacts.get()).toMatchObject({ items: [item], permissions: ['CREATE', 'PUBLISH'] });
+        expect($browseActionFacts.get().hasUnpublishedChildren).toBeUndefined();
+
+        answerChildren(new Map([['a', true]]));
+        await flush();
+
+        expect($browseActionFacts.get().hasUnpublishedChildren).toBe(true);
+    });
+
+    it('should drop the unpublished children answer for items that are no longer current', async () => {
+        start();
+        const answerChildren = holdChildrenAnswer();
+        stores.$currentItems.set([createItem('stale')]);
+        await flush();
+
+        mocks.needsUnpublishedChildrenCheck.mockReturnValue(false);
+        stores.$currentItems.set([createItem('current')]);
+        await flush();
+        answerChildren(new Map([['stale', true]]));
+        await flush();
+
+        expect($browseActionFacts.get().hasUnpublishedChildren).toBeUndefined();
+    });
+
+    it('should keep the last unpublished children answer while the same items are read again', async () => {
+        vi.useFakeTimers();
+        start();
+        const item = createItem('a');
+        mocks.needsUnpublishedChildrenCheck.mockReturnValue(true);
+        mocks.hasUnpublishedChildren.mockReturnValue(okAsync(new Map([['a', true]])));
+        stores.$currentItems.set([item]);
+        await vi.advanceTimersByTimeAsync(0);
+        const answerChildren = holdChildrenAnswer();
+
+        emitContentPublished([createItem('child')]);
+        await vi.advanceTimersByTimeAsync(300);
+
+        expect($browseActionFacts.get().hasUnpublishedChildren).toBe(true);
+
+        answerChildren(new Map([['a', false]]));
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect($browseActionFacts.get().hasUnpublishedChildren).toBe(false);
+        vi.useRealTimers();
+    });
+
+    it('should not ask for unpublished children when the items do not need it', async () => {
+        start();
+
+        stores.$currentItems.set([createItem('a')]);
+        await flush();
+
+        expect(mocks.hasUnpublishedChildren).not.toHaveBeenCalled();
+        expect($browseActionFacts.get().hasUnpublishedChildren).toBeUndefined();
+    });
+
+    it('should still write the permissions when the unpublished children check fails', async () => {
+        start();
+        const item = createItem('a');
+        const error = new Error('failed');
+        mocks.needsUnpublishedChildrenCheck.mockReturnValue(true);
+        mocks.fetchPermittedActions.mockReturnValue(okAsync(['CREATE', 'PUBLISH']));
+        mocks.hasUnpublishedChildren.mockReturnValue(errAsync(error));
+
+        stores.$currentItems.set([item]);
+        await flush();
+
+        expect(mocks.handleError).toHaveBeenCalledWith(error);
+        expect($browseActionFacts.get().items).toEqual([item]);
+        expect($browseActionFacts.get().permissions).toEqual(['CREATE', 'PUBLISH']);
+        expect($browseActionFacts.get().hasUnpublishedChildren).toBeUndefined();
     });
 
     it('should not ask again when the store hands out the same items in a new array', async () => {

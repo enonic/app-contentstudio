@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Principal } from '@enonic/ui-types';
 import { parsePrincipalKey } from '@enonic/ui-utils';
+import { findIssueAssignees } from '../../../../../entities/issue/api/issues.api';
 import { findPrincipals, resolvePrincipalsByKeys } from '../../../../../entities/principal/api/principals.api';
 import { isSystemUser, principalDescription } from '../../../../../shared/lib/cms/security/principal';
 import type { PrincipalOption } from '../principal.types';
@@ -21,37 +22,52 @@ export const shouldSkipPrincipal = (principal: Principal): boolean => isSystemUs
 
 export type UsePrincipalSearchResult = {
     options: PrincipalOption[];
+    query: string;
     loadOptions: (query: string) => Promise<void>;
     handleSearchChange: (value: string) => void;
 };
 
-export const usePrincipalSearch = (): UsePrincipalSearchResult => {
+export type UsePrincipalSearchParams = {
+    // 'users': every user, system users left out.
+    // 'assignees': only the users that can be assigned to an issue of the project.
+    scope?: 'users' | 'assignees';
+};
+
+export const usePrincipalSearch = ({ scope = 'users' }: UsePrincipalSearchParams = {}): UsePrincipalSearchResult => {
     const [options, setOptions] = useState<PrincipalOption[]>([]);
+    const [answeredQuery, setAnsweredQuery] = useState('');
     const requestIdRef = useRef(0);
 
-    const loadOptions = useCallback(async (query: string): Promise<void> => {
-        const requestId = ++requestIdRef.current;
+    const loadOptions = useCallback(
+        async (query: string): Promise<void> => {
+            const requestId = ++requestIdRef.current;
 
-        const result = await findPrincipals({ types: ['user'], query, size: 20 });
+            const result = await (scope === 'assignees'
+                ? findIssueAssignees({ query, size: 20 })
+                : findPrincipals({ types: ['user'], query, size: 20 }));
 
-        if (result.isErr()) {
-            console.error(result.error);
-            if (requestId === requestIdRef.current) {
-                setOptions([]);
+            if (result.isErr()) {
+                console.error(result.error);
+                if (requestId === requestIdRef.current) {
+                    setOptions([]);
+                    setAnsweredQuery(query);
+                }
+                return;
             }
-            return;
-        }
 
-        if (requestId !== requestIdRef.current) {
-            return;
-        }
+            if (requestId !== requestIdRef.current) {
+                return;
+            }
 
-        const nextOptions = result.value
-            .filter((principal) => !shouldSkipPrincipal(principal))
-            .map(buildPrincipalOption);
+            const nextOptions = result.value
+                .filter((principal) => !shouldSkipPrincipal(principal))
+                .map(buildPrincipalOption);
 
-        setOptions(nextOptions);
-    }, []);
+            setOptions(nextOptions);
+            setAnsweredQuery(query);
+        },
+        [scope],
+    );
 
     useEffect(() => {
         void loadOptions('');
@@ -64,7 +80,7 @@ export const usePrincipalSearch = (): UsePrincipalSearchResult => {
         [loadOptions],
     );
 
-    return { options, loadOptions, handleSearchChange };
+    return { options, query: answeredQuery, loadOptions, handleSearchChange };
 };
 
 export type UsePrincipalSelectionParams = {

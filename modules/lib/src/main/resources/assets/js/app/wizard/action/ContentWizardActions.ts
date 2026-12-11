@@ -45,7 +45,6 @@ import { OpenRequestAction } from './OpenRequestAction';
 import { PreviewAction } from './PreviewAction';
 import { PublishAction } from './PublishAction';
 import { PublishTreeAction } from './PublishTreeAction';
-import { RequestPublishAction } from './RequestPublishAction';
 import { ResetContentAction } from './ResetContentAction';
 import { SaveAndCloseAction } from './SaveAndCloseAction';
 import { ShowFormAction } from './ShowFormAction';
@@ -62,8 +61,6 @@ export class ContentWizardActions extends WizardActions<Content> {
     private userCanPublish: boolean = true;
 
     private userCanModify: boolean = true;
-
-    private isContentValid: boolean = false;
 
     private hasPublishRequest: boolean = false;
 
@@ -103,7 +100,6 @@ export class ContentWizardActions extends WizardActions<Content> {
         const createIssueAction = new CreateIssueAction(wizardPanel);
         const unpublishAction = new UnpublishAction(wizardPanel).setIconClass('unpublish-action');
         const markAsReadyAction = new MarkAsReadyAction(wizardPanel);
-        const requestPublishAction = new RequestPublishAction(wizardPanel);
         const openRequestAction = new OpenRequestAction();
         const closeAction = new CloseAction(wizardPanel);
         const showLiveEditAction = new ShowLiveEditAction(wizardPanel);
@@ -123,7 +119,6 @@ export class ContentWizardActions extends WizardActions<Content> {
             createIssueAction,
             unpublishAction,
             markAsReadyAction,
-            requestPublishAction,
             openRequestAction,
             closeAction,
             showLiveEditAction,
@@ -146,7 +141,6 @@ export class ContentWizardActions extends WizardActions<Content> {
             CREATE_ISSUE: createIssueAction,
             UNPUBLISH: unpublishAction,
             MARK_AS_READY: markAsReadyAction,
-            REQUEST_PUBLISH: requestPublishAction,
             OPEN_REQUEST: openRequestAction,
             CLOSE: closeAction,
             SHOW_LIVE_EDIT: showLiveEditAction,
@@ -216,10 +210,8 @@ export class ContentWizardActions extends WizardActions<Content> {
                 return;
             }
 
-            const isValid = contentState !== 'invalid';
             this.setContentCanBeMarkedAsReady(contentState === 'in-progress')
                 .setContentCanBePublished(this.wizardPanel.checkContentCanBePublished())
-                .setIsValid(isValid)
                 .refreshState();
         });
 
@@ -364,11 +356,15 @@ export class ContentWizardActions extends WizardActions<Content> {
             this.enableActions({ ARCHIVE: false });
         }
         if (!this.userCanPublish) {
+            // "Publish" and "Publish tree" also open the dialog to request publishing, so they
+            // follow their rules here too. Without a content yet, the next refresh settles them.
+            const hasContent = this.content != null;
+
             this.enableActions({
-                PUBLISH: false,
+                PUBLISH: hasContent && this.canBePublishedOrRequested(),
                 CREATE_ISSUE: true,
                 UNPUBLISH: false,
-                PUBLISH_TREE: false,
+                PUBLISH_TREE: hasContent && this.canPublishTree() && this.hasUnpublishedChildren,
             });
         }
 
@@ -436,11 +432,6 @@ export class ContentWizardActions extends WizardActions<Content> {
         return this;
     }
 
-    setIsValid(value: boolean): ContentWizardActions {
-        this.isContentValid = value;
-        return this;
-    }
-
     setContentCanBeMarkedAsReady(value: boolean): ContentWizardActions {
         this.contentCanBeMarkedAsReady = value;
         return this;
@@ -460,23 +451,20 @@ export class ContentWizardActions extends WizardActions<Content> {
     }
 
     private doRefreshState() {
-        const canBePublished: boolean = this.canBePublished();
         const canPublishTree: boolean = this.canPublishTree();
         const canBeUnpublished: boolean = isPublished(this.content.getContentSummary()) && this.userCanPublish;
         const canBeMarkedAsReady: boolean = this.contentCanBeMarkedAsReady && this.userCanModify;
-        const canBeRequestedPublish: boolean = this.canBeRequestedPublish();
         const isInheritedItem: boolean =
             this.wizardPanel.isContentExistsInParentProject() && this.content.hasOriginProject();
         const canBeLocalized: boolean = isInheritedItem && this.content.isDataInherited();
         const canBeReset: boolean = isInheritedItem && !this.content.isDataInherited();
 
         this.enableActions({
-            PUBLISH: canBePublished,
+            PUBLISH: this.canBePublishedOrRequested(),
             PUBLISH_TREE: canPublishTree && this.hasUnpublishedChildren,
             CREATE_ISSUE: true,
             UNPUBLISH: canBeUnpublished,
             MARK_AS_READY: canBeMarkedAsReady,
-            REQUEST_PUBLISH: canBeRequestedPublish,
             OPEN_REQUEST: this.hasPublishRequest,
             RESET: this.userCanModify && canBeReset,
             LOCALIZE: this.userCanModify && canBeLocalized,
@@ -489,12 +477,23 @@ export class ContentWizardActions extends WizardActions<Content> {
         this.updateActionsRequiringChildrenInfo(canPublishTree);
     }
 
+    // "Publish" opens one dialog for publishing and for requesting it, so either rule enables it.
+    private canBePublishedOrRequested(): boolean {
+        return this.canBePublished() || this.canBeRequestedPublish();
+    }
+
+    // Online content has nothing of its own to publish: its children are for "Publish tree".
     private canBeRequestedPublish(): boolean {
-        return (
-            ProjectHelper.canRequestPublish() &&
-            this.isContentValid &&
-            (!this.isOnline() || this.hasUnpublishedChildren)
-        );
+        return this.userCanRequestPublish() && !this.isOnline();
+    }
+
+    // A request may hold invalid content, but not content without its content type.
+    private userCanRequestPublish(): boolean {
+        return ProjectHelper.canRequestPublish() && this.wizardPanel.getContentType() != null;
+    }
+
+    private userCanPublishContent(): boolean {
+        return this.userCanPublish && (this.userCanModify || !this.content.getContentSummary().isInProgress());
     }
 
     canBePublished(): boolean {
@@ -517,24 +516,13 @@ export class ContentWizardActions extends WizardActions<Content> {
         return true;
     }
 
+    // "Publish tree" only brings the children along: whoever may publish or request may use it.
     canPublishTree(): boolean {
-        if (!this.contentCanBePublished) {
-            return false;
-        }
-
-        if (!this.userCanPublish) {
-            return false;
-        }
-
         if (!this.content.hasChildren()) {
             return false;
         }
 
-        if (!this.userCanModify && this.content.getContentSummary().isInProgress()) {
-            return false;
-        }
-
-        return true;
+        return (this.contentCanBePublished && this.userCanPublishContent()) || this.userCanRequestPublish();
     }
 
     private updateActionsRequiringChildrenInfo(canPublishTree: boolean): void {
@@ -542,8 +530,7 @@ export class ContentWizardActions extends WizardActions<Content> {
             return;
         }
 
-        const isRelevantForRequestPublish = this.isContentValid && ProjectHelper.canRequestPublish();
-        if (!canPublishTree && !isRelevantForRequestPublish) {
+        if (!canPublishTree) {
             return;
         }
 
@@ -562,7 +549,6 @@ export class ContentWizardActions extends WizardActions<Content> {
                     .some((item: HasUnpublishedChildren) => item.getHasChildren());
                 this.enableActions({
                     PUBLISH_TREE: canPublishTree && this.hasUnpublishedChildren,
-                    REQUEST_PUBLISH: this.canBeRequestedPublish(),
                 });
             })
             .catch((err: unknown) => {
@@ -592,7 +578,6 @@ export class ContentWizardActions extends WizardActions<Content> {
             publish: this.getPublishAction(),
             publishTree: this.getPublishTreeAction(),
             unpublish: this.getUnpublishAction(),
-            requestPublish: this.getRequestPublishAction(),
             openRequest: this.getOpenRequestAction(),
             createIssue: this.getCreateIssueAction(),
         };
@@ -644,10 +629,6 @@ export class ContentWizardActions extends WizardActions<Content> {
 
     getMarkAsReadyAction(): Action {
         return this.actionsMap.MARK_AS_READY;
-    }
-
-    getRequestPublishAction(): Action {
-        return this.actionsMap.REQUEST_PUBLISH;
     }
 
     getOpenRequestAction(): Action {

@@ -12,7 +12,6 @@ export type WizardActionId =
     | 'publish'
     | 'publishTree'
     | 'unpublish'
-    | 'requestPublish'
     | 'openRequest'
     | 'createIssue';
 
@@ -48,7 +47,6 @@ const mapWizardActions = <T>(map: (id: WizardActionId) => T): Record<WizardActio
     publish: map('publish'),
     publishTree: map('publishTree'),
     unpublish: map('unpublish'),
-    requestPublish: map('requestPublish'),
     openRequest: map('openRequest'),
     createIssue: map('createIssue'),
 });

@@ -25,6 +25,7 @@ export type ContentRowCheckboxProps = {
 export type ContentRowLabelProps = {
     action?: 'edit' | 'none';
     variant?: 'default' | 'compact' | 'detailed';
+    hideStatus?: boolean;
     className?: string;
 };
 
