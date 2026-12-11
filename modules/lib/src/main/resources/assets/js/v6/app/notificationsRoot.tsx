@@ -3,6 +3,9 @@ import { NotificationList } from '@enonic/ui-kit';
 import { render } from 'react-dom';
 import { translate } from '../shared/i18n';
 import { notifications } from '../shared/notifications';
+import { start as startNotificationFocus } from './notificationFocus.service';
+import { sessionNotifications } from '../features/session/session.notifications';
+import { start as startSessionService } from './session.service';
 
 // Same corner as the legacy `.notification-container`, one above its `z-index: 2004`,
 // so a v6 toast is never covered while the two stacks share the screen.
@@ -23,11 +26,20 @@ export function mountNotifications(): void {
     }
 
     host = document.createElement('div');
+    host.className = 'contents';
     document.body.appendChild(host);
+    startNotificationFocus();
+    startSessionService();
 
     render(
         <I18nProvider translate={translate}>
-            <NotificationList notifications={notifications} className={NOTIFICATIONS_POSITION} />
+            <div className={`${NOTIFICATIONS_POSITION} flex flex-col`}>
+                <NotificationList notifications={notifications} />
+                <NotificationList
+                    notifications={sessionNotifications}
+                    className="[&:has([data-component=Toast])]:mt-2.5"
+                />
+            </div>
         </I18nProvider>,
         host,
     );

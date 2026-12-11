@@ -16,6 +16,7 @@ apis:
   - "import-content"
   - "media:image"
   - "media:attachment"
+  - "session"
   - "styles"
   - "admin:events"
   - "admin:extension"
