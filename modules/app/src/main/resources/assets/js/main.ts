@@ -42,7 +42,12 @@ import { GetContentByIdRequest } from '@enonic/lib-contentstudio/app/resource/Ge
 import { GetContentTypeByNameRequest } from '@enonic/lib-contentstudio/app/resource/GetContentTypeByNameRequest';
 import { Router } from '@enonic/lib-contentstudio/app/Router';
 import { SettingsServerEventsListener } from '@enonic/lib-contentstudio/app/settings/event/SettingsServerEventsListener';
-import { $isDown, $isSessionEnded, subscribe as subscribeToWorker } from '@enonic/lib-contentstudio/app/stores/worker';
+import {
+    $isDown,
+    $isSessionEnded,
+    reconnectAfterSessionRenewal,
+    subscribe as subscribeToWorker,
+} from '@enonic/lib-contentstudio/app/stores/worker';
 import { UrlAction } from '@enonic/lib-contentstudio/v6/shared/lib/url/UrlAction';
 import { UrlHelper } from '@enonic/lib-contentstudio/app/util/UrlHelper';
 import { VersionHelper } from '@enonic/lib-contentstudio/app/util/VersionHelper';
@@ -51,6 +56,7 @@ import { ContentWizardPanelParams } from '@enonic/lib-contentstudio/app/wizard/C
 import { mountApp } from '@enonic/lib-contentstudio/v6/app/App';
 import { mountNotifications } from '@enonic/lib-contentstudio/v6/app/notificationsRoot';
 import { initAiHost } from '@enonic/lib-contentstudio/v6/features/ai';
+import { completeSessionRecovery } from '@enonic/lib-contentstudio/v6/features/session/session.service';
 import {
     openIssueDialog,
     setIssueDialogListFilter,
@@ -92,44 +98,36 @@ function processApplicationPath(): Path {
     return Router.getPath();
 }
 
-function showErrorWithRefresh(text: string): string {
+function showConnectionError(text: string): string {
     const message = Message.newError(text, false);
-    message.addAction(i18n('action.refresh'), () => window.location.reload());
+    message.addAction(i18n('session.retryConnection'), reconnectAfterSessionRenewal);
     return NotifyManager.get().notify(message);
 }
 
 function startConnectionNotifier(): void {
     let messageId: string;
     let timeoutId: number;
-    let isSessionExpiredShown = false;
 
     const hideMessage = () => {
         if (messageId) {
             NotifyManager.get().hide(messageId);
             messageId = null;
         }
-        isSessionExpiredShown = false;
     };
 
     const update = () => {
         clearTimeout(timeoutId);
 
         const isSessionEnded = $isSessionEnded.get();
-        if (isSessionEnded && isSessionExpiredShown && NotifyManager.get().getNotification(messageId) != null) {
-            return;
-        }
-
         hideMessage();
 
         if (isSessionEnded) {
-            messageId = showErrorWithRefresh(i18n('notify.session.expired'));
-            isSessionExpiredShown = true;
             return;
         }
 
         if ($isDown.get()) {
             timeoutId = window.setTimeout(() => {
-                messageId = showErrorWithRefresh(i18n('notify.websockets.error'));
+                messageId = showConnectionError(i18n('notify.websockets.error'));
             }, 1000);
         }
     };
@@ -496,6 +494,9 @@ async function startContentBrowser() {
 
     CONFIG.setConfig(JSON.parse(document.getElementById(configScriptId).innerText) as ConfigObject);
     initConfig(configScriptId);
+    if (completeSessionRecovery()) {
+        return;
+    }
     initTheme();
     initProjects();
     void initLanguages();

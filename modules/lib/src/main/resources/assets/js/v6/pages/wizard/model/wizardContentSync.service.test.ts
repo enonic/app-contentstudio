@@ -1,5 +1,5 @@
 import { notifyInfo } from '../../../shared/notifications';
-import { okAsync } from 'neverthrow';
+import { errAsync, ok, okAsync } from 'neverthrow';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ContentId } from '../../../../app/content/ContentId';
 import type { Content } from '../../../../app/content/Content';
@@ -11,6 +11,7 @@ import {
     cleanupWizardContentSyncService,
     initWizardContentSyncService,
     recordOwnContentModification,
+    refreshWizardAfterSessionRecovery,
 } from './wizardContentSync.service';
 
 const CONTENT_ID = 'content-1';
@@ -22,6 +23,8 @@ const mocks = vi.hoisted(() => ({
     applyWorkflowFromServer: vi.fn(),
     applyServerSidePersistedContent: vi.fn(() => ({ syncedMixinNames: new Set<string>() })),
     fetchContentById: vi.fn(),
+    setWizardReadOnly: vi.fn(),
+    canModify: vi.fn(() => true),
 }));
 
 vi.mock('./wizardContent.store', () => ({
@@ -34,7 +37,11 @@ vi.mock('./wizardContent.store', () => ({
     applyServerSidePersistedContent: mocks.applyServerSidePersistedContent,
     applyWorkflowFromServer: mocks.applyWorkflowFromServer,
     $wizardPersistedWorkflowState: { get: () => mocks.persistedWorkflowState.current },
+    setWizardReadOnly: mocks.setWizardReadOnly,
 }));
+
+vi.mock('../../../../app/util/ContentHelper', () => ({ ContentHelper: { isAnyPrincipalAllowed: mocks.canModify } }));
+vi.mock('@enonic/lib-admin-ui/auth/AuthHelper', () => ({ AuthHelper: { getPrincipalsKeys: () => [] } }));
 
 vi.mock('./wizardMixinData.store', () => ({
     resetMixinChangedPaths: vi.fn(),
@@ -87,6 +94,46 @@ describe('wizardContentSync.service', () => {
     afterEach(() => {
         cleanupWizardContentSyncService();
         vi.restoreAllMocks();
+    });
+
+    it('reconciles missed updates and checks permissions after re-authentication', async () => {
+        const content = {
+            getModifiedTime: () => new Date(BASE_MODIFIED_MS + 1000),
+            isDataInherited: () => false,
+            getPermissions: () => ({}),
+        } as unknown as Content;
+        mocks.fetchContentById.mockReturnValue(okAsync(content));
+        mocks.canModify.mockReturnValueOnce(false);
+
+        await refreshWizardAfterSessionRecovery();
+
+        expect(mocks.applyServerSidePersistedContent).toHaveBeenCalledWith(content);
+        expect(mocks.setWizardReadOnly).toHaveBeenCalledWith(true);
+    });
+
+    it('does not replace a completed save with an older recovery response', async () => {
+        const older = summary({ modifiedMs: BASE_MODIFIED_MS }) as Content;
+        const saved = summary({ modifiedMs: BASE_MODIFIED_MS + 1000 }) as Content;
+        let resolve: (value: unknown) => void;
+        mocks.fetchContentById.mockReturnValue(new Promise((done) => (resolve = done)));
+
+        const recovery = refreshWizardAfterSessionRecovery();
+        applyOwnContentUpdate(saved);
+        resolve(ok(older));
+        await recovery;
+
+        expect(mocks.applyServerSidePersistedContent).toHaveBeenCalledExactlyOnceWith(saved);
+        expect(mocks.setWizardReadOnly).not.toHaveBeenCalled();
+    });
+
+    it('keeps the draft read-only and reports an unavailable item during recovery', async () => {
+        const error = new Error('Access denied');
+        mocks.fetchContentById.mockReturnValue(errAsync(error));
+
+        await expect(refreshWizardAfterSessionRecovery()).rejects.toBe(error);
+
+        expect(mocks.setWizardReadOnly).toHaveBeenCalledWith(true);
+        expect(mocks.applyServerSidePersistedContent).not.toHaveBeenCalled();
     });
 
     it('ignores an echo event whose modifiedTime matches the wizard baseline', () => {

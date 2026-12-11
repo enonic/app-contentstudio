@@ -24,6 +24,8 @@ type ConfigStore = {
     locale: string;
     // Session
     user?: Principal;
+    sessionTimeoutMs: number;
+    sessionUrl: string;
     /** The groups and roles the current user is a member of, directly or transitively. */
     principals: Principal[];
     // Flags
@@ -52,6 +54,8 @@ type ConfigJson = {
     toolUri?: unknown;
     locale?: unknown;
     user: unknown;
+    sessionTimeoutMs?: unknown;
+    sessionUrl?: unknown;
     principals?: unknown;
     excludeDependencies?: unknown;
     allowContentUpdate?: unknown;
@@ -83,6 +87,8 @@ const DEFAULT_CONFIG: Readonly<ConfigStore> = {
     toolUri: '',
     locale: '',
     user: undefined,
+    sessionTimeoutMs: 0,
+    sessionUrl: '',
     principals: [],
     excludeDependencies: true,
     allowContentUpdate: false,
@@ -145,6 +151,8 @@ function parseConfig(content: string): ConfigStore | undefined {
             toolUri: parseString(config.toolUri),
             locale: parseString(config.locale),
             user: config.user ? parsePrincipal(config.user as PrincipalJson) : undefined,
+            sessionTimeoutMs: Math.max(0, Number(config.sessionTimeoutMs) || 0),
+            sessionUrl: parseString(config.sessionUrl),
             principals: parsePrincipals(config.principals),
             excludeDependencies: parseBoolean(config.excludeDependencies),
             allowContentUpdate: parseBoolean(config.allowContentUpdate),
