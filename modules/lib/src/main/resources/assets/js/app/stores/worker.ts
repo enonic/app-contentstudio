@@ -230,6 +230,11 @@ function sendInit(): void {
     } satisfies InitWorkerMessage);
 }
 
+/** Reuses the shared connection after authentication; open wizard state stays in this window. */
+export function reconnectAfterSessionRenewal(): void {
+    sendInit();
+}
+
 export function subscribeToOperation(operation: string): void {
     const { connection } = $worker.get();
     connection?.send({

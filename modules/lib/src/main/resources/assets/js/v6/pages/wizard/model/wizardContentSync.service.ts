@@ -12,6 +12,10 @@ import {
     onWizardPersistedContentSet,
 } from './wizardContent.store';
 import { resetMixinChangedPaths } from './wizardMixinData.store';
+import { setWizardReadOnly } from './wizardContent.store';
+import { ContentHelper } from '../../../../app/util/ContentHelper';
+import { AuthHelper } from '@enonic/lib-admin-ui/auth/AuthHelper';
+import { Permission } from '../../../shared/lib/cms/permissions/Permission';
 
 //
 // * State
@@ -50,6 +54,10 @@ function getModifiedTimeMs(content: Content | ContentSummary | null | undefined)
     return modifiedTime ? modifiedTime.getTime() : null;
 }
 
+function isStaleModifiedTime(modifiedMs: number | null): boolean {
+    return modifiedMs != null && lastKnownModifiedTimeMs != null && modifiedMs < lastKnownModifiedTimeMs;
+}
+
 async function fetchAndApply(contentId: ContentId): Promise<void> {
     const token = ++pendingFetchToken;
 
@@ -67,7 +75,7 @@ async function fetchAndApply(contentId: ContentId): Promise<void> {
     // Own save may have completed during the await — its modifiedTime would
     // already be recorded. A stale fetch must not roll the form back.
     const fetchedMs = getModifiedTimeMs(content);
-    if (fetchedMs != null && lastKnownModifiedTimeMs != null && fetchedMs < lastKnownModifiedTimeMs) {
+    if (isStaleModifiedTime(fetchedMs)) {
         return;
     }
 
@@ -104,6 +112,35 @@ function handleSummaryEvent(contents: readonly ContentSummary[] | undefined): vo
 //
 // * Public API
 //
+
+/** Reconciles missed server updates while retaining dirty draft sections after sign-in. */
+export async function refreshWizardAfterSessionRecovery(): Promise<void> {
+    if (!wizardContentId) {
+        return;
+    }
+    const token = ++pendingFetchToken;
+    const result = await fetchContentById(wizardContentId.toString());
+    if (token !== pendingFetchToken) {
+        return;
+    }
+    if (result.isErr()) {
+        setWizardReadOnly(true);
+        throw result.error;
+    }
+    const content = result.value;
+    if (isStaleModifiedTime(getModifiedTimeMs(content))) {
+        return;
+    }
+    applyOwnContentUpdate(content);
+    setWizardReadOnly(
+        content.isDataInherited() ||
+            !ContentHelper.isAnyPrincipalAllowed(
+                content.getPermissions(),
+                AuthHelper.getPrincipalsKeys(),
+                Permission.MODIFY,
+            ),
+    );
+}
 
 export function applyOwnContentUpdate(content: Content): void {
     applyContentToStores(content);

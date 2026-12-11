@@ -14,6 +14,8 @@ describe('buildPluginConfig', () => {
             toolUri: '',
             locale: '',
             user: undefined,
+            sessionTimeoutMs: 0,
+            sessionUrl: '',
             principals: [],
             excludeDependencies: false,
             allowContentUpdate: false,

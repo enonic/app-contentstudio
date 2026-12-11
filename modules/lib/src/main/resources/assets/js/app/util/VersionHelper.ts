@@ -147,7 +147,7 @@ export class VersionHelper {
     }
 
     private static notifyAboutNewerVersion(version: string) {
-        const message = Message.newInfo(i18n('notify.newerVersion', version), true, Message.longLifeTime);
+        const message = Message.newInfo(i18n('notify.newerVersion', version), false);
         message.addAction(i18n('notify.newerVersion.link'), () => {
             window.open(VersionHelper.RELEASE_NOTES_URL, '_blank');
         });

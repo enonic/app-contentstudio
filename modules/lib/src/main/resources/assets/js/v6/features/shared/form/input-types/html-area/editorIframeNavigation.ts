@@ -41,6 +41,31 @@ export function dispatchSyntheticTabKey(target: HTMLElement, isBackward: boolean
     return !target.dispatchEvent(event);
 }
 
+export function bindEditorTabNavigation(editableBody: HTMLElement, wrapper: HTMLElement): () => void {
+    const handleKeyDown = (event: KeyboardEvent) => {
+        if (
+            event.key !== 'Tab' ||
+            event.altKey ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.isComposing ||
+            event.defaultPrevented
+        ) {
+            return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+        if (!dispatchSyntheticTabKey(wrapper, event.shiftKey)) {
+            focusAdjacentDocumentTabStop(wrapper, event.shiftKey);
+        }
+    };
+
+    // Forward Tab before editor plugins can consume it inside the iframe.
+    editableBody.addEventListener('keydown', handleKeyDown, true);
+    return () => editableBody.removeEventListener('keydown', handleKeyDown, true);
+}
+
 export function focusAdjacentDocumentTabStop(anchor: HTMLElement, isBackward: boolean): boolean {
     const focusableElements = Array.from(
         anchor.ownerDocument.querySelectorAll<HTMLElement>(DOCUMENT_FOCUSABLE_SELECTOR),
