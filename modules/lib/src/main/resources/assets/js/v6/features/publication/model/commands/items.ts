@@ -5,7 +5,7 @@ import type { ContentId } from '../../../../../app/content/ContentId';
 import { $config } from '../../../../shared/config/config.store';
 import { withIdExcluded } from '../../../../shared/lib/cms/content/draftSelection';
 import { hasContentById } from '../../../../shared/lib/cms/content/ids';
-import { $publicationDialog } from '../publicationDialog.store';
+import { $publicationDialog, getPublicationListedSummaries } from '../publicationDialog.store';
 import { loadPublicationDialogData } from './load';
 
 /**
@@ -44,7 +44,9 @@ export function setPublicationItemChildrenIncluded(id: ContentId, included: bool
 
 // A child listed before as a dependency is unticked by default: it is ticked as its siblings.
 function tickListedChildren(parentId: ContentId): void {
-    const { items, dependants, excludedDependantIds, appliedExcludedDependantIds } = $publicationDialog.get();
+    const state = $publicationDialog.get();
+    const { items, excludedDependantIds, appliedExcludedDependantIds } = state;
+    const dependants = getPublicationListedSummaries(state);
     const parentPath = items.find((item) => item.getContentId().equals(parentId))?.getPath();
     if (parentPath == null) return;
 
@@ -52,7 +54,7 @@ function tickListedChildren(parentId: ContentId): void {
         !dependants.some((item) => item.getContentId().equals(id) && item.getPath().isDescendantOf(parentPath));
 
     $publicationDialog.set({
-        ...$publicationDialog.get(),
+        ...state,
         excludedDependantIds: excludedDependantIds.filter(isNoChild),
         appliedExcludedDependantIds: appliedExcludedDependantIds.filter(isNoChild),
     });

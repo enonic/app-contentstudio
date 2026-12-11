@@ -1,7 +1,8 @@
-// Commands that load the dependencies of the items listed in the publication dialog.
-// The server resolves the ids; their summaries are then loaded a window at a time.
+// Commands that load the descendants and the dependencies of the items listed in the
+// publication dialog. The server resolves the ids; their summaries are then loaded a window
+// at a time.
 
-import type { ResultAsync } from 'neverthrow';
+import { okAsync, type ResultAsync } from 'neverthrow';
 import type { AppError } from '@enonic/ui-utils';
 import type { ContentId } from '../../../../../app/content/ContentId';
 import { findIdsByParents } from '../../../../entities/content/api/publish.api';
@@ -14,18 +15,22 @@ import {
 import { resolveAppliedPublishDependencies } from '../../../../entities/content/lib/publishDependencies';
 import { $config } from '../../../../shared/config/config.store';
 import { pruneExcludedDependantIds } from '../../../../shared/lib/cms/content/dependantsSelection';
+import { groupDescendantsByRoot } from '../../../../shared/lib/cms/content/descendantGroups';
 import { hasContentIdInIds, uniqueIds } from '../../../../shared/lib/cms/content/ids';
 import { createDebounce } from '../../../../shared/lib/timing/createDebounce';
 import {
     $publicationDialog,
     getPublicationIncludedItems,
+    getPublicationListedIds,
     type PublicationDialogStore,
 } from '../publicationDialog.store';
 
 /**
  * Resolves the dependencies of the ticked items with the applied selection and loads their first
- * window. The list shown stays in place until the answer arrives. With `excludeDependencies` set,
- * a dependency listed for the first time starts unticked.
+ * window. The list shown stays in place until the answer arrives.
+ * - With `excludeDependencies` set, a dependency listed for the first time starts unticked.
+ * - With "Publish tree", the descendants of the ticked items are listed under their item, and
+ *   only the rest among the dependencies.
  */
 export async function loadPublicationDialogData(): Promise<void> {
     // This load answers for whatever a waiting one was asked for.
@@ -33,15 +38,24 @@ export async function loadPublicationDialogData(): Promise<void> {
 
     const currentRun = ++runId;
     const state = $publicationDialog.get();
-    const { excludedItemIds, appliedExcludedDependantIds, dependantIds: listedIds } = state;
+    const { tree, excludedItemIds, appliedExcludedDependantIds } = state;
+    const listedIds = getPublicationListedIds(state);
     const ids = getPublicationIncludedItems(state).map((item) => item.getContentId());
     const excludeChildrenIds = state.excludeChildrenIds.filter((id) => hasContentIdInIds(id, ids));
+    const isExcludedByDefault = $config.get().excludeDependencies;
 
     if (ids.length === 0) return;
 
     patchDialog({ loading: true, failed: false });
 
     try {
+        // Asked for right away, so it runs while the dependencies are resolved. Only the ticked
+        // items that bring their children along are asked about.
+        const descendantsRequest =
+            tree || isExcludedByDefault
+                ? findIdsByParents(ids.filter((id) => !hasContentIdInIds(id, excludeChildrenIds)))
+                : okAsync<DescendantsByRoot, AppError>(new Map());
+
         // ? Every unticked item is sent as excluded: which of them a ticked one requires is only
         // ? known by the answer.
         const resolved = await resolveAppliedPublishDependencies({
@@ -49,12 +63,16 @@ export async function loadPublicationDialogData(): Promise<void> {
             excludeChildrenIds,
             excludedIds: [...appliedExcludedDependantIds, ...excludedItemIds],
             // An unticked item is no new dependency: it is not excluded by default, so it stays hidden.
-            resolveMoreExcludedIds: $config.get().excludeDependencies
-                ? createDefaultExclusionsResolver(ids, excludeChildrenIds, [...listedIds, ...excludedItemIds])
+            resolveMoreExcludedIds: isExcludedByDefault
+                ? createDefaultExclusionsResolver(descendantsRequest, [...listedIds, ...excludedItemIds])
                 : undefined,
         });
         if (currentRun !== runId) return;
         if (resolved.isErr()) return markLoadFailed();
+
+        const descendantsByRoot = await descendantsRequest;
+        if (currentRun !== runId) return;
+        if (descendantsByRoot.isErr()) return markLoadFailed();
 
         // `maxResult` has every dependency; `minResult` is the answer for the applied selection,
         // with the dependencies excluded by default (`moreExcludedIds`) added to it.
@@ -64,27 +82,48 @@ export async function loadPublicationDialogData(): Promise<void> {
             ...appliedExcludedDependantIds,
             ...moreExcludedIds,
         ]);
-        const dependantIds = maxResult.getDependants().filter((id) => !hasContentIdInIds(id, hiddenIds));
+        const allListedIds = maxResult.getDependants().filter((id) => !hasContentIdInIds(id, hiddenIds));
         const requiredDependantIds = minResult.getRequired();
         const invalidIds = minResult.getInvalid();
 
-        const { summaries, failed } = await fetchDependantWindowSlice(dependantIds, 0);
+        // With "Publish tree" the descendants of the items are what is published, as the items
+        // are: they are listed under their item. Otherwise they stay among the dependencies.
+        // An unticked item that is required has its own row already: it stays a dependency.
+        const descendantIdsByRoot = tree
+            ? groupDescendantsByRoot(
+                  ids,
+                  descendantsByRoot.value,
+                  allListedIds.filter((id) => !hasContentIdInIds(id, excludedItemIds)),
+              )
+            : new Map<string, ContentId[]>();
+        const descendantIds = [...descendantIdsByRoot.values()].flat();
+        const descendantKeys = new Set(descendantIds.map((id) => id.toString()));
+        const dependantIds = allListedIds.filter((id) => !descendantKeys.has(id.toString()));
+
+        const [dependants, descendants] = await Promise.all([
+            fetchDependantWindowSlice(dependantIds, 0),
+            fetchDependantWindowSlice(descendantIds, 0),
+        ]);
         if (currentRun !== runId) return;
-        if (failed) return markLoadFailed();
+        if (dependants.failed || descendants.failed) return markLoadFailed();
 
         patchDialog({
             loading: false,
             loaded: true,
-            dependants: orderSummariesByIds(summaries, dependantIds),
+            dependants: orderSummariesByIds(dependants.summaries, dependantIds),
             dependantIds,
             dependantWindow: Math.min(DEPENDANT_LOAD_SIZE, dependantIds.length),
+            descendants: orderSummariesByIds(descendants.summaries, descendantIds),
+            descendantIds,
+            descendantIdsByRoot,
+            descendantWindow: Math.min(DEPENDANT_LOAD_SIZE, descendantIds.length),
             requiredDependantIds,
             invalidIds,
             inProgressIds: minResult.getInProgress().filter((id) => !hasContentIdInIds(id, invalidIds)),
             notPublishableIds: minResult.getNotPublishable(),
             publishableIds: maxResult.getPublishable().filter((id) => !hasContentIdInIds(id, hiddenIds)),
             schedulable: minResult.isSchedulable(),
-            ...pruneExclusions(dependantIds, requiredDependantIds, moreExcludedIds),
+            ...pruneExclusions(allListedIds, dependantIds, requiredDependantIds, moreExcludedIds),
         });
     } catch (error) {
         console.error(error);
@@ -103,6 +142,20 @@ export const loadPublicationDialogDataDebounced = createDebounce(() => {
 /** Loads the next window of dependencies. Called when the list is scrolled to its end. */
 export const loadMorePublicationDependants = createDependantWindowLoader($publicationDialog, () => runId);
 
+/** Loads the next window of descendants. Called when the main list is scrolled to its end. */
+export const loadMorePublicationDescendants = createDependantWindowLoader(
+    {
+        get: () => {
+            const { descendants, descendantIds, descendantWindow } = $publicationDialog.get();
+
+            return { dependants: descendants, dependantIds: descendantIds, dependantWindow: descendantWindow };
+        },
+        set: ({ dependants, dependantWindow }) =>
+            patchDialog({ descendants: dependants, descendantWindow: dependantWindow }),
+    },
+    () => runId,
+);
+
 /** Makes the answer of a load that is still running be ignored, and drops one that is waiting. */
 export function cancelPublicationDialogLoad(): void {
     loadPublicationDialogDataDebounced.cancel();
@@ -116,6 +169,9 @@ export function cancelPublicationDialogLoad(): void {
 type Exclusions = Pick<PublicationDialogStore, 'excludedDependantIds' | 'appliedExcludedDependantIds' | 'showExcluded'>;
 
 type ExclusionsResolver = (dependantIds: ContentId[]) => ResultAsync<ContentId[], AppError>;
+
+// Every descendant of an item, by the id of that item.
+type DescendantsByRoot = Map<string, ContentId[]>;
 
 // Number of the latest load. An answer that belongs to an older number is dropped.
 let runId = 0;
@@ -137,35 +193,36 @@ function findUnreachedIds(allIds: ContentId[], reachedIds: ContentId[], excluded
 // The dependencies to exclude by default: the ones not listed before, so what the user ticked or
 // unticked stays. The children of the items that bring theirs along are left ticked.
 function createDefaultExclusionsResolver(
-    ids: ContentId[],
-    excludeChildrenIds: ContentId[],
+    descendantsRequest: ResultAsync<DescendantsByRoot, AppError>,
     listedIds: ContentId[],
 ): ExclusionsResolver {
-    // Asked for right away, so it runs while the dependencies are resolved.
-    const childrenIds = findIdsByParents(ids.filter((id) => !hasContentIdInIds(id, excludeChildrenIds)));
-
     return (dependantIds) =>
-        childrenIds.map((children) =>
-            dependantIds.filter((id) => !hasContentIdInIds(id, listedIds) && !hasContentIdInIds(id, children)),
-        );
+        descendantsRequest.map((descendantsByRoot) => {
+            const childKeys = new Set([...descendantsByRoot.values()].flat().map((id) => id.toString()));
+
+            return dependantIds.filter((id) => !hasContentIdInIds(id, listedIds) && !childKeys.has(id.toString()));
+        });
 }
 
 // Adds the exclusions made by default to the selection on screen and to the applied one, then
 // drops the exclusions of dependencies that are gone from the list or have become required.
-// With none left applied there is nothing to hide, so the next one excluded stays listed.
+// With no dependency left applied there is nothing to hide, so the next one excluded stays
+// listed. An excluded descendant is never hidden, so it does not count.
 function pruneExclusions(
+    listedIds: ContentId[],
     dependantIds: ContentId[],
     requiredIds: ContentId[],
     moreExcludedIds: ContentId[],
 ): Exclusions {
     const { excludedDependantIds, appliedExcludedDependantIds, showExcluded } = $publicationDialog.get();
     const prune = (excludedIds: ContentId[]): ContentId[] =>
-        pruneExcludedDependantIds(uniqueIds([...excludedIds, ...moreExcludedIds]), dependantIds, requiredIds);
+        pruneExcludedDependantIds(uniqueIds([...excludedIds, ...moreExcludedIds]), listedIds, requiredIds);
     const appliedIds = prune(appliedExcludedDependantIds);
+    const hasHideable = appliedIds.some((id) => hasContentIdInIds(id, dependantIds));
 
     return {
         excludedDependantIds: prune(excludedDependantIds),
         appliedExcludedDependantIds: appliedIds,
-        showExcluded: showExcluded || appliedIds.length === 0,
+        showExcluded: showExcluded || !hasHideable,
     };
 }

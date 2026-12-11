@@ -5,7 +5,11 @@ import { markAsReady } from '../../../../entities/content/api/publish.api';
 import { i18n } from '../../../../shared/i18n';
 import { uniqueIds } from '../../../../shared/lib/cms/content/ids';
 import { notifyError, notifyInfo } from '../../../../shared/notifications';
-import { $publicationDialog, getPublicationExcludableIds } from '../publicationDialog.store';
+import {
+    $publicationDialog,
+    getPublicationExcludableIds,
+    getPublicationListedSummaries,
+} from '../publicationDialog.store';
 import { loadPublicationDialogData } from './load';
 import { getPublicationDialogSessionId } from './open';
 
@@ -73,8 +77,10 @@ function excludeDependants(ids: ContentId[]): void {
 function getMarkedAsReadyMessage(ids: ContentId[]): string {
     if (ids.length > 1) return i18n('notify.item.markedAsReady.multiple', ids.length);
 
-    const { items, dependants } = $publicationDialog.get();
-    const item = [...items, ...dependants].find((summary) => summary.getContentId().equals(ids[0]));
+    const state = $publicationDialog.get();
+    const item = [...state.items, ...getPublicationListedSummaries(state)].find((summary) =>
+        summary.getContentId().equals(ids[0]),
+    );
     const label = item?.getDisplayName() || item?.getPath()?.toString() || ids[0].toString();
 
     return i18n('notify.item.markedAsReady', label);

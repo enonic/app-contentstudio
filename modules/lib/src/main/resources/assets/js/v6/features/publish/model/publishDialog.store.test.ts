@@ -135,7 +135,7 @@ describe('publishDialog.store', () => {
         mockFetchContentSummaries.mockReset().mockResolvedValue([]);
         mockHasUnpublishedChildren.mockReset().mockResolvedValue(ok(new Map()));
         mockCompareContent.mockReset().mockResolvedValue(ok(new Map()));
-        mockFindIdsByParents.mockReset().mockResolvedValue(ok([]));
+        mockFindIdsByParents.mockReset().mockResolvedValue(ok(new Map()));
         mockMarkAsReady.mockReset();
         mockPublishContent.mockReset();
         mockI18n.mockClear();
@@ -527,7 +527,7 @@ describe('publishDialog.store', () => {
 
         it('should re-include auto-excluded children when "include children" is toggled', async () => {
             const itemId = new ContentId('item-1');
-            mockFindIdsByParents.mockResolvedValue(ok([imageId]));
+            mockFindIdsByParents.mockResolvedValue(ok(new Map([['item-1', [imageId]]])));
             mockFetchContentSummaries.mockResolvedValue([createMockContent('image-1')]);
             mockResolvePublishDependencies.mockImplementation(({ excludedIds = [] }: { excludedIds?: ContentId[] }) =>
                 Promise.resolve(

@@ -9,13 +9,16 @@ import {
     $isPublicationPublishNowAllowed,
     $isPublicationPublishNowShown,
     $isPublicationSchedulable,
+    $hasMorePublicationDescendants,
     $publicationDependantsSelection,
+    $publicationPrimaryRows,
     $publicationCapability,
     $publicationCheckCounts,
     $publicationDialog,
     $publicationPublishableCount,
     $publicationReadyCount,
     $publicationShownDependants,
+    getPublicationExcludableIds,
     getPublicationExcludedIds,
     getPublicationIncludedItems,
     getPublicationItemBlockers,
@@ -27,6 +30,11 @@ const { mockCanRequestPublish } = vi.hoisted(() => ({ mockCanRequestPublish: vi.
 
 vi.mock('../../../../app/settings/data/project/ProjectHelper', () => ({
     ProjectHelper: { canRequestPublish: mockCanRequestPublish },
+}));
+
+// Online when its id starts with "online".
+vi.mock('../../../shared/lib/cms/content/status', () => ({
+    isOnline: (item: ContentSummary) => item.getId().startsWith('online'),
 }));
 
 const toIds = (...ids: string[]): ContentId[] => ids.map((id) => new ContentId(id));
@@ -479,6 +487,77 @@ describe('publication dialog store', () => {
             setReady(false);
 
             expect(allowed()).toEqual({ next: true, publishNow: true });
+        });
+    });
+
+    describe('$publicationPrimaryRows', () => {
+        const rows = (): string[] =>
+            $publicationPrimaryRows.get().map(({ kind, content }) => `${kind}:${content.getId()}`);
+
+        const setTree = (patch: Partial<PublicationDialogStore>): void => {
+            $publicationDialog.set({ ...INITIAL_PUBLICATION_DIALOG_STATE, tree: true, ...patch });
+        };
+
+        it('should list the items only without "Publish tree"', () => {
+            $publicationDialog.set({ ...INITIAL_PUBLICATION_DIALOG_STATE, items: toItems('online-a', 'b') });
+
+            expect(rows()).toEqual(['item:online-a', 'item:b']);
+        });
+
+        it('should list every item followed by its descendants', () => {
+            setTree({
+                items: toItems('a', 'b'),
+                descendants: toItems('a1', 'a2', 'b1'),
+                descendantIds: toIds('a1', 'a2', 'b1'),
+                descendantIdsByRoot: new Map([
+                    ['a', toIds('a1', 'a2')],
+                    ['b', toIds('b1')],
+                ]),
+                descendantWindow: 3,
+            });
+
+            expect(rows()).toEqual(['item:a', 'descendant:a1', 'descendant:a2', 'item:b', 'descendant:b1']);
+        });
+
+        it('should leave out an online item and keep its descendants', () => {
+            setTree({
+                items: toItems('online-a'),
+                descendants: toItems('a1'),
+                descendantIds: toIds('a1'),
+                descendantIdsByRoot: new Map([['online-a', toIds('a1')]]),
+                descendantWindow: 1,
+            });
+
+            expect(rows()).toEqual(['descendant:a1']);
+        });
+
+        it('should stop at the first descendant that is not loaded', () => {
+            setTree({
+                items: toItems('a', 'b'),
+                descendants: toItems('a1'),
+                descendantIds: toIds('a1', 'a2'),
+                descendantIdsByRoot: new Map([['a', toIds('a1', 'a2')]]),
+                descendantWindow: 1,
+            });
+
+            expect(rows()).toEqual(['item:a', 'descendant:a1']);
+            expect($hasMorePublicationDescendants.get()).toBe(true);
+        });
+    });
+
+    describe('getPublicationExcludableIds', () => {
+        it('should take a descendant that is not required, and no main item', () => {
+            const state: PublicationDialogStore = {
+                ...INITIAL_PUBLICATION_DIALOG_STATE,
+                items: toItems('a'),
+                descendantIds: toIds('a1', 'a2'),
+                dependantIds: toIds('d'),
+                requiredDependantIds: toIds('a2'),
+            };
+
+            const ids = getPublicationExcludableIds(toIds('a', 'a1', 'a2', 'd'), state);
+
+            expect(ids.map(String)).toEqual(['a1', 'd']);
         });
     });
 });

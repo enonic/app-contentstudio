@@ -11,6 +11,7 @@ import {
 import {
     cancelPublicationDialogLoad,
     loadMorePublicationDependants,
+    loadMorePublicationDescendants,
     loadPublicationDialogData,
     loadPublicationDialogDataDebounced,
 } from './load';
@@ -96,7 +97,7 @@ describe('publication dialog load commands', () => {
         mockFetchContentSummaries.mockReset();
         mockFetchContentSummaries.mockImplementation((ids: ContentId[]) => Promise.resolve(toItems(ids)));
         mockFindIdsByParents.mockReset();
-        mockFindIdsByParents.mockReturnValue(okAsync([]));
+        mockFindIdsByParents.mockReturnValue(okAsync(new Map()));
         $config.setKey('excludeDependencies', false);
         openWith('a');
     });
@@ -522,7 +523,7 @@ describe('publication dialog load commands', () => {
 
         it('should leave the children of the items ticked', async () => {
             mockServer([d0, d1]);
-            mockFindIdsByParents.mockReturnValue(okAsync([d0]));
+            mockFindIdsByParents.mockReturnValue(okAsync(new Map([['a', [d0]]])));
 
             await loadPublicationDialogData();
 
@@ -667,6 +668,116 @@ describe('publication dialog load commands', () => {
             await loadMorePublicationDependants();
 
             expect(mockFetchContentSummaries).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('with "Publish tree"', () => {
+        const [d0, d1, d2] = createIds(3);
+        const ids = (key: 'dependantIds' | 'descendantIds'): string[] =>
+            $publicationDialog.get()[key].map((id) => id.toString());
+
+        beforeEach(() => {
+            $publicationDialog.setKey('tree', true);
+        });
+
+        it('should list the descendants of an item under it and the rest among the dependencies', async () => {
+            mockResolved([d0, d1, d2]);
+            mockFindIdsByParents.mockReturnValue(okAsync(new Map([['a', [d0, d2]]])));
+
+            await loadPublicationDialogData();
+
+            const state = $publicationDialog.get();
+            expect(ids('descendantIds')).toEqual(['d0', 'd2']);
+            expect(ids('dependantIds')).toEqual(['d1']);
+            expect(state.descendantIdsByRoot.get('a')?.map(String)).toEqual(['d0', 'd2']);
+            expect(state.descendants.map((item) => item.getId())).toEqual(['d0', 'd2']);
+            expect(state.dependants.map((item) => item.getId())).toEqual(['d1']);
+            expect(state.descendantWindow).toBe(2);
+            expect(state.dependantWindow).toBe(1);
+        });
+
+        it('should ask for the descendants of the ticked items only', async () => {
+            openWith('a', 'b');
+            $publicationDialog.setKey('tree', true);
+            $publicationDialog.setKey('excludedItemIds', [new ContentId('b')]);
+            mockResolved([d0]);
+
+            await loadPublicationDialogData();
+
+            expect(mockFindIdsByParents).toHaveBeenCalledExactlyOnceWith([new ContentId('a')]);
+        });
+
+        it('should keep an unticked item that is required among the dependencies', async () => {
+            openWith('a', 'b');
+            const unticked = new ContentId('b');
+            $publicationDialog.setKey('tree', true);
+            $publicationDialog.setKey('excludedItemIds', [unticked]);
+            mockResolved([unticked, d0], [unticked]);
+            mockFindIdsByParents.mockReturnValue(okAsync(new Map([['a', [unticked, d0]]])));
+
+            await loadPublicationDialogData();
+
+            expect(ids('descendantIds')).toEqual(['d0']);
+            expect(ids('dependantIds')).toEqual(['b']);
+        });
+
+        it('should keep the descendants among the dependencies without "Publish tree"', async () => {
+            $publicationDialog.setKey('tree', false);
+            mockResolved([d0, d1]);
+            mockFindIdsByParents.mockReturnValue(okAsync(new Map([['a', [d0]]])));
+
+            await loadPublicationDialogData();
+
+            expect(ids('descendantIds')).toEqual([]);
+            expect(ids('dependantIds')).toEqual(['d0', 'd1']);
+            expect(mockFindIdsByParents).not.toHaveBeenCalled();
+        });
+
+        it('should keep the exclusion of a descendant', async () => {
+            mockServer([d0, d1]);
+            mockFindIdsByParents.mockReturnValue(okAsync(new Map([['a', [d0]]])));
+            exclude([d0]);
+
+            await loadPublicationDialogData();
+
+            const state = $publicationDialog.get();
+            expect(state.appliedExcludedDependantIds).toEqual([d0]);
+            expect(ids('descendantIds')).toEqual(['d0']);
+        });
+
+        it('should show the excluded again when only descendants are left excluded', async () => {
+            mockServer([d0, d1]);
+            mockFindIdsByParents.mockReturnValue(okAsync(new Map([['a', [d0]]])));
+            exclude([d0]);
+            $publicationDialog.setKey('showExcluded', false);
+
+            await loadPublicationDialogData();
+
+            expect($publicationDialog.get().showExcluded).toBe(true);
+        });
+
+        it('should fail the load when the descendants cannot be found', async () => {
+            mockResolved([d0]);
+            mockFindIdsByParents.mockReturnValue(errAsync(new Error('boom')));
+
+            await loadPublicationDialogData();
+
+            expect($publicationDialog.get().failed).toBe(true);
+        });
+
+        it('should load the next window of descendants', async () => {
+            const all = createIds(40);
+            mockResolved(all);
+            mockFindIdsByParents.mockReturnValue(okAsync(new Map([['a', all]])));
+            await loadPublicationDialogData();
+            expect($publicationDialog.get().descendantWindow).toBe(36);
+
+            await loadMorePublicationDescendants();
+
+            const state = $publicationDialog.get();
+            expect(state.descendantWindow).toBe(40);
+            expect(state.descendants).toHaveLength(40);
+            expect(state.dependants).toHaveLength(0);
         });
     });
 });

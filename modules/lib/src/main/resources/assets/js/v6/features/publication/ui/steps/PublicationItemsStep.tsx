@@ -1,5 +1,5 @@
 // First step of the publication dialog: the items to publish, their dependencies
-// and their checks.
+// and their checks. With "Publish tree" the descendants of the items are listed under them.
 
 import { Checkbox, Dialog, GridList } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
@@ -13,7 +13,7 @@ import { useI18n } from '../../../../shared/lib/hooks/useI18n';
 import { DependantsSelectAll } from '../../../../shared/ui/dialogs/dependants/DependantsSelectAll';
 import { ContentRow, DependantsSeparator, SplitList } from '../../../shared/lists';
 import { setPublicationItemChildrenIncluded, setPublicationItemIncluded } from '../../model/commands/items';
-import { loadMorePublicationDependants } from '../../model/commands/load';
+import { loadMorePublicationDependants, loadMorePublicationDescendants } from '../../model/commands/load';
 import {
     setPublicationDependantIncluded,
     togglePublicationDependantsSelection,
@@ -21,11 +21,13 @@ import {
 } from '../../model/commands/selection';
 import {
     $hasMorePublicationDependants,
+    $hasMorePublicationDescendants,
     $hasPublicationExcludedDependants,
     $isPublicationSelectionSynced,
     $publicationCapability,
     $publicationDependantsSelection,
     $publicationDialog,
+    $publicationPrimaryRows,
     $publicationShownDependants,
     getPublicationItemBlockers,
     type PublicationDialogStep,
@@ -40,6 +42,7 @@ const STEP: PublicationDialogStep = 'items';
 
 export const PublicationItemsStep = (): ReactElement => {
     const {
+        tree,
         items,
         excludedItemIds,
         excludeChildrenIds,
@@ -54,6 +57,7 @@ export const PublicationItemsStep = (): ReactElement => {
         notPublishableIds,
     } = useStore($publicationDialog, {
         keys: [
+            'tree',
             'items',
             'excludedItemIds',
             'excludeChildrenIds',
@@ -68,7 +72,10 @@ export const PublicationItemsStep = (): ReactElement => {
             'notPublishableIds',
         ],
     });
-    const itemsWithUnpublishedChildren = useItemsWithUnpublishedChildren(items);
+    // Asked for "Include child items" only, which "Publish tree" does not offer.
+    const itemsWithUnpublishedChildren = useItemsWithUnpublishedChildren(tree ? NO_ITEMS : items);
+    const primaryRows = useStore($publicationPrimaryRows);
+    const hasMoreDescendants = useStore($hasMorePublicationDescendants);
     const shownDependants = useStore($publicationShownDependants);
     const hasMoreDependants = useStore($hasMorePublicationDependants);
     const hasExcludedDependants = useStore($hasPublicationExcludedDependants);
@@ -90,6 +97,33 @@ export const PublicationItemsStep = (): ReactElement => {
     const checks = { invalidIds, inProgressIds, notPublishableIds };
     const isOneItemIncluded = items.length - excludedItemIds.length === 1;
 
+    // The row of a descendant or of a dependency: both are ticked, unticked and checked alike.
+    const renderDependantRow = (item: ContentSummary, variant?: 'detailed'): ReactElement => (
+        <ContentRow
+            key={item.getId()}
+            content={item}
+            id={item.getId()}
+            disabled={loading}
+            layout="mobile-selectable-status-below"
+        >
+            <ContentRow.Checkbox
+                checked={!hasContentIdInIds(item.getContentId(), excludedDependantIds)}
+                onCheckedChange={(checked) => setPublicationDependantIncluded(item.getContentId(), checked)}
+                disabled={loading || hasContentIdInIds(item.getContentId(), requiredDependantIds)}
+            />
+            <ContentRow.Label action="edit" variant={variant} hideStatus={isStatusColumnShown} />
+            {/* Blank when unticked, and when ticked again but not applied yet. */}
+            <ContentRow.Cell interactive={false} className={ITEM_STATUS_CELL_CLASS_NAME}>
+                {isDependantStatusKnown(item) && (
+                    <PublicationItemStatus
+                        blockers={getPublicationItemBlockers(item.getContentId(), checks, capability)}
+                    />
+                )}
+            </ContentRow.Cell>
+            <ContentRow.Status className={PUBLISH_STATUS_CELL_CLASS_NAME} />
+        </ContentRow>
+    );
+
     return (
         <Dialog.StepContent step={STEP}>
             <div className="sticky -top-2 z-1 -mx-2 -mt-2 px-2 pt-2 pb-5 bg-surface-neutral">
@@ -98,10 +132,15 @@ export const PublicationItemsStep = (): ReactElement => {
 
             <SplitList>
                 <SplitList.Primary
-                    items={items}
-                    getItemId={(item) => item.getId()}
+                    items={primaryRows}
+                    getItemId={({ content }) => content.getId()}
                     disabled={loading}
-                    renderRow={(item) => {
+                    loading={loading}
+                    hasMore={hasMoreDescendants}
+                    onEndReached={loadMorePublicationDescendants}
+                    renderRow={({ kind, content: item }) => {
+                        if (kind === 'descendant') return renderDependantRow(item, 'detailed');
+
                         const isIncluded = !hasContentIdInIds(item.getContentId(), excludedItemIds);
 
                         return (
@@ -141,13 +180,16 @@ export const PublicationItemsStep = (): ReactElement => {
                                 </ContentRow>
 
                                 {/* Offered until the lookup says every child is published already. */}
-                                {item.hasChildren() && (itemsWithUnpublishedChildren?.has(item.getId()) ?? true) && (
-                                    <IncludeChildrenRow
-                                        item={item}
-                                        included={!hasContentIdInIds(item.getContentId(), excludeChildrenIds)}
-                                        disabled={loading || !isIncluded}
-                                    />
-                                )}
+                                {/* Not with "Publish tree": the children come along by definition. */}
+                                {!tree &&
+                                    item.hasChildren() &&
+                                    (itemsWithUnpublishedChildren?.has(item.getId()) ?? true) && (
+                                        <IncludeChildrenRow
+                                            item={item}
+                                            included={!hasContentIdInIds(item.getContentId(), excludeChildrenIds)}
+                                            disabled={loading || !isIncluded}
+                                        />
+                                    )}
                             </Fragment>
                         );
                     }}
@@ -181,39 +223,7 @@ export const PublicationItemsStep = (): ReactElement => {
                             loading={loading}
                             hasMore={hasMoreDependants}
                             onEndReached={loadMorePublicationDependants}
-                            renderRow={(item) => (
-                                <ContentRow
-                                    key={item.getId()}
-                                    content={item}
-                                    id={item.getId()}
-                                    disabled={loading}
-                                    layout="mobile-selectable-status-below"
-                                >
-                                    <ContentRow.Checkbox
-                                        checked={!hasContentIdInIds(item.getContentId(), excludedDependantIds)}
-                                        onCheckedChange={(checked) =>
-                                            setPublicationDependantIncluded(item.getContentId(), checked)
-                                        }
-                                        disabled={
-                                            loading || hasContentIdInIds(item.getContentId(), requiredDependantIds)
-                                        }
-                                    />
-                                    <ContentRow.Label action="edit" hideStatus={isStatusColumnShown} />
-                                    {/* Blank when unticked, and when ticked again but not applied yet: */}
-                                    <ContentRow.Cell interactive={false} className={ITEM_STATUS_CELL_CLASS_NAME}>
-                                        {isDependantStatusKnown(item) && (
-                                            <PublicationItemStatus
-                                                blockers={getPublicationItemBlockers(
-                                                    item.getContentId(),
-                                                    checks,
-                                                    capability,
-                                                )}
-                                            />
-                                        )}
-                                    </ContentRow.Cell>
-                                    <ContentRow.Status className={PUBLISH_STATUS_CELL_CLASS_NAME} />
-                                </ContentRow>
-                            )}
+                            renderRow={(item) => renderDependantRow(item)}
                         />
                     </div>
                 )}
@@ -230,6 +240,8 @@ PublicationItemsStep.displayName = PUBLICATION_ITEMS_STEP_NAME;
 
 // ? The rows of both lists have the same columns: checkbox, label, status, publish status.
 // ? The last two have one width each, so they line up down the items and the dependencies.
+
+const NO_ITEMS: readonly ContentSummary[] = [];
 
 // Left out where the dialog is as wide as the screen: it has its own width from `md` up.
 const ITEM_STATUS_CELL_CLASS_NAME = 'w-32 shrink-0 max-md:hidden';

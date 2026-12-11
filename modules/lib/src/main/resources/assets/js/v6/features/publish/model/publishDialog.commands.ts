@@ -744,7 +744,7 @@ async function resolvePublishDependencies(
             $publishDialog.setKey('failed', true);
             return;
         }
-        childrenIds = childrenResult.value;
+        childrenIds = uniqueIds([...childrenResult.value.values()].flat());
     }
 
     const maxResultResult = await resolvePublishDeps({

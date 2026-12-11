@@ -1,5 +1,5 @@
 // State of the publication dialog: whether it is open, which step it shows,
-// the items it was opened with, their dependencies resolved by the server,
+// the items it was opened with, their descendants and dependencies resolved by the server,
 // and the selection over them: the one on screen and the one last applied.
 // The commands that change this state live in `./commands`.
 
@@ -15,6 +15,7 @@ import {
     hasHideableExcludedDependants,
 } from '../../../shared/lib/cms/content/dependantsSelection';
 import { hasContentIdInIds, isIdsEqual } from '../../../shared/lib/cms/content/ids';
+import { isOnline } from '../../../shared/lib/cms/content/status';
 
 export const PUBLICATION_DIALOG_STEPS = ['items', 'publishing', 'summary'] as const;
 
@@ -36,10 +37,20 @@ export type PublicationItemBlocker = 'invalid' | 'in-progress' | 'no-permission'
 /** What is being sent to the server. A publish and a schedule run as a task; a request does not. */
 export type PublicationSubmitting = 'publish' | 'schedule' | 'request';
 
+/** A row of the main list: an item the dialog was opened with, or a descendant listed under it. */
+export type PublicationPrimaryRow = {
+    kind: 'item' | 'descendant';
+    content: ContentSummary;
+};
+
 export type PublicationDialogStore = {
     // Dialog
     open: boolean;
     step: PublicationDialogStep;
+
+    // Opened with the children of every item included ("Publish tree"): the descendants are
+    // listed under their item, not among the dependencies
+    tree: boolean;
 
     // Items the dialog was opened with
     items: ContentSummary[];
@@ -62,10 +73,17 @@ export type PublicationDialogStore = {
     dependantIds: ContentId[];
     dependantWindow: number;
 
-    // Dependencies that cannot be unticked
+    // Descendants of the items, listed under their item with "Publish tree" and loaded a window
+    // at a time. In the order they are listed, and by the id of the item they are listed under.
+    descendants: ContentSummary[];
+    descendantIds: ContentId[];
+    descendantIdsByRoot: ReadonlyMap<string, ContentId[]>;
+    descendantWindow: number;
+
+    // Dependencies and descendants that cannot be unticked
     requiredDependantIds: ContentId[];
 
-    // Selection on screen: the dependencies the user has unticked
+    // Selection on screen: the dependencies and descendants the user has unticked
     excludedDependantIds: ContentId[];
 
     // Selection last applied: the one the server resolved the dependencies with
@@ -97,6 +115,10 @@ export const INITIAL_PUBLICATION_DIALOG_STATE: PublicationDialogStore = {
     open: false,
     step: 'items',
 
+    // Opened with the children of every item included ("Publish tree"): the descendants are
+    // listed under their item, not among the dependencies
+    tree: false,
+
     // Items the dialog was opened with
     items: [],
 
@@ -118,10 +140,17 @@ export const INITIAL_PUBLICATION_DIALOG_STATE: PublicationDialogStore = {
     dependantIds: [],
     dependantWindow: 0,
 
-    // Dependencies that cannot be unticked
+    // Descendants of the items, listed under their item with "Publish tree" and loaded a window
+    // at a time. In the order they are listed, and by the id of the item they are listed under.
+    descendants: [],
+    descendantIds: [],
+    descendantIdsByRoot: new Map(),
+    descendantWindow: 0,
+
+    // Dependencies and descendants that cannot be unticked
     requiredDependantIds: [],
 
-    // Selection on screen: the dependencies the user has unticked
+    // Selection on screen: the dependencies and descendants the user has unticked
     excludedDependantIds: [],
 
     // Selection last applied: the one the server resolved the dependencies with
@@ -156,6 +185,41 @@ export const $publicationDialog = map<PublicationDialogStore>({
 export const $hasMorePublicationDependants = computed(
     $publicationDialog,
     ({ dependantIds, dependantWindow }): boolean => dependantWindow < dependantIds.length,
+);
+
+/** True while some descendants are known by id but not loaded yet. */
+export const $hasMorePublicationDescendants = computed(
+    $publicationDialog,
+    ({ descendantIds, descendantWindow }): boolean => descendantWindow < descendantIds.length,
+);
+
+/**
+ * The rows of the main list: every item, followed by its descendants with "Publish tree".
+ * - It stops at the first descendant that is not loaded, so the rows stay in order while the
+ *   rest loads.
+ * - With "Publish tree" an item that is online is left out: only its descendants are listed.
+ */
+export const $publicationPrimaryRows = computed(
+    $publicationDialog,
+    ({ tree, items, descendants, descendantIdsByRoot, descendantWindow }): PublicationPrimaryRow[] => {
+        const descendantsById = new Map(descendants.map((item) => [item.getId(), item]));
+        const rows: PublicationPrimaryRow[] = [];
+        let position = 0;
+
+        for (const item of items) {
+            if (!tree || !isOnline(item)) rows.push({ kind: 'item', content: item });
+
+            for (const id of descendantIdsByRoot.get(item.getId()) ?? []) {
+                if (position >= descendantWindow) return rows;
+                position += 1;
+
+                const descendant = descendantsById.get(id.toString());
+                if (descendant != null) rows.push({ kind: 'descendant', content: descendant });
+            }
+        }
+
+        return rows;
+    },
 );
 
 /** True when some dependency is applied as excluded, i.e. there is something to hide. */
@@ -220,15 +284,30 @@ export function getPublicationExcludedIds({
     return [...appliedExcludedDependantIds, ...itemIds];
 }
 
+/** The ids listed besides the items: their descendants, then their dependencies. */
+export function getPublicationListedIds({
+    descendantIds,
+    dependantIds,
+}: Pick<PublicationDialogStore, 'descendantIds' | 'dependantIds'>): ContentId[] {
+    return descendantIds.length > 0 ? [...descendantIds, ...dependantIds] : dependantIds;
+}
+
+/** The summaries loaded besides the items: of their descendants, then of their dependencies. */
+export function getPublicationListedSummaries({
+    descendants,
+    dependants,
+}: Pick<PublicationDialogStore, 'descendants' | 'dependants'>): ContentSummary[] {
+    return descendants.length > 0 ? [...descendants, ...dependants] : dependants;
+}
+
 /**
- * The given ids that can be unticked: the dependencies that are not required. A main item
- * never is.
+ * The given ids that can be unticked: the dependencies and descendants that are not required.
+ * A main item never is.
  */
-export function getPublicationExcludableIds(
-    ids: ContentId[],
-    { dependantIds, requiredDependantIds }: PublicationDialogStore,
-): ContentId[] {
-    return ids.filter((id) => hasContentIdInIds(id, dependantIds) && !hasContentIdInIds(id, requiredDependantIds));
+export function getPublicationExcludableIds(ids: ContentId[], state: PublicationDialogStore): ContentId[] {
+    const listedIds = getPublicationListedIds(state);
+
+    return ids.filter((id) => hasContentIdInIds(id, listedIds) && !hasContentIdInIds(id, state.requiredDependantIds));
 }
 
 /**
