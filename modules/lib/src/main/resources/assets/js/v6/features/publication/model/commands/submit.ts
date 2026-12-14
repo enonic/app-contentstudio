@@ -19,6 +19,7 @@ import {
     $publicationPublishableCount,
     getPublicationExcludedIds,
     getPublicationIncludedItems,
+    getPublicationListedSummaries,
     type PublicationDialogStore,
 } from '../publicationDialog.store';
 import {
@@ -200,12 +201,11 @@ function failSubmit(sessionId: number, text: string): void {
 
 // The name for the message about a single item: the one with something to publish, which
 // need not be the first ticked one.
-function getPublishedName(
-    { dependants, publishableIds, excludedDependantIds }: PublicationDialogStore,
-    items: ContentSummary[],
-): string {
+function getPublishedName(state: PublicationDialogStore, items: ContentSummary[]): string {
+    const { publishableIds, excludedDependantIds } = state;
     const [id] = publishableIds.filter((publishableId) => !hasContentIdInIds(publishableId, excludedDependantIds));
-    const published = id && [...items, ...dependants].find((item) => item.getContentId().equals(id));
+    const listed = [...items, ...getPublicationListedSummaries(state)];
+    const published = id && listed.find((item) => item.getContentId().equals(id));
     const item = published || items[0];
 
     return item?.getDisplayName() || item?.getPath()?.toString() || '';
