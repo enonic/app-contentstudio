@@ -27,6 +27,11 @@ vi.mock('../../../../widgets/context-panel/ui/ContextPanelView', () => ({
     ),
 }));
 
+// ! The real panel loads the preview widgets over the network on import.
+vi.mock('../BrowsePreviewPanel', () => ({
+    BrowsePreviewPanel: () => <div data-component="BrowsePreviewPanel" />,
+}));
+
 // Layout-engine stubs (happy-dom has none); see split-view.test.tsx for details.
 // The BrowseLayout root width is parametrized per test to drive the mode store.
 
@@ -140,16 +145,18 @@ function stubLayout(): void {
 
 type Panels = {
     gridPanel: DivEl;
-    previewPanel: DivEl;
     filterPanel: DivEl;
 };
 
 function createPanels(): Panels {
     return {
         gridPanel: new DivEl('legacy-grid'),
-        previewPanel: new DivEl('legacy-preview'),
         filterPanel: new DivEl('legacy-filter'),
     };
+}
+
+function getPreviewElement(): Element | null {
+    return screen.getByTestId('preview').querySelector('[data-component="BrowsePreviewPanel"]');
 }
 
 // useStore batches rerenders via setTimeout, so store-driven updates need a macrotask tick.
@@ -192,9 +199,7 @@ describe('BrowseLayout', () => {
         const root = screen.getByTestId('grid-region').closest('[data-group]');
         expect(root).not.toBeNull();
         expect(screen.getByTestId('grid-region').querySelector('.legacy-grid')).toBe(panels.gridPanel.getHTMLElement());
-        expect(screen.getByTestId('preview').querySelector('.legacy-preview')).toBe(
-            panels.previewPanel.getHTMLElement(),
-        );
+        expect(getPreviewElement()).not.toBeNull();
         expect(screen.getByRole('separator')).toBeTruthy();
         expect(document.querySelector('[data-component="ContextPanelView"]')).toBeNull();
     });
@@ -267,9 +272,7 @@ describe('BrowseLayout', () => {
 
         expect(document.querySelector('[data-group]')).not.toBeNull();
         expect(screen.getByTestId('grid-region').querySelector('.legacy-grid')).toBe(panels.gridPanel.getHTMLElement());
-        expect(screen.getByTestId('preview').querySelector('.legacy-preview')).toBe(
-            panels.previewPanel.getHTMLElement(),
-        );
+        expect(getPreviewElement()).not.toBeNull();
         expect(document.querySelector('[data-testid="grid-preview-handle"]')).toBeNull();
 
         await act(async () => setContextOpen(true));
@@ -286,7 +289,7 @@ describe('BrowseLayout', () => {
         const panels = createPanels();
 
         await renderLayout(panels);
-        const previewElement = panels.previewPanel.getHTMLElement();
+        const previewElement = getPreviewElement();
         const previewHost = previewElement.parentElement;
         expect(previewHost).not.toBeNull();
 

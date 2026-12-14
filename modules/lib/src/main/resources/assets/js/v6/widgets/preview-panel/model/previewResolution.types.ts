@@ -34,3 +34,5 @@ export type PreviewResult =
     // `status` is 0 when no candidate was probed.
     | (PreviewResultBase & { kind: 'rejected'; status: number })
     | (PreviewResultBase & { kind: 'error' });
+
+export type FailedPreviewResult = Exclude<PreviewResult, { kind: 'ready' }>;

@@ -1,5 +1,4 @@
 import { RepositoryEvent } from '@enonic/lib-admin-ui/content/event/RepositoryEvent';
-import { type Action } from '@enonic/lib-admin-ui/ui/Action';
 import { ManagedActionManager } from '@enonic/lib-admin-ui/managedaction/ManagedActionManager';
 import { ManagedActionState } from '@enonic/lib-admin-ui/managedaction/ManagedActionState';
 import { type SelectableListBoxPanel } from '@enonic/lib-admin-ui/ui/panel/SelectableListBoxPanel';
@@ -16,7 +15,6 @@ import {
     setContent,
     hasCurrentItems,
     removeTreeNode,
-    revealContentByPath,
 } from '../../v6/entities/content';
 import { onActiveProjectChanged, onNoProjectsAvailable } from '../../v6/entities/project';
 import { $contextPanelMode } from '../../v6/shared/app-state/browsePanels.store';
@@ -46,12 +44,8 @@ import { ContentSummaryAndCompareStatus } from '../content/ContentSummaryAndComp
 import { type ContentServerChangeItem } from '../event/ContentServerChangeItem';
 import { ContentServerEventsHandler } from '../event/ContentServerEventsHandler';
 import { type ContentTreeSelectorItem } from '../item/ContentTreeSelectorItem';
-import { RenderingMode } from '../rendering/RenderingMode';
-import { UriHelper } from '../rendering/UriHelper';
 import { Router } from '../Router';
 import { UrlAction } from '../../v6/shared/lib/url/UrlAction';
-import { type ContentItemPreviewPanel } from '../view/ContentItemPreviewPanel';
-import { ContentBrowseItemPanel } from './ContentBrowseItemPanel';
 import { ContentBrowsePanelKeyNavigator } from './ContentBrowsePanelKeyNavigator';
 import { ContentBrowseToolbar } from './ContentBrowseToolbar';
 import { ContentsTreeGridRootList } from './ContentsTreeGridRootList';
@@ -62,7 +56,6 @@ import { ResponsiveBrowsePanel } from './ResponsiveBrowsePanel';
 import { State } from './State';
 import { ToggleSearchPanelEvent } from './ToggleSearchPanelEvent';
 import { ToggleSearchPanelWithDependenciesEvent } from './ToggleSearchPanelWithDependenciesEvent';
-import { createHostBus, type HostBus } from '@enonic/page-editor/protocol';
 
 export class ContentBrowsePanel extends ResponsiveBrowsePanel {
     declare protected browseToolbar: ContentBrowseToolbar;
@@ -83,7 +76,6 @@ export class ContentBrowsePanel extends ResponsiveBrowsePanel {
 
     private contentTreeList: ContentTreeListElement;
 
-    private previewBus?: HostBus;
     private pendingDependencySearchCleanup?: () => void;
 
     protected initElements() {
@@ -118,8 +110,6 @@ export class ContentBrowsePanel extends ResponsiveBrowsePanel {
 
     protected initListeners() {
         super.initListeners();
-
-        this.bindPreviewBus();
 
         onContentFilterSearch((query?: ContentSearchQuery) => {
             this.contentTreeList.setFilterQuery(query ?? null, getContentFilterTargetBranch());
@@ -171,16 +161,8 @@ export class ContentBrowsePanel extends ResponsiveBrowsePanel {
         return new ContentBrowsePanelKeyNavigator(this.selectionWrapper);
     }
 
-    getActions(): Action[] {
-        return [...super.getActions(), ...this.getPreviewPanel().getActions()];
-    }
-
     protected createToolbar(): ContentBrowseToolbar {
         return new ContentBrowseToolbar();
-    }
-
-    protected createBrowseItemPanel(): ContentBrowseItemPanel {
-        return new ContentBrowseItemPanel();
     }
 
     doRender(): Q.Promise<boolean> {
@@ -305,49 +287,6 @@ export class ContentBrowsePanel extends ResponsiveBrowsePanel {
         this.hideFilterPanel();
     }
 
-    // Scopes a protocol host bus to the inline-preview iframe (which renders via
-    // `@enonic/page-editor`'s viewer). The viewer posts `preview-path-changed`
-    // on link clicks; the bus is recreated on every iframe load and pinned to
-    // the iframe's origin.
-    private bindPreviewBus(): void {
-        const iframe = this.getPreviewPanel().getIFrameEl();
-
-        iframe.onLoaded(() => {
-            this.previewBus?.destroy();
-            this.previewBus = undefined;
-
-            const previewWindow = (iframe.getHTMLElement() as HTMLIFrameElement).contentWindow;
-            if (!previewWindow) {
-                return;
-            }
-
-            const src = (iframe.getHTMLElement() as HTMLIFrameElement).src;
-            const remoteOrigin = src ? new URL(src, window.location.href).origin : window.location.origin;
-
-            this.previewBus = createHostBus({ remote: previewWindow, remoteOrigin });
-            this.previewBus.on('preview-path-changed', (payload) => {
-                this.selectInlinedContentInGrid(payload.path);
-            });
-        });
-    }
-
-    private selectInlinedContentInGrid(contentInlinePath: string): void {
-        const path = this.getPathFromInlinePath(contentInlinePath);
-        if (!path) return;
-
-        // Suppress the redundant preview reload the resulting selection change would
-        // trigger: the iframe already navigated to this content.
-        void revealContentByPath(path, {
-            onBeforeSelect: () => this.getPreviewPanel().setSkipNextSetItemCall(true),
-        });
-    }
-
-    private getPathFromInlinePath(contentPreviewPath: string): string {
-        // if contentPreviewPath is a portal uri, get the content path from it,
-        // otherwise assume it's a content path (i.e. came from 3rd party rendering engines)
-        return UriHelper.getPathFromPortalInlineUri(contentPreviewPath, RenderingMode.INLINE) || contentPreviewPath;
-    }
-
     private subscribeOnContentEvents() {
         const handler: ContentServerEventsHandler = ContentServerEventsHandler.getInstance();
 
@@ -445,14 +384,6 @@ export class ContentBrowsePanel extends ResponsiveBrowsePanel {
         data.forEach((newItem: ContentSummaryAndCompareStatus) => {
             setContent(newItem.getContentSummary());
         });
-    }
-
-    private getPreviewPanel(): ContentItemPreviewPanel {
-        return this.getBrowseItemPanel().getItemStatisticsPanel().getPreviewPanel();
-    }
-
-    getBrowseItemPanel(): ContentBrowseItemPanel {
-        return super.getBrowseItemPanel() as ContentBrowseItemPanel;
     }
 
     private handleCUD() {

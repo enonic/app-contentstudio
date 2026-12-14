@@ -9,12 +9,8 @@ import { whenPreviewSettled } from '../../v6/widgets/preview-panel/model/preview
 import { type ContentSummary } from '../content/ContentSummary';
 import { type ViewExtensionEvent } from '../event/ViewExtensionEvent';
 import { RenderingMode } from '../rendering/RenderingMode';
-import {
-    ExtensionRenderingHandler,
-    PREVIEW_TYPE,
-    type ExtensionRenderer,
-    type FailedPreviewResult,
-} from '../view/ExtensionRenderingHandler';
+import { type FailedPreviewResult } from '../../v6/widgets/preview-panel/model/previewResolution.types';
+import { ExtensionRenderingHandler, PREVIEW_TYPE, type ExtensionRenderer } from '../view/ExtensionRenderingHandler';
 
 export class WizardExtensionRenderingHandler extends ExtensionRenderingHandler {
     private emptyMenu: PreviewContextMenuElement;
