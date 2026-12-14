@@ -1,0 +1,272 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ContentId } from '../../../../../app/content/ContentId';
+import type { ContentSummary } from '../../../../../app/content/ContentSummary';
+import { $publicationDialog, INITIAL_PUBLICATION_DIALOG_STATE } from '../publicationDialog.store';
+import {
+    applyPublicationContentChanges,
+    applyPublicationPermissionChanges,
+    applyPublicationUnpublishedContents,
+    refreshPublicationItemsWithChangedDescendants,
+    removePublicationContents,
+} from './events';
+
+const { mockLoadDebounced, mockClose, mockSessionId, mockFetchContentSummaries } = vi.hoisted(() => ({
+    mockLoadDebounced: vi.fn(),
+    mockClose: vi.fn(),
+    mockSessionId: vi.fn(),
+    mockFetchContentSummaries: vi.fn(),
+}));
+
+vi.mock('./load', () => ({ loadPublicationDialogDataDebounced: mockLoadDebounced }));
+
+vi.mock('./open', () => ({
+    closePublicationDialog: mockClose,
+    getPublicationDialogSessionId: mockSessionId,
+}));
+
+vi.mock('../../../../entities/content', () => ({ fetchContentSummaries: mockFetchContentSummaries }));
+
+// The path defaults to a top level one named after the id.
+const createItem = (id: string, name = id, path = `/${id}`): ContentSummary =>
+    ({
+        getContentId: () => new ContentId(id),
+        getDisplayName: () => name,
+        getPath: () => ({ toString: () => path }),
+    }) as unknown as ContentSummary;
+
+const toIds = (...ids: string[]): ContentId[] => ids.map((id) => new ContentId(id));
+
+const itemNames = (): string[] => $publicationDialog.get().items.map((item) => item.getDisplayName());
+
+const excludeChildrenIds = (): string[] => $publicationDialog.get().excludeChildrenIds.map(String);
+
+describe('publication dialog events commands', () => {
+    beforeEach(() => {
+        mockLoadDebounced.mockReset();
+        mockClose.mockReset();
+        mockSessionId.mockReset();
+        mockSessionId.mockReturnValue(1);
+        mockFetchContentSummaries.mockReset();
+        mockFetchContentSummaries.mockResolvedValue([]);
+        $publicationDialog.set({
+            ...INITIAL_PUBLICATION_DIALOG_STATE,
+            open: true,
+            items: [createItem('a'), createItem('b')],
+            dependantIds: [new ContentId('d0'), new ContentId('d1')],
+        });
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    describe('applyPublicationContentChanges', () => {
+        it('should take the new version of a main item and load again', () => {
+            applyPublicationContentChanges([createItem('b', 'b2')]);
+
+            expect(itemNames()).toEqual(['a', 'b2']);
+            expect(mockLoadDebounced).toHaveBeenCalledOnce();
+        });
+
+        it('should load again when a dependency changed, loaded or not', () => {
+            const { items } = $publicationDialog.get();
+
+            applyPublicationContentChanges([createItem('d1')]);
+
+            expect($publicationDialog.get().items).toBe(items);
+            expect(mockLoadDebounced).toHaveBeenCalledOnce();
+        });
+
+        it('should load once for several changes that came together', () => {
+            applyPublicationContentChanges([createItem('a', 'a2'), createItem('d0'), createItem('x')]);
+
+            expect(itemNames()).toEqual(['a2', 'b']);
+            expect(mockLoadDebounced).toHaveBeenCalledOnce();
+        });
+
+        it('should ignore the contents that are not listed', () => {
+            const { items } = $publicationDialog.get();
+
+            applyPublicationContentChanges([createItem('x')]);
+
+            expect($publicationDialog.get().items).toBe(items);
+            expect(mockLoadDebounced).not.toHaveBeenCalled();
+        });
+
+        it('should keep the staged and the applied selection', () => {
+            const [applied, staged] = [new ContentId('d0'), new ContentId('d1')];
+            $publicationDialog.setKey('appliedExcludedDependantIds', [applied]);
+            $publicationDialog.setKey('excludedDependantIds', [applied, staged]);
+
+            applyPublicationContentChanges([createItem('a', 'a2')]);
+
+            const { excludedDependantIds, appliedExcludedDependantIds } = $publicationDialog.get();
+            expect(excludedDependantIds).toEqual([applied, staged]);
+            expect(appliedExcludedDependantIds).toEqual([applied]);
+        });
+    });
+
+    describe('applyPublicationUnpublishedContents', () => {
+        it('should take the new version of a main item and load again', () => {
+            applyPublicationUnpublishedContents([createItem('b', 'b2')]);
+
+            expect(itemNames()).toEqual(['a', 'b2']);
+            expect(mockLoadDebounced).toHaveBeenCalledOnce();
+        });
+
+        it('should load again for a content that is not listed, as it may be a dependency now', () => {
+            const { items } = $publicationDialog.get();
+
+            applyPublicationUnpublishedContents([createItem('x')]);
+
+            expect($publicationDialog.get().items).toBe(items);
+            expect(mockLoadDebounced).toHaveBeenCalledOnce();
+        });
+    });
+
+    describe('applyPublicationPermissionChanges', () => {
+        it('should load again when the permissions of a main item changed', () => {
+            applyPublicationPermissionChanges(toIds('x', 'b'));
+
+            expect(mockLoadDebounced).toHaveBeenCalledOnce();
+        });
+
+        it('should load again when the permissions of a dependency changed, loaded or not', () => {
+            applyPublicationPermissionChanges(toIds('d1'));
+
+            expect(mockLoadDebounced).toHaveBeenCalledOnce();
+        });
+
+        it('should ignore the contents that are not listed', () => {
+            applyPublicationPermissionChanges(toIds('x'));
+
+            expect(mockLoadDebounced).not.toHaveBeenCalled();
+        });
+
+        it('should leave the main items as they are', () => {
+            const { items } = $publicationDialog.get();
+
+            applyPublicationPermissionChanges(toIds('a'));
+
+            expect($publicationDialog.get().items).toBe(items);
+        });
+    });
+
+    describe('removePublicationContents', () => {
+        it('should drop the main item that is gone and load again', () => {
+            removePublicationContents(toIds('a'));
+
+            expect(itemNames()).toEqual(['b']);
+            expect(mockLoadDebounced).toHaveBeenCalledOnce();
+            expect(mockClose).not.toHaveBeenCalled();
+        });
+
+        it('should forget whether the children of that item were left out', () => {
+            $publicationDialog.setKey('excludeChildrenIds', toIds('a', 'b'));
+
+            removePublicationContents(toIds('a'));
+
+            expect(excludeChildrenIds()).toEqual(['b']);
+        });
+
+        it('should close the dialog when no main item is left', () => {
+            removePublicationContents(toIds('a', 'b', 'd0'));
+
+            expect(mockClose).toHaveBeenCalledOnce();
+            expect(mockLoadDebounced).not.toHaveBeenCalled();
+        });
+
+        it('should forget that the item that is gone was unticked', () => {
+            $publicationDialog.setKey('excludedItemIds', toIds('a'));
+
+            removePublicationContents(toIds('a'));
+
+            expect($publicationDialog.get().excludedItemIds).toEqual([]);
+            expect(mockClose).not.toHaveBeenCalled();
+        });
+
+        it('should close the dialog when no ticked main item is left', () => {
+            $publicationDialog.setKey('excludedItemIds', toIds('a'));
+
+            removePublicationContents(toIds('b'));
+
+            expect(mockClose).toHaveBeenCalledOnce();
+            expect(mockLoadDebounced).not.toHaveBeenCalled();
+        });
+
+        it('should load again when a dependency is gone, loaded or not', () => {
+            const { items } = $publicationDialog.get();
+
+            removePublicationContents(toIds('d1'));
+
+            expect($publicationDialog.get().items).toBe(items);
+            expect(mockLoadDebounced).toHaveBeenCalledOnce();
+        });
+
+        it('should ignore the contents that are not listed', () => {
+            removePublicationContents(toIds('x'));
+
+            expect(itemNames()).toEqual(['a', 'b']);
+            expect(mockLoadDebounced).not.toHaveBeenCalled();
+            expect(mockClose).not.toHaveBeenCalled();
+        });
+
+        it('should do nothing while the dialog is closed', () => {
+            $publicationDialog.set({ ...INITIAL_PUBLICATION_DIALOG_STATE });
+
+            removePublicationContents(toIds('a'));
+
+            expect(mockClose).not.toHaveBeenCalled();
+            expect(mockLoadDebounced).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('refreshPublicationItemsWithChangedDescendants', () => {
+        it('should load again the main item with a content created or published under it, then resolve again', async () => {
+            mockFetchContentSummaries.mockResolvedValue([createItem('b', 'b2')]);
+
+            await refreshPublicationItemsWithChangedDescendants([createItem('x', 'x', '/b/x')]);
+
+            expect(mockFetchContentSummaries.mock.calls[0][0].map(String)).toEqual(['b']);
+            expect(itemNames()).toEqual(['a', 'b2']);
+            expect(mockLoadDebounced).toHaveBeenCalledOnce();
+        });
+
+        it('should count a content created deeper under a main item', async () => {
+            await refreshPublicationItemsWithChangedDescendants([createItem('x', 'x', '/a/child/x')]);
+
+            expect(mockFetchContentSummaries.mock.calls[0][0].map(String)).toEqual(['a']);
+        });
+
+        it('should ignore a content created elsewhere, even next to a main item with a similar path', async () => {
+            await refreshPublicationItemsWithChangedDescendants([
+                createItem('x', 'x', '/x'),
+                createItem('y', 'y', '/ab'),
+            ]);
+
+            expect(mockFetchContentSummaries).not.toHaveBeenCalled();
+            expect(mockLoadDebounced).not.toHaveBeenCalled();
+        });
+
+        it('should still resolve again when the main item could not be loaded', async () => {
+            const { items } = $publicationDialog.get();
+
+            await refreshPublicationItemsWithChangedDescendants([createItem('x', 'x', '/a/x')]);
+
+            expect($publicationDialog.get().items).toBe(items);
+            expect(mockLoadDebounced).toHaveBeenCalledOnce();
+        });
+
+        it('should leave the dialog alone when it was closed or opened again meanwhile', async () => {
+            const { items } = $publicationDialog.get();
+            mockFetchContentSummaries.mockResolvedValue([createItem('a', 'a2')]);
+
+            const refreshing = refreshPublicationItemsWithChangedDescendants([createItem('x', 'x', '/a/x')]);
+            mockSessionId.mockReturnValue(2);
+            await refreshing;
+
+            expect($publicationDialog.get().items).toBe(items);
+            expect(mockLoadDebounced).not.toHaveBeenCalled();
+        });
+    });
+});
