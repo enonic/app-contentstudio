@@ -7,17 +7,17 @@ import { fetchContentSummaries } from '../../../../entities/content';
 import { hasContentById, hasContentIdInIds } from '../../../../shared/lib/cms/content/ids';
 import { findContentIdsWithCreatedDescendants } from '../../../../shared/lib/cms/content/paths';
 import { patchContentItemsByContentId } from '../../../../shared/lib/cms/content/trackedItems';
-import { $publicationDialog, getPublicationIncludedItems } from '../publicationDialog.store';
+import { $publicationDialog, getPublicationIncludedItems, getPublicationListedIds } from '../publicationDialog.store';
 import { loadPublicationDialogDataDebounced } from './load';
 import { closePublicationDialog, getPublicationDialogSessionId } from './open';
 
 /**
  * Takes the new version of the contents that changed. Resolves again when any of them is listed,
- * as a main item or as a dependency; the others do not concern the dialog.
+ * as a main item, a descendant or a dependency; the others do not concern the dialog.
  */
 export function applyPublicationContentChanges(changed: readonly ContentSummary[]): void {
-    const { dependantIds } = $publicationDialog.get();
-    const isDependencyChanged = changed.some((item) => hasContentIdInIds(item.getContentId(), dependantIds));
+    const listedIds = getPublicationListedIds($publicationDialog.get());
+    const isDependencyChanged = changed.some((item) => hasContentIdInIds(item.getContentId(), listedIds));
     const isMainItemChanged = patchItems(changed);
 
     if (isMainItemChanged || isDependencyChanged) loadPublicationDialogDataDebounced();
@@ -37,8 +37,9 @@ export function applyPublicationUnpublishedContents(unpublished: readonly Conten
  * the user can publish it. There is no new version to take: the items show nothing about it.
  */
 export function applyPublicationPermissionChanges(changedIds: readonly ContentId[]): void {
-    const { items, dependantIds } = $publicationDialog.get();
-    const isListed = (id: ContentId): boolean => hasContentById(id, items) || hasContentIdInIds(id, dependantIds);
+    const state = $publicationDialog.get();
+    const listedIds = getPublicationListedIds(state);
+    const isListed = (id: ContentId): boolean => hasContentById(id, state.items) || hasContentIdInIds(id, listedIds);
 
     if (changedIds.some(isListed)) loadPublicationDialogDataDebounced();
 }
@@ -63,7 +64,7 @@ export function removePublicationContents(removedIds: readonly ContentId[]): voi
         const excludeChildrenIds = state.excludeChildrenIds.filter((id) => !isRemoved(id));
         $publicationDialog.set({ ...state, items, excludedItemIds, excludeChildrenIds });
     }
-    if (isMainItemRemoved || state.dependantIds.some(isRemoved)) loadPublicationDialogDataDebounced();
+    if (isMainItemRemoved || getPublicationListedIds(state).some(isRemoved)) loadPublicationDialogDataDebounced();
 }
 
 /**
