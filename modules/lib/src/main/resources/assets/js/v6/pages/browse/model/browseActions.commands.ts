@@ -5,8 +5,7 @@ import { openDuplicateDialog } from '../../../features/duplicate/model/duplicate
 import { openNewIssueDialog } from '../../../features/issues/model/newIssueDialog.store';
 import { openMoveDialog } from '../../../features/move/model/moveDialog.store';
 import { openNewContentDialog } from '../../../features/new-content/model/newContentDialog.store';
-import { openPublishDialog } from '../../../features/publish/model/publishDialog.commands';
-import { openRequestPublishDialog } from '../../../features/request-publish/model/requestPublishDialog.store';
+import { openPublicationDialog } from '../../../features/publication/model/commands/open';
 import { openSortDialog } from '../../../features/sort/model/sortDialog.store';
 import { openUnpublishDialog } from '../../../features/unpublish/model/unpublishDialog.store';
 import { i18n } from '../../../shared/i18n';
@@ -61,10 +60,9 @@ const COMMANDS: Record<BrowseActionId, () => void> = {
     move: () => openMoveDialog([...getCurrentItems()]),
     sort: sortCurrentItem,
     preview: previewCurrentItems,
-    publish: () => openPublishDialog([...getCurrentItems()], false),
-    publishTree: () => openPublishDialog([...getCurrentItems()], true),
+    publish: () => openPublicationDialog(getCurrentItems(), false),
+    publishTree: () => openPublicationDialog(getCurrentItems(), true),
     unpublish: () => openUnpublishDialog([...getCurrentItems()]),
-    requestPublish: () => openRequestPublishDialog([...getCurrentItems()]),
     createIssue: () => openNewIssueDialog([...getCurrentItems()]),
     search: toggleBrowseSearch,
 };

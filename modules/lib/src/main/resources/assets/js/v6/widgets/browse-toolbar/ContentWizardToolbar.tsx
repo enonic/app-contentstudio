@@ -63,7 +63,6 @@ const PUBLISH_ACTIONS: readonly WizardToolbarActionSource[] = [
     { id: 'publish' },
     { id: 'publishTree' },
     { id: 'unpublish' },
-    { id: 'requestPublish' },
     { id: 'openRequest' },
     { id: 'createIssue' },
 ];
