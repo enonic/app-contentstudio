@@ -93,6 +93,24 @@ describe('publication dialog events commands', () => {
             expect(mockLoadDebounced).not.toHaveBeenCalled();
         });
 
+        it('should load again when a content under a main item that brings its children changed', () => {
+            const { items } = $publicationDialog.get();
+
+            applyPublicationContentChanges([createItem('x', 'x', '/a/child/x')]);
+
+            expect($publicationDialog.get().items).toBe(items);
+            expect(mockLoadDebounced).toHaveBeenCalledOnce();
+        });
+
+        it('should ignore a content under a main item that is unticked or leaves its children out', () => {
+            $publicationDialog.setKey('excludedItemIds', toIds('a'));
+            $publicationDialog.setKey('excludeChildrenIds', toIds('b'));
+
+            applyPublicationContentChanges([createItem('x', 'x', '/a/x'), createItem('y', 'y', '/b/y')]);
+
+            expect(mockLoadDebounced).not.toHaveBeenCalled();
+        });
+
         it('should keep the staged and the applied selection', () => {
             const [applied, staged] = [new ContentId('d0'), new ContentId('d1')];
             $publicationDialog.setKey('appliedExcludedDependantIds', [applied]);

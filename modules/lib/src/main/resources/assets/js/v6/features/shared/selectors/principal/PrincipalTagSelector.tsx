@@ -71,7 +71,8 @@ export const PrincipalTagSelector = ({
     const composedInputRef = useComposedRefs(inputRef, externalInputRef);
     const removeRefs = useRef<(HTMLButtonElement | null)[]>([]);
     const pickedRef = useRef(false);
-    // Null until this instance has searched: the options can be older than the selector.
+    // Null until this instance has searched, as the options can be older than the selector, and
+    // again once the list closes, as that drops a search that was waiting.
     const lastQueryRef = useRef<string | null>(null);
     // Every option seen, so a tag keeps its name once a new search no longer holds its principal.
     const knownOptionsRef = useRef(new Map<string, PrincipalOption>());
@@ -98,6 +99,7 @@ export const PrincipalTagSelector = ({
     useEffect(() => {
         if (!open) {
             debouncedSearch?.cancel();
+            lastQueryRef.current = null;
             return;
         }
         if (lastQueryRef.current === text) return;
