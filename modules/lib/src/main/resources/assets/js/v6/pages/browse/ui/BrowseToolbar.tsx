@@ -23,13 +23,7 @@ import { useBrowseToolbarActions } from './useBrowseToolbarActions';
 
 const ROW_ACTION_IDS: readonly BrowseActionId[] = ['new', 'edit', 'archive', 'duplicate', 'move', 'sort', 'preview'];
 
-const PUBLISH_ACTION_IDS: readonly BrowseActionId[] = [
-    'publish',
-    'publishTree',
-    'unpublish',
-    'requestPublish',
-    'createIssue',
-];
+const PUBLISH_ACTION_IDS: readonly BrowseActionId[] = ['publish', 'publishTree', 'unpublish', 'createIssue'];
 
 const PRIMARY_RANKS: Partial<Record<BrowseActionId, number>> = { new: 2, preview: 1 };
 

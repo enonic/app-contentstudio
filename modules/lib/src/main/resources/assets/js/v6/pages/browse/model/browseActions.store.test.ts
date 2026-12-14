@@ -89,7 +89,6 @@ describe('resolveBrowseActions', () => {
         expect(actions.sort.enabled).toBe(true);
         expect(actions.preview.enabled).toBe(true);
         expect(actions.publish).toMatchObject({ enabled: true, visible: true });
-        expect(actions.requestPublish.enabled).toBe(true);
         expect(actions.unpublish).toMatchObject({ enabled: false, visible: false });
         expect(actions.publishTree.enabled).toBe(false);
     });
@@ -107,7 +106,10 @@ describe('resolveBrowseActions', () => {
 
         expect(actions.publish).toMatchObject({ enabled: false, visible: false });
         expect(actions.unpublish).toMatchObject({ enabled: true, visible: true });
-        expect(actions.requestPublish.enabled).toBe(false);
+    });
+
+    it('should have no action of its own to request publishing', () => {
+        expect(Object.keys(resolve({ items: [createItem()] }))).not.toContain('requestPublish');
     });
 
     it('should label Edit as Open when every item is read-only', () => {
@@ -134,22 +136,31 @@ describe('resolveBrowseActions', () => {
         expect(actions.publishTree.enabled).toBe(false);
     });
 
-    it('should keep Publish tree enabled until the children check says otherwise', () => {
+    it('should enable Publish tree only once the children check says yes', () => {
         const items = [createItem({ children: true })];
 
-        expect(resolve({ items }).publishTree.enabled).toBe(true);
+        expect(resolve({ items }).publishTree.enabled).toBe(false);
         expect(resolve({ items, hasUnpublishedChildren: true }).publishTree.enabled).toBe(true);
         expect(resolve({ items, hasUnpublishedChildren: false }).publishTree.enabled).toBe(false);
     });
 
-    it('should enable Request publish for online items with unpublished children', () => {
-        const items = [createItem({ online: true, published: true, children: true })];
+    it('should leave online items with unpublished children to Publish tree', () => {
+        const parent = createItem({ online: true, published: true, children: true });
+        const actions = resolve({
+            items: [parent, createItem({ online: true, published: true })],
+            hasUnpublishedChildren: true,
+        });
 
-        expect(resolve({ items }).requestPublish.enabled).toBe(false);
-        expect(resolve({ items, hasUnpublishedChildren: true }).requestPublish.enabled).toBe(true);
-        expect(
-            resolve({ items, hasUnpublishedChildren: true }, { canRequestPublish: false }).requestPublish.enabled,
-        ).toBe(false);
+        expect(actions.publish).toMatchObject({ enabled: false, visible: false });
+        expect(actions.publishTree.enabled).toBe(true);
+    });
+
+    it('should enable Publish once one of the items is not online', () => {
+        const parent = createItem({ online: true, published: true, children: true });
+        const actions = resolve({ items: [parent, createItem()], hasUnpublishedChildren: true });
+
+        expect(actions.publish.enabled).toBe(true);
+        expect(actions.publishTree.enabled).toBe(true);
     });
 
     it('should offer Publish, not Mark as ready, for a valid item in progress', () => {
@@ -157,21 +168,58 @@ describe('resolveBrowseActions', () => {
 
         expect(Object.keys(actions)).not.toContain('markAsReady');
         expect(actions.publish).toMatchObject({ enabled: true, visible: true });
-        expect(actions.requestPublish.enabled).toBe(true);
     });
 
-    it('should fall back to Request publish for an item in progress without the publish permission', () => {
-        const actions = resolve({ items: [createItem({ inProgress: true })], permissions: ['MODIFY'] });
+    it('should enable Publish without the publish permission, for a user who may request', () => {
+        const facts = { items: [createItem({ inProgress: true })], permissions: ['MODIFY'] as ContentPermission[] };
 
-        expect(actions.publish.enabled).toBe(false);
-        expect(actions.requestPublish.enabled).toBe(true);
+        expect(resolve(facts).publish).toMatchObject({ enabled: true, visible: true });
+        expect(resolve(facts, { canRequestPublish: false }).publish).toMatchObject({ enabled: false, visible: false });
     });
 
-    it('should not publish an item in progress without the modify permission', () => {
+    it('should enable Publish for an invalid item, for a user who may request', () => {
+        const items = [createItem({ valid: false })];
+
+        expect(resolve({ items }).publish.enabled).toBe(true);
+        expect(resolve({ items, permissions: ['MODIFY'] }).publish.enabled).toBe(true);
+    });
+
+    it('should not enable Publish for an invalid item, for a user who may publish but not request', () => {
+        const items = [createItem({ valid: false })];
+
+        expect(resolve({ items }, { canRequestPublish: false }).publish.enabled).toBe(false);
+    });
+
+    it('should enable Publish tree for an invalid parent, for a user who may request', () => {
+        const facts = {
+            items: [createItem({ valid: false, children: true })],
+            permissions: ['MODIFY'] as ContentPermission[],
+            hasUnpublishedChildren: true,
+        };
+
+        expect(resolve(facts).publishTree.enabled).toBe(true);
+        expect(resolve(facts, { canRequestPublish: false }).publishTree.enabled).toBe(false);
+    });
+
+    it('should hold an item in progress back from a user who can neither edit it nor request', () => {
         const items = [createItem({ inProgress: true })];
+        const noRequest = { canRequestPublish: false };
 
-        expect(resolve({ items, permissions: ['PUBLISH'] }).publish.enabled).toBe(false);
-        expect(resolve({ items, permissions: ['PUBLISH', 'MODIFY'] }).publish.enabled).toBe(true);
+        expect(resolve({ items, permissions: ['PUBLISH'] }, noRequest).publish.enabled).toBe(false);
+        expect(resolve({ items, permissions: ['PUBLISH', 'MODIFY'] }, noRequest).publish.enabled).toBe(true);
+    });
+
+    it('should enable Publish tree without the publish permission, for a user who may request', () => {
+        const facts = {
+            items: [createItem({ children: true })],
+            permissions: ['MODIFY'] as ContentPermission[],
+            hasUnpublishedChildren: true,
+        };
+
+        expect(resolve(facts).publishTree.enabled).toBe(true);
+        expect(resolve({ ...facts, hasUnpublishedChildren: false }).publishTree.enabled).toBe(false);
+        expect(resolve(facts, { canRequestPublish: false }).publishTree.enabled).toBe(false);
+        expect(resolve({ items: [], permissions: ['MODIFY'] }).publishTree.enabled).toBe(false);
     });
 
     it('should hold back everything but New and Search while stashed', () => {
@@ -204,23 +252,17 @@ describe('needsChildrenAllowedCheck', () => {
 });
 
 describe('needsUnpublishedChildrenCheck', () => {
+    it('should skip an empty selection', () => {
+        expect(needsUnpublishedChildrenCheck([])).toBe(false);
+    });
+
     it('should skip items without children', () => {
-        expect(needsUnpublishedChildrenCheck({ items: [createItem()], permissions: ALL }, true)).toBe(false);
+        expect(needsUnpublishedChildrenCheck([createItem(), createItem({ online: true })])).toBe(false);
     });
 
-    it('should ask when Publish tree is possible', () => {
-        expect(needsUnpublishedChildrenCheck({ items: [createItem({ children: true })], permissions: ALL }, true)).toBe(
-            true,
-        );
-    });
-
-    it('should ask for online items only when the user may request publishing', () => {
-        const facts: BrowseActionFacts = {
-            items: [createItem({ online: true, children: true })],
-            permissions: ['CREATE'],
-        };
-
-        expect(needsUnpublishedChildrenCheck(facts, true)).toBe(true);
-        expect(needsUnpublishedChildrenCheck(facts, false)).toBe(false);
+    it('should ask when any item has children, whatever its state', () => {
+        expect(needsUnpublishedChildrenCheck([createItem({ children: true })])).toBe(true);
+        expect(needsUnpublishedChildrenCheck([createItem(), createItem({ online: true, children: true })])).toBe(true);
+        expect(needsUnpublishedChildrenCheck([createItem({ valid: false, children: true })])).toBe(true);
     });
 });
