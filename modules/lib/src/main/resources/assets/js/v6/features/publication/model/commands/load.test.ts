@@ -2,6 +2,7 @@ import { errAsync, okAsync, ResultAsync } from 'neverthrow';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ContentId } from '../../../../../app/content/ContentId';
 import type { ContentSummary } from '../../../../../app/content/ContentSummary';
+import { $config } from '../../../../shared/config/config.store';
 import {
     $hasMorePublicationDependants,
     $publicationDialog,
@@ -14,13 +15,15 @@ import {
     loadPublicationDialogDataDebounced,
 } from './load';
 
-const { mockResolvePublishDependencies, mockFetchContentSummaries } = vi.hoisted(() => ({
+const { mockResolvePublishDependencies, mockFindIdsByParents, mockFetchContentSummaries } = vi.hoisted(() => ({
     mockResolvePublishDependencies: vi.fn(),
+    mockFindIdsByParents: vi.fn(),
     mockFetchContentSummaries: vi.fn(),
 }));
 
 vi.mock('../../../../entities/content/api/publish.api', () => ({
     resolvePublishDependencies: mockResolvePublishDependencies,
+    findIdsByParents: mockFindIdsByParents,
 }));
 
 vi.mock('../../../../entities/content', () => ({
@@ -64,6 +67,16 @@ const mockResolved = (dependantIds: ContentId[], requiredIds: ContentId[] = []):
     mockResolvePublishDependencies.mockReturnValue(okAsync(createResolved(dependantIds, requiredIds)));
 };
 
+const hasId = (ids: ContentId[], id: ContentId): boolean => ids.some((other) => other.equals(id));
+
+// Answers as the server does: an excluded dependency is left out, unless it is required.
+const mockServer = (dependantIds: ContentId[], requiredIds: ContentId[] = []): void => {
+    mockResolvePublishDependencies.mockImplementation(({ excludedIds = [] }: { excludedIds?: ContentId[] }) => {
+        const reachedIds = dependantIds.filter((id) => !hasId(excludedIds, id) || hasId(requiredIds, id));
+        return okAsync(createResolved(reachedIds, requiredIds));
+    });
+};
+
 const openWith = (...ids: string[]): void => {
     $publicationDialog.set({
         ...INITIAL_PUBLICATION_DIALOG_STATE,
@@ -82,6 +95,9 @@ describe('publication dialog load commands', () => {
         mockResolvePublishDependencies.mockReset();
         mockFetchContentSummaries.mockReset();
         mockFetchContentSummaries.mockImplementation((ids: ContentId[]) => Promise.resolve(toItems(ids)));
+        mockFindIdsByParents.mockReset();
+        mockFindIdsByParents.mockReturnValue(okAsync([]));
+        $config.setKey('excludeDependencies', false);
         openWith('a');
     });
 
@@ -468,6 +484,122 @@ describe('publication dialog load commands', () => {
 
             expect($publicationDialog.get().dependantIds).toEqual([]);
             expect(mockFetchContentSummaries).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('loadPublicationDialogData with dependencies excluded by default', () => {
+        const [d0, d1, d2] = createIds(3);
+
+        const excluded = (): { applied: ContentId[]; staged: ContentId[] } => {
+            const { appliedExcludedDependantIds, excludedDependantIds } = $publicationDialog.get();
+            return { applied: appliedExcludedDependantIds, staged: excludedDependantIds };
+        };
+
+        beforeEach(() => {
+            $config.setKey('excludeDependencies', true);
+        });
+
+        it('should exclude every dependency on the first load, and still list them', async () => {
+            mockServer([d0, d1]);
+
+            await loadPublicationDialogData();
+
+            expect(excluded()).toEqual({ applied: [d0, d1], staged: [d0, d1] });
+            expect($publicationDialog.get().dependantIds).toEqual([d0, d1]);
+            expect(mockResolvePublishDependencies).toHaveBeenLastCalledWith(
+                expect.objectContaining({ excludedIds: [d0, d1] }),
+            );
+        });
+
+        it('should leave a required dependency ticked', async () => {
+            mockServer([d0, d1], [d0]);
+
+            await loadPublicationDialogData();
+
+            expect(excluded()).toEqual({ applied: [d1], staged: [d1] });
+            expect($publicationDialog.get().requiredDependantIds).toEqual([d0]);
+        });
+
+        it('should leave the children of the items ticked', async () => {
+            mockServer([d0, d1]);
+            mockFindIdsByParents.mockReturnValue(okAsync([d0]));
+
+            await loadPublicationDialogData();
+
+            expect(excluded()).toEqual({ applied: [d1], staged: [d1] });
+        });
+
+        it('should not list an unticked item as a dependency excluded by default', async () => {
+            openWith('a', 'b');
+            const unticked = new ContentId('b');
+            $publicationDialog.setKey('excludedItemIds', [unticked]);
+            mockServer([unticked, d0]);
+
+            await loadPublicationDialogData();
+
+            expect(excluded()).toEqual({ applied: [d0], staged: [d0] });
+            expect($publicationDialog.get().dependantIds).toEqual([d0]);
+        });
+
+        it('should ask for the children of the items that bring theirs along only', async () => {
+            openWith('a', 'b');
+            $publicationDialog.setKey('excludeChildrenIds', [new ContentId('a')]);
+            mockServer([d0]);
+
+            await loadPublicationDialogData();
+
+            expect(mockFindIdsByParents).toHaveBeenCalledExactlyOnceWith([new ContentId('b')]);
+        });
+
+        it('should keep what the user ticked when loading again', async () => {
+            mockServer([d0, d1]);
+            await loadPublicationDialogData();
+            exclude([d1]);
+
+            await loadPublicationDialogData();
+
+            expect(excluded()).toEqual({ applied: [d1], staged: [d1] });
+        });
+
+        it('should exclude a dependency that shows up later, and nothing else', async () => {
+            mockServer([d0, d1]);
+            await loadPublicationDialogData();
+            exclude([]);
+            mockServer([d0, d1, d2]);
+
+            await loadPublicationDialogData();
+
+            expect(excluded()).toEqual({ applied: [d2], staged: [d2] });
+        });
+
+        it('should keep a selection that is not applied yet, adding the new exclusions to it', async () => {
+            mockServer([d0, d1]);
+            await loadPublicationDialogData();
+            exclude([d0, d1], [d1]);
+            mockServer([d0, d1, d2]);
+
+            await loadPublicationDialogData();
+
+            expect(excluded()).toEqual({ applied: [d0, d1, d2], staged: [d1, d2] });
+        });
+
+        it('should mark the load as failed when the children cannot be told', async () => {
+            mockServer([d0]);
+            mockFindIdsByParents.mockReturnValue(errAsync(new Error('boom')));
+
+            await loadPublicationDialogData();
+
+            expect($publicationDialog.get()).toMatchObject({ loading: false, failed: true });
+        });
+
+        it('should exclude nothing, nor ask for the children, with the setting off', async () => {
+            $config.setKey('excludeDependencies', false);
+            mockServer([d0, d1]);
+
+            await loadPublicationDialogData();
+
+            expect(excluded()).toEqual({ applied: [], staged: [] });
+            expect(mockFindIdsByParents).not.toHaveBeenCalled();
         });
     });
 
