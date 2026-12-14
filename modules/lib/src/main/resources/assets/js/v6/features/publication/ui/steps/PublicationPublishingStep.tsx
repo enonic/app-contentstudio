@@ -1,4 +1,4 @@
-// Second step of the publication dialog: assignees, schedule, title and comment.
+// Second step of the publication dialog: schedule, assignees, title and comment.
 
 import { Dialog } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
@@ -28,8 +28,8 @@ export const PublicationPublishingStep = (): ReactElement => {
         // Only from the items: going back to it, from the summary, is always possible.
         <Dialog.StepContent step={STEP} locked={!isNextAllowed && step === 'items'}>
             <div className="flex flex-col gap-7.5">
-                {assign.visible && <PublicationAssignField />}
                 {schedule.visible && <PublicationScheduleField />}
+                {assign.visible && <PublicationAssignField />}
                 {title.visible && <PublicationTitleField />}
                 {comment.visible && <PublicationCommentField />}
             </div>

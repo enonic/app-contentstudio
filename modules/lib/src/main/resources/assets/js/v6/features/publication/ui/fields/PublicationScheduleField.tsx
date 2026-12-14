@@ -81,7 +81,7 @@ function ScheduleInputs(): ReactElement {
     });
 
     const onlineFromLabel = useI18n('field.onlineFrom');
-    const onlineToLabel = useI18n('field.onlineTo');
+    const expiresLabel = useI18n('field.expires');
     const nowLabel = useI18n('text.now');
     const fromInPastError = useI18n('field.schedule.invalid.from.past');
     const toInPastError = useI18n('field.schedule.invalid.past');
@@ -116,7 +116,7 @@ function ScheduleInputs(): ReactElement {
                 defaultTimeValue={defaultPublishFromTime}
             />
             <DateTimeSelector
-                label={onlineToLabel}
+                label={expiresLabel}
                 initialValue={scheduleTo}
                 onChange={setPublicationScheduleTo}
                 onError={setPublicationScheduleToError}

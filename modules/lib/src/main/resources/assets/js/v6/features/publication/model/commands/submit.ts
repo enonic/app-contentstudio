@@ -56,7 +56,7 @@ export async function submitPublicationDialog(): Promise<void> {
     const { comment, scheduleFrom, scheduleTo } = $publicationFields.get();
 
     await publishItems({
-        message: comment.trim() || undefined,
+        message: toPublishMessage(comment),
         schedule: action === 'schedule' ? { from: scheduleFrom, to: scheduleTo } : undefined,
     });
 }
@@ -187,6 +187,12 @@ async function requestPublish(): Promise<void> {
         console.error(error);
         failSubmit(sessionId, error instanceof Error ? error.message : String(error));
     }
+}
+
+// The message as its input shows it, on one line: a comment typed for a request can hold
+// line breaks. Nothing when blank.
+function toPublishMessage(comment: string): string | undefined {
+    return comment.trim().replace(/\s+/g, ' ') || undefined;
 }
 
 // Tells what went wrong and brings the dialog back, as it was, to try again.
