@@ -7,20 +7,28 @@ import { fetchContentSummaries } from '../../../../entities/content';
 import { hasContentById, hasContentIdInIds } from '../../../../shared/lib/cms/content/ids';
 import { findContentIdsWithCreatedDescendants } from '../../../../shared/lib/cms/content/paths';
 import { patchContentItemsByContentId } from '../../../../shared/lib/cms/content/trackedItems';
-import { $publicationDialog, getPublicationIncludedItems, getPublicationListedIds } from '../publicationDialog.store';
+import {
+    $publicationDialog,
+    getPublicationIncludedItems,
+    getPublicationListedIds,
+    type PublicationDialogStore,
+} from '../publicationDialog.store';
 import { loadPublicationDialogDataDebounced } from './load';
 import { closePublicationDialog, getPublicationDialogSessionId } from './open';
 
 /**
  * Takes the new version of the contents that changed. Resolves again when any of them is listed,
- * as a main item, a descendant or a dependency; the others do not concern the dialog.
+ * as a main item, a descendant or a dependency, or lies under a main item that brings its
+ * children along: it may be one to publish from now on. The others do not concern the dialog.
  */
 export function applyPublicationContentChanges(changed: readonly ContentSummary[]): void {
-    const listedIds = getPublicationListedIds($publicationDialog.get());
+    const state = $publicationDialog.get();
+    const listedIds = getPublicationListedIds(state);
     const isDependencyChanged = changed.some((item) => hasContentIdInIds(item.getContentId(), listedIds));
+    const isChildChanged = findContentIdsWithCreatedDescendants(getItemsWithChildren(state), changed).length > 0;
     const isMainItemChanged = patchItems(changed);
 
-    if (isMainItemChanged || isDependencyChanged) loadPublicationDialogDataDebounced();
+    if (isMainItemChanged || isDependencyChanged || isChildChanged) loadPublicationDialogDataDebounced();
 }
 
 /**
@@ -88,6 +96,13 @@ export async function refreshPublicationItemsWithChangedDescendants(changed: rea
 // *
 // * Internal
 // *
+
+// The ticked main items that bring their children along.
+function getItemsWithChildren(state: PublicationDialogStore): ContentSummary[] {
+    return getPublicationIncludedItems(state).filter(
+        (item) => !hasContentIdInIds(item.getContentId(), state.excludeChildrenIds),
+    );
+}
 
 // Swaps the main items for their new version among the given ones. Tells whether any was swapped.
 function patchItems(updates: readonly ContentSummary[]): boolean {

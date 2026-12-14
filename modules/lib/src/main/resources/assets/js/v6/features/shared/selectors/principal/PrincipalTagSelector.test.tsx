@@ -197,4 +197,19 @@ describe('PrincipalTagSelector', () => {
         expect(getInput().value).toBe('');
         expect(onSearchChange).toHaveBeenLastCalledWith('');
     });
+
+    it('should search on opening again when the list closed before the search ran', async () => {
+        vi.useFakeTimers();
+        const onSearchChange = vi.fn();
+        render(<Harness onSearchChange={onSearchChange} />);
+
+        fireEvent.input(getInput(), { target: { value: 'an' } });
+        fireEvent.keyDown(getInput(), { key: 'Escape' });
+        await vi.runAllTimersAsync();
+        expect(onSearchChange).not.toHaveBeenCalled();
+
+        fireEvent.click(getInput());
+        await vi.runAllTimersAsync();
+        expect(onSearchChange).toHaveBeenLastCalledWith('an');
+    });
 });
