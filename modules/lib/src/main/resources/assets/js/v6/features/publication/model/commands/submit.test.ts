@@ -197,6 +197,14 @@ describe('publication dialog submit commands', () => {
                 expect(mockPublishContent.mock.calls[0][0].message).toBe('Spring campaign');
             });
 
+            it('should send a comment of several lines as a message of one line', async () => {
+                setFields({ comment: 'Spring campaign\n\n  new   prices' });
+
+                await submitPublicationDialog();
+
+                expect(mockPublishContent.mock.calls[0][0].message).toBe('Spring campaign new prices');
+            });
+
             it('should send no message for a blank comment', async () => {
                 setFields({ comment: '   ' });
 
@@ -429,6 +437,14 @@ describe('publication dialog submit commands', () => {
                 expect(params.title).toBe('Spring campaign');
                 expect(params.description).toBe('Ready to go');
                 expect(params.approvers.map(String)).toEqual(['user:system:a', 'user:system:b']);
+            });
+
+            it('should keep the lines of the comment in the description', async () => {
+                setFields({ ...REQUEST_FIELDS, comment: 'Ready to go\n\nAsk me first' });
+
+                await submitPublicationDialog();
+
+                expect(mockCreateIssue.mock.calls[0][0].description).toBe('Ready to go\n\nAsk me first');
             });
 
             it('should send the items with the applied selection', async () => {

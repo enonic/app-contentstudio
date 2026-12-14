@@ -26,7 +26,7 @@ export const PublicationSummaryStep = (): ReactElement => {
                 <PublicationSummaryPublicationEntry />
                 <PublicationSummaryInfoEntry />
                 <PublicationSummaryChecksEntry />
-                <PublicationSummaryOnlineEntry />
+                <PublicationSummaryOnlineEntry placement="stage" />
                 <PublicationSummaryPublishingEntry />
             </Timeline>
         </Dialog.StepContent>

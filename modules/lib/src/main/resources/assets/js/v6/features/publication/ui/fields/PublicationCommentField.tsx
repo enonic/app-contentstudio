@@ -1,7 +1,9 @@
-// Comment field of the publication dialog's second step: the publish message,
-// or the description of the publish request. Its help line follows what the dialog does.
+// Comment field of the publication dialog's second step. Its name, control and help line
+// follow what the dialog does:
+// - A publish: "Description", on one line, kept with the versions of the items.
+// - A request: "Comment", in a text area, the first one of its conversation.
 
-import { TextArea, usePrefixedId } from '@enonic/ui';
+import { Input, TextArea, usePrefixedId } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
 import { type ReactElement, useId } from 'react';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
@@ -22,34 +24,47 @@ export const PublicationCommentField = (): ReactElement => {
     const action = useStore($publicationAction);
 
     const baseId = useId();
-    const textAreaBaseId = `${PUBLICATION_COMMENT_FIELD_NAME}-${baseId}-textarea`;
+    const controlBaseId = `${PUBLICATION_COMMENT_FIELD_NAME}-${baseId}-control`;
     const helpId = `${PUBLICATION_COMMENT_FIELD_NAME}-${baseId}-help`;
-    // ? The text area prefixes the id it is given, so the label points at the prefixed one.
-    const textAreaId = usePrefixedId(textAreaBaseId);
+    // ? The control prefixes the id it is given, so the label points at the prefixed one.
+    const controlId = usePrefixedId(controlBaseId);
 
-    const label = useI18n('field.comment.label');
+    const isRequest = action === 'request';
+
+    const commentLabel = useI18n('field.comment.label');
+    const descriptionLabel = useI18n('field.description');
     const helpText = useI18n(HELP_KEYS[action]);
     const placeholder = useI18n('field.comment.aria.label');
 
     return (
         <div data-component={PUBLICATION_COMMENT_FIELD_NAME} className="flex flex-col gap-2">
             <PublicationFieldLabel
-                label={label}
+                label={isRequest ? commentLabel : descriptionLabel}
                 helpText={helpText}
                 required={state.required}
-                htmlFor={textAreaId}
+                htmlFor={controlId}
                 helpId={helpId}
             />
-            <TextArea
-                id={textAreaBaseId}
-                placeholder={placeholder}
-                value={comment}
-                onInput={(event) => setPublicationComment(event.currentTarget.value)}
-                rows={2}
-                autoSize
-                aria-describedby={helpId}
-                aria-required={state.required}
-            />
+            {isRequest ? (
+                <TextArea
+                    id={controlBaseId}
+                    placeholder={placeholder}
+                    value={comment}
+                    onInput={(event) => setPublicationComment(event.currentTarget.value)}
+                    rows={2}
+                    autoSize
+                    aria-describedby={helpId}
+                    aria-required={state.required}
+                />
+            ) : (
+                <Input
+                    id={controlBaseId}
+                    value={comment}
+                    onInput={(event) => setPublicationComment(event.currentTarget.value)}
+                    aria-describedby={helpId}
+                    aria-required={state.required}
+                />
+            )}
         </div>
     );
 };

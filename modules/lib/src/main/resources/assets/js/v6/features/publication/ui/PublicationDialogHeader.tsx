@@ -1,7 +1,7 @@
 // Header shared by every step of the publication dialog:
 // the publish icon and label, the title of the current step and the close button.
 
-import { Dialog } from '@enonic/ui';
+import { cn, Dialog } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
 import { Send } from 'lucide-react';
 import { type ReactElement } from 'react';
@@ -23,7 +23,10 @@ export const PublicationDialogHeader = (): ReactElement => {
     const title = useI18n(STEP_TITLE_KEYS[step]);
 
     return (
-        <Dialog.Header data-component={PUBLICATION_DIALOG_HEADER_NAME} className="grid-cols-[minmax(0,1fr)_auto]">
+        <Dialog.Header
+            data-component={PUBLICATION_DIALOG_HEADER_NAME}
+            className={cn('grid-cols-[minmax(0,1fr)_auto]', step === 'items' && '-mb-5')}
+        >
             <p className="col-start-1 row-start-1 flex min-w-0 items-center gap-2 font-semibold">
                 <Send className="size-4.5 shrink-0" aria-hidden />
                 <span className="truncate">{label}</span>

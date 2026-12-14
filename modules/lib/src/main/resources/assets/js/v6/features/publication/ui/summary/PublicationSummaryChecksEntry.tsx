@@ -1,5 +1,5 @@
-// "Checks" entry of the publication dialog's summary: whether the checks of the items pass,
-// and how many of the items to publish fail one when they do not. A failed check is seen here
+// "Checks" entry of the publication dialog's summary: how many of the items to publish are
+// ready when the checks pass, and how many fail one when they do not. A failed check is seen here
 // on a request only: publishing and scheduling do not get this far with one.
 // Items in progress make it a warning; invalid ones, or ones the user cannot publish, an error.
 
@@ -22,7 +22,7 @@ export const PublicationSummaryChecksEntry = (): ReactElement => {
     const ready = useStore($publicationReadyCount);
 
     const label = useI18n('dialog.publication.summary.checks');
-    const passedLabel = useI18n('dialog.publication.summary.checks.passed');
+    const passedText = useI18n('dialog.publication.summary.checks.passed', ready, total);
     // Of the items to publish, the ones that are not ready.
     const failedText = useI18n('dialog.publication.summary.checks.failed', total - ready, total);
 
@@ -36,7 +36,7 @@ export const PublicationSummaryChecksEntry = (): ReactElement => {
                 <StatusIcon status={isPassed ? 'ready' : failedStatus} />
             </Timeline.Icon>
             <Timeline.Text>
-                <p className="text-sm/6">{isPassed ? passedLabel : failedText}</p>
+                <p className="text-sm/6">{isPassed ? passedText : failedText}</p>
             </Timeline.Text>
         </Timeline.Entry>
     );

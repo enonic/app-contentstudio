@@ -1,5 +1,5 @@
-// A stage of the publication, in the dialog's summary: when the items are online, and how
-// they are sent. Its hollow dot stands for what comes later; a stage may bring its own icon.
+// A stage of the publication, in the dialog's summary: how the items are sent.
+// Its hollow dot stands for what comes later; a stage may bring its own icon.
 
 import { type ReactElement, type ReactNode } from 'react';
 import { Timeline, type TimelineEntryProps } from '../../../../shared/ui/timeline';
