@@ -81,7 +81,7 @@ class AdminSiteHandlerTest
         doHandle();
 
         assertThat( this.portalRequest.getContentSecurityPolicy().serialize() ).isEqualTo(
-            "connect-src 'self'; font-src * data:; frame-ancestors 'self'; img-src 'self' * data:; " +
+            "base-uri 'self'; connect-src 'self'; font-src * data:; frame-ancestors 'self'; img-src 'self' * data:; " +
                 "object-src 'none'; sandbox allow-scripts allow-same-origin; script-src 'self' 'nonce-" + nonce +
                 "'; style-src * 'unsafe-inline'" );
     }
@@ -97,7 +97,7 @@ class AdminSiteHandlerTest
 
         final String nonce = this.portalRequest.getContentSecurityPolicy().nonceScriptSrc();
         assertThat( this.portalRequest.getContentSecurityPolicy().serialize() ).isEqualTo(
-            "base-uri 'none'; connect-src 'self'; default-src 'none'; font-src * data:; frame-ancestors 'self'; " +
+            "base-uri 'self'; connect-src 'self'; default-src 'none'; font-src * data:; frame-ancestors 'self'; " +
                 "img-src * data:; object-src 'none'; sandbox allow-scripts allow-same-origin; " +
                 "script-src 'self' 'nonce-" + nonce + "'; style-src * 'unsafe-inline'" );
     }
@@ -117,7 +117,7 @@ class AdminSiteHandlerTest
 
         final String nonce = this.portalRequest.getContentSecurityPolicy().nonceScriptSrc();
         assertThat( this.portalRequest.getContentSecurityPolicy().serialize() ).isEqualTo(
-            "connect-src 'self'; font-src * data:; frame-ancestors 'self'; img-src * data:; object-src 'none'; " +
+            "base-uri 'self'; connect-src 'self'; font-src * data:; frame-ancestors 'self'; img-src * data:; object-src 'none'; " +
                 "sandbox allow-scripts allow-same-origin; script-src 'self' 'nonce-" + nonce +
                 "'; style-src * 'unsafe-inline'" );
     }
@@ -136,7 +136,7 @@ class AdminSiteHandlerTest
         final String nonce = this.portalRequest.getContentSecurityPolicy().nonceScriptSrc();
         // the editor has no frame-src/media-src dependency, so the page's own values are kept untouched
         assertThat( this.portalRequest.getContentSecurityPolicy().serialize() ).isEqualTo(
-            "connect-src 'self'; font-src * data:; frame-ancestors 'self'; frame-src 'self'; img-src * data:; " +
+            "base-uri 'self'; connect-src 'self'; font-src * data:; frame-ancestors 'self'; frame-src 'self'; img-src * data:; " +
                 "media-src 'self'; object-src 'none'; sandbox allow-scripts allow-same-origin; script-src 'self' 'nonce-" +
                 nonce + "'; style-src * 'unsafe-inline'" );
     }
@@ -319,7 +319,7 @@ class AdminSiteHandlerTest
 
         final String nonce = this.portalRequest.getContentSecurityPolicy().nonceScriptSrc();
         assertThat( this.portalRequest.getContentSecurityPolicy().serialize() ).isEqualTo(
-            "connect-src 'self'; font-src * data:; frame-ancestors 'self'; img-src * data:; object-src 'none'; " +
+            "base-uri 'self'; connect-src 'self'; font-src * data:; frame-ancestors 'self'; img-src * data:; object-src 'none'; " +
                 "sandbox allow-scripts allow-same-origin; script-src 'self' 'nonce-" + nonce +
                 "'; style-src * 'unsafe-inline'" );
     }

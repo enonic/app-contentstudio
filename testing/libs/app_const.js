@@ -244,6 +244,8 @@ module.exports = Object.freeze({
         MAIN_REGION: 'main region',
         APP_CONTENT_TYPES_PAGE: 'Page',
         CONTROLLER_NO_REGIONS: 'no regions',
+        // page controller with <base href="https://www.my-site.com/"> in the template:
+        BASE_URL: 'base url',
     },
     LAYOUT_NAME: {
         COL_3: '3-col',
