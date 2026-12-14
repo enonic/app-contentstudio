@@ -1,5 +1,5 @@
 import { type ResultAsync } from 'neverthrow';
-import { type PrincipalKey } from '@enonic/ui-types';
+import { type Principal, type PrincipalKey } from '@enonic/ui-types';
 import { requestJson } from '@enonic/ui-utils/request';
 import type { AppError } from '@enonic/ui-utils';
 import { Issue } from '../../../../app/issue/Issue';
@@ -12,6 +12,7 @@ import { type IssueCommentJson } from './IssueCommentJson';
 import { type IssueJson } from '../../../../app/issue/json/IssueJson';
 import { type IssueWithAssigneesJson } from '../../../../app/issue/json/IssueWithAssigneesJson';
 import { type ResultMetadataJson } from '../../../shared/api/ResultMetadataJson';
+import { parsePrincipal, type PrincipalJson } from '../../../shared/lib/cms/security/principal';
 import { getCmsProjectUrl } from '../../../shared/lib/url/cms';
 
 export type ListIssuesParams = {
@@ -22,6 +23,11 @@ export type ListIssuesParams = {
 export type ListIssuesResult = {
     issues: IssueWithAssignees[];
     totalHits: number;
+};
+
+export type FindIssueAssigneesParams = {
+    query?: string;
+    size?: number;
 };
 
 export type CreateIssueParams = {
@@ -60,6 +66,10 @@ type ListIssuesResponseJson = {
     metadata: ResultMetadataJson;
 };
 
+type FindIssueAssigneesResponseJson = {
+    principals: PrincipalJson[];
+};
+
 type FindIssuesResponseJson = {
     issues: IssueJson[];
 };
@@ -93,6 +103,24 @@ export function listIssues({ from, size }: ListIssuesParams): ResultAsync<ListIs
             totalHits: json.metadata.totalHits,
         }),
     );
+}
+
+/**
+ * Search the users that can be assigned to an issue of the project (project-scoped, non-content endpoint).
+ * Used by: features/shared/selectors/principal.
+ */
+export function findIssueAssignees({ query, size }: FindIssueAssigneesParams): ResultAsync<Principal[], AppError> {
+    const params = new URLSearchParams();
+    if (query) {
+        params.append('query', query);
+    }
+    if (size != null) {
+        params.append('size', String(size));
+    }
+
+    const url = `${getCmsProjectUrl('issue/assignees')}?${params.toString()}`;
+
+    return requestJson<FindIssueAssigneesResponseJson>(url).map((json) => json.principals.map(parsePrincipal));
 }
 
 /**
