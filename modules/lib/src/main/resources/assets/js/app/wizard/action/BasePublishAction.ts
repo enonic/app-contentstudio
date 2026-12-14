@@ -4,6 +4,7 @@ import { type ContentWizardPanel } from '../ContentWizardPanel';
 import type { ContentSummary } from '../../content/ContentSummary';
 import { Action } from '@enonic/lib-admin-ui/ui/Action';
 import { $wizardContentState } from '../../../v6/pages/wizard/model/wizardContent.store';
+import { ProjectHelper } from '../../settings/data/project/ProjectHelper';
 
 export interface BasePublishActionConfig {
     wizard: ContentWizardPanel;
@@ -57,8 +58,15 @@ export abstract class BasePublishAction extends Action {
     }
 
     private checkOnExecuted(callback: () => void) {
-        if ($wizardContentState.get() !== 'invalid') {
+        const isValid = $wizardContentState.get() !== 'invalid';
+        // Invalid content still opens the dialog for whoever can request: a request may hold it.
+        const isRequestable = !this.config.markAsReady && ProjectHelper.canRequestPublish();
+
+        if (isValid) {
             this.config.wizard.setRequireValid(true);
+        }
+
+        if (isValid || isRequestable) {
             callback();
         } else if (this.config.errorMessage) {
             showWarning(this.config.errorMessage);

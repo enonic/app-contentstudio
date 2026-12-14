@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
     hasUnpublishedChildren: false,
     unpublishedChildrenRequests: 0,
     managedActionListeners: [] as ((state: number) => void)[],
-    openPublishDialog: vi.fn(),
+    openPublicationDialog: vi.fn(),
     showWarning: vi.fn(),
 }));
 
@@ -43,8 +43,8 @@ vi.mock('./ShowLiveEditAction', () => fakeAction('ShowLiveEditAction', 'showLive
 vi.mock('./ShowFormAction', () => fakeAction('ShowFormAction', 'showForm'));
 vi.mock('@enonic/lib-admin-ui/app/wizard/CloseAction', () => fakeAction('CloseAction', 'close'));
 
-vi.mock('../../../v6/features/publish/model/publishDialog.commands', () => ({
-    openPublishDialog: mocks.openPublishDialog,
+vi.mock('../../../v6/features/publication/model/commands/open', () => ({
+    openPublicationDialog: mocks.openPublicationDialog,
 }));
 
 vi.mock('@enonic/lib-admin-ui/notify/MessageBus', async (importOriginal) => ({
@@ -246,6 +246,7 @@ const createPanel = (state: PanelState): ContentWizardPanel => {
             const current = contentState;
             return current != null && current !== 'invalid' && mocks.hasContentType;
         },
+        getContentType: () => (mocks.hasContentType ? {} : undefined),
         setContentStateForTest: (value: unknown) => {
             contentState = value;
         },
@@ -322,7 +323,6 @@ const describeActionStates = (actions: ContentWizardActions): Record<string, str
     preview: describeAction(actions.getPreviewAction()),
     publish: describeAction(actions.getPublishAction()),
     publishTree: describeAction(actions.getPublishTreeAction()),
-    requestPublish: describeAction(actions.getRequestPublishAction()),
     reset: describeAction(actions.getResetAction()),
     save: describeAction(actions.getSaveAction()),
     saveAndClose: describeAction(actions.getActions().find((action) => action instanceof SaveAndCloseAction)),
@@ -393,7 +393,7 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
         mocks.hasUnpublishedChildren = false;
         mocks.unpublishedChildrenRequests = 0;
         mocks.managedActionListeners = [];
-        mocks.openPublishDialog.mockClear();
+        mocks.openPublicationDialog.mockClear();
         mocks.showWarning.mockClear();
         saves.length = 0;
         stores.hasChanges.set(false);
@@ -421,7 +421,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
             "preview": "off",
             "publish": "on",
             "publishTree": "off",
-            "requestPublish": "off",
             "reset": "hidden:off",
             "save": "off",
             "saveAndClose": "on",
@@ -453,7 +452,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "on",
               "publishTree": "off",
-              "requestPublish": "off",
               "reset": "hidden:off",
               "save": "off",
               "saveAndClose": "on",
@@ -471,7 +469,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "on",
               "publishTree": "off",
-              "requestPublish": "off",
               "reset": "hidden:off",
               "save": "on",
               "saveAndClose": "on",
@@ -505,7 +502,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "on",
               "publishTree": "off",
-              "requestPublish": "off",
               "reset": "hidden:off",
               "save": "off",
               "saveAndClose": "on",
@@ -523,7 +519,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "on",
               "publishTree": "off",
-              "requestPublish": "off",
               "reset": "hidden:off",
               "save": "off",
               "saveAndClose": "on",
@@ -555,7 +550,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
             "preview": "off",
             "publish": "off",
             "publishTree": "off",
-            "requestPublish": "off",
             "reset": "hidden:off",
             "save": "off",
             "saveAndClose": "off",
@@ -583,7 +577,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
             "preview": "off",
             "publish": "off",
             "publishTree": "off",
-            "requestPublish": "off",
             "reset": "hidden:off",
             "save": "off",
             "saveAndClose": "on",
@@ -610,7 +603,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
             "preview": "off",
             "publish": "on",
             "publishTree": "off",
-            "requestPublish": "off",
             "reset": "hidden:off",
             "save": "off",
             "saveAndClose": "on",
@@ -635,7 +627,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
             "preview": "off",
             "publish": "on",
             "publishTree": "off",
-            "requestPublish": "off",
             "reset": "hidden:off",
             "save": "off",
             "saveAndClose": "on",
@@ -660,7 +651,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
             "preview": "off",
             "publish": "off",
             "publishTree": "off",
-            "requestPublish": "off",
             "reset": "hidden:off",
             "save": "off",
             "saveAndClose": "on",
@@ -685,7 +675,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
             "preview": "off",
             "publish": "on",
             "publishTree": "off",
-            "requestPublish": "off",
             "reset": "hidden:off",
             "save": "off",
             "saveAndClose": "on",
@@ -695,7 +684,7 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
         `);
     });
 
-    it('invalid content', async () => {
+    it('invalid content, for a user who can request publishing', async () => {
         mocks.canRequestPublish = true;
         const { actions } = await open({ contentState: 'invalid' });
 
@@ -709,9 +698,8 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
             "move": "on",
             "openRequest": "hidden:off",
             "preview": "off",
-            "publish": "off",
+            "publish": "on",
             "publishTree": "off",
-            "requestPublish": "off",
             "reset": "hidden:off",
             "save": "off",
             "saveAndClose": "on",
@@ -721,8 +709,23 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
         `);
     });
 
+    it('invalid content, for a user who cannot request publishing', async () => {
+        const { actions } = await open({ contentState: 'invalid' });
+
+        expect(describeActions(actions)).toMatchObject({ publish: 'off', publishTree: 'off' });
+    });
+
+    it('offers Publish tree on invalid content with unpublished children to a user who can request', async () => {
+        mocks.canRequestPublish = true;
+        mocks.hasUnpublishedChildren = true;
+        const { actions } = await open({ contentState: 'invalid', summary: { hasChildren: true } });
+
+        expect(describeActions(actions)).toMatchObject({ publish: 'on', publishTree: 'on' });
+    });
+
     it('content without a resolved content type', async () => {
         mocks.hasContentType = false;
+        mocks.canRequestPublish = true;
         const { actions } = await open();
 
         expect(describeActions(actions)).toMatchInlineSnapshot(`
@@ -737,7 +740,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
             "preview": "off",
             "publish": "off",
             "publishTree": "off",
-            "requestPublish": "off",
             "reset": "hidden:off",
             "save": "off",
             "saveAndClose": "on",
@@ -762,7 +764,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
             "preview": "off",
             "publish": "on",
             "publishTree": "off",
-            "requestPublish": "off",
             "reset": "hidden:off",
             "save": "off",
             "saveAndClose": "on",
@@ -797,7 +798,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "on",
               "publishTree": "off",
-              "requestPublish": "off",
               "reset": "hidden:off",
               "save": "off",
               "saveAndClose": "on",
@@ -815,7 +815,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "off",
               "publishTree": "off",
-              "requestPublish": "off",
               "reset": "hidden:off",
               "save": "off",
               "saveAndClose": "on",
@@ -833,7 +832,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "on",
               "publishTree": "off",
-              "requestPublish": "off",
               "reset": "hidden:off",
               "save": "off",
               "saveAndClose": "on",
@@ -862,7 +860,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "on",
               "publishTree": "on",
-              "requestPublish": "off",
               "reset": "hidden:off",
               "save": "off",
               "saveAndClose": "on",
@@ -891,7 +888,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "on",
               "publishTree": "off",
-              "requestPublish": "off",
               "reset": "hidden:off",
               "save": "off",
               "saveAndClose": "on",
@@ -928,7 +924,39 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
         `);
     });
 
-    it('request publish, when the project allows it', async () => {
+    it('offers Publish and Publish tree to a user who can only request publishing', async () => {
+        const permissions = [Permission.CREATE, Permission.MODIFY, Permission.DELETE];
+        mocks.hasUnpublishedChildren = true;
+
+        const withoutRole = await open({ persisted: { permissions }, summary: { hasChildren: true } });
+        const withoutRoleState = describeActions(withoutRole.actions);
+
+        mocks.canRequestPublish = true;
+        const withRole = await open({ persisted: { permissions }, summary: { hasChildren: true } });
+        const withRoleState = describeActions(withRole.actions);
+
+        expect(withoutRoleState).toMatchObject({ publish: 'off', publishTree: 'off' });
+        expect(withRoleState).toMatchObject({ publish: 'on', publishTree: 'on' });
+    });
+
+    it('keeps Publish and Publish tree for that user when the permissions are applied after the state', async () => {
+        const permissions = [Permission.CREATE, Permission.MODIFY, Permission.DELETE];
+        mocks.hasUnpublishedChildren = true;
+
+        const withoutRole = await open({ persisted: { permissions }, summary: { hasChildren: true } });
+        await withoutRole.actions.refreshActions();
+        const withoutRoleState = describeActions(withoutRole.actions);
+
+        mocks.canRequestPublish = true;
+        const withRole = await open({ persisted: { permissions }, summary: { hasChildren: true } });
+        await withRole.actions.refreshActions();
+        const withRoleState = describeActions(withRole.actions);
+
+        expect(withoutRoleState).toMatchObject({ publish: 'off', publishTree: 'off', unpublish: 'off' });
+        expect(withRoleState).toMatchObject({ publish: 'on', publishTree: 'on', unpublish: 'off' });
+    });
+
+    it('offers Publish for requesting unless the content is online, when the project allows it', async () => {
         mocks.canRequestPublish = true;
         const offline = await open();
         const offlineState = describeActions(offline.actions);
@@ -958,7 +986,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "on",
               "publishTree": "off",
-              "requestPublish": "on",
               "reset": "hidden:off",
               "save": "off",
               "saveAndClose": "on",
@@ -976,7 +1003,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "off",
               "publishTree": "off",
-              "requestPublish": "off",
               "reset": "hidden:off",
               "save": "off",
               "saveAndClose": "on",
@@ -994,7 +1020,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "off",
               "publishTree": "on",
-              "requestPublish": "on",
               "reset": "hidden:off",
               "save": "off",
               "saveAndClose": "on",
@@ -1027,7 +1052,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "on",
               "publishTree": "off",
-              "requestPublish": "off",
               "reset": "hidden:off",
               "save": "off",
               "saveAndClose": "on",
@@ -1045,7 +1069,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "on",
               "publishTree": "off",
-              "requestPublish": "off",
               "reset": "hidden:off",
               "save": "off",
               "saveAndClose": "on",
@@ -1093,7 +1116,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "on",
               "publishTree": "off",
-              "requestPublish": "off",
               "reset": "hidden:off",
               "save": "off",
               "saveAndClose": "on",
@@ -1111,7 +1133,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "on",
               "publishTree": "off",
-              "requestPublish": "off",
               "reset": "on",
               "save": "off",
               "saveAndClose": "on",
@@ -1129,7 +1150,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "on",
               "publishTree": "off",
-              "requestPublish": "off",
               "reset": "hidden:off",
               "save": "off",
               "saveAndClose": "on",
@@ -1178,7 +1198,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "on",
               "publishTree": "off",
-              "requestPublish": "off",
               "reset": "hidden:off",
               "save": "off",
               "saveAndClose": "on",
@@ -1196,7 +1215,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "on",
               "publishTree": "off",
-              "requestPublish": "off",
               "reset": "hidden:off",
               "save": "off",
               "saveAndClose": "on",
@@ -1224,7 +1242,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
             "preview": "off",
             "publish": "on",
             "publishTree": "off",
-            "requestPublish": "off",
             "reset": "hidden:off",
             "save": "on",
             "saveAndClose": "on",
@@ -1255,7 +1272,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "on",
               "publishTree": "off",
-              "requestPublish": "off",
               "reset": "hidden:off",
               "save": "off",
               "saveAndClose": "on",
@@ -1273,7 +1289,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "on",
               "publishTree": "off",
-              "requestPublish": "off",
               "reset": "hidden:off",
               "save": "off",
               "saveAndClose": "on",
@@ -1306,7 +1321,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "on",
               "publishTree": "off",
-              "requestPublish": "off",
               "reset": "hidden:off",
               "save": "off",
               "saveAndClose": "on",
@@ -1324,7 +1338,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "off",
               "publishTree": "off",
-              "requestPublish": "off",
               "reset": "hidden:off",
               "save": "off",
               "saveAndClose": "on",
@@ -1362,7 +1375,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "on",
               "publishTree": "off",
-              "requestPublish": "off",
               "reset": "hidden:off",
               "save": "off",
               "saveAndClose": "on",
@@ -1380,7 +1392,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "off",
               "publishTree": "off",
-              "requestPublish": "off",
               "reset": "hidden:off",
               "save": "off",
               "saveAndClose": "on",
@@ -1398,7 +1409,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "on",
               "publishTree": "on",
-              "requestPublish": "off",
               "reset": "hidden:off",
               "save": "off",
               "saveAndClose": "on",
@@ -1428,7 +1438,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
             "preview": "off",
             "publish": "off",
             "publishTree": "off",
-            "requestPublish": "off",
             "reset": "hidden:off",
             "save": "off",
             "saveAndClose": "on",
@@ -1464,7 +1473,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "off",
               "publishTree": "off",
-              "requestPublish": "off",
               "reset": "hidden:off",
               "save": "off",
               "saveAndClose": "on",
@@ -1482,7 +1490,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "off",
               "publishTree": "off",
-              "requestPublish": "off",
               "reset": "hidden:off",
               "save": "off",
               "saveAndClose": "on",
@@ -1500,7 +1507,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "on",
               "publishTree": "off",
-              "requestPublish": "off",
               "reset": "hidden:off",
               "save": "off",
               "saveAndClose": "on",
@@ -1555,7 +1561,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "off",
               "publishTree": "off",
-              "requestPublish": "off",
               "reset": "on",
               "save": "off",
               "saveAndClose": "on",
@@ -1573,7 +1578,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
               "preview": "off",
               "publish": "off",
               "publishTree": "off",
-              "requestPublish": "off",
               "reset": "on",
               "save": "off",
               "saveAndClose": "on",
@@ -1614,7 +1618,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
                   "preview": "off",
                   "publish": "on",
                   "publishTree": "off",
-                  "requestPublish": "off",
                   "reset": "hidden:off",
                   "save": "on",
                   "saveAndClose": "on",
@@ -1632,7 +1635,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
                   "preview": "off",
                   "publish": "on",
                   "publishTree": "off",
-                  "requestPublish": "off",
                   "reset": "hidden:off",
                   "save": "off",
                   "saveAndClose": "on",
@@ -1650,7 +1652,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
                   "preview": "off",
                   "publish": "on",
                   "publishTree": "off",
-                  "requestPublish": "off",
                   "reset": "hidden:off",
                   "save": "off",
                   "saveAndClose": "on",
@@ -1682,7 +1683,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
                 "preview": "off",
                 "publish": "on",
                 "publishTree": "off",
-                "requestPublish": "off",
                 "reset": "hidden:off",
                 "save": "on",
                 "saveAndClose": "on",
@@ -1719,7 +1719,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
                   "preview": "off",
                   "publish": "on",
                   "publishTree": "off",
-                  "requestPublish": "off",
                   "reset": "hidden:off",
                   "save": "on",
                   "saveAndClose": "on",
@@ -1737,7 +1736,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
                   "preview": "off",
                   "publish": "on",
                   "publishTree": "off",
-                  "requestPublish": "off",
                   "reset": "hidden:off",
                   "save": "on",
                   "saveAndClose": "on",
@@ -1756,7 +1754,7 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
 
             expect({
                 state: describeActions(actions),
-                dialogs: mocks.openPublishDialog.mock.calls.length,
+                dialogs: mocks.openPublicationDialog.mock.calls.length,
                 saves: saves.length,
             }).toMatchInlineSnapshot(`
               {
@@ -1773,7 +1771,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
                   "preview": "off",
                   "publish": "on",
                   "publishTree": "off",
-                  "requestPublish": "off",
                   "reset": "hidden:off",
                   "save": "off",
                   "saveAndClose": "on",
@@ -1800,7 +1797,7 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
             expect({
                 saving,
                 saved,
-                dialogs: mocks.openPublishDialog.mock.calls.length,
+                dialogs: mocks.openPublicationDialog.mock.calls.length,
             }).toMatchInlineSnapshot(`
               {
                 "dialogs": 1,
@@ -1815,7 +1812,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
                   "preview": "off",
                   "publish": "on",
                   "publishTree": "off",
-                  "requestPublish": "off",
                   "reset": "hidden:off",
                   "save": "off",
                   "saveAndClose": "on",
@@ -1833,7 +1829,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
                   "preview": "off",
                   "publish": "off",
                   "publishTree": "off",
-                  "requestPublish": "off",
                   "reset": "hidden:off",
                   "save": "on",
                   "saveAndClose": "on",
@@ -1871,7 +1866,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
                   "preview": "off",
                   "publish": "off",
                   "publishTree": "off",
-                  "requestPublish": "off",
                   "reset": "hidden:off",
                   "save": "on",
                   "saveAndClose": "on",
@@ -1889,7 +1883,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
                   "preview": "off",
                   "publish": "on",
                   "publishTree": "off",
-                  "requestPublish": "off",
                   "reset": "hidden:off",
                   "save": "on",
                   "saveAndClose": "on",
@@ -1911,7 +1904,7 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
 
             expect({
                 state: describeActions(actions),
-                dialogs: mocks.openPublishDialog.mock.calls.length,
+                dialogs: mocks.openPublicationDialog.mock.calls.length,
             }).toMatchInlineSnapshot(`
               {
                 "dialogs": 0,
@@ -1926,7 +1919,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
                   "preview": "off",
                   "publish": "on",
                   "publishTree": "off",
-                  "requestPublish": "off",
                   "reset": "hidden:off",
                   "save": "on",
                   "saveAndClose": "on",
@@ -1935,6 +1927,31 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
                 },
               }
             `);
+        });
+
+        it('should open the dialog with invalid content for a user who can request', async () => {
+            mocks.canRequestPublish = true;
+            const { actions, setContentState } = await open();
+
+            setContentState('invalid');
+            actions.getPublishAction().execute();
+            await flush();
+
+            expect(mocks.showWarning).not.toHaveBeenCalled();
+            expect(mocks.openPublicationDialog).toHaveBeenCalledTimes(1);
+        });
+
+        it('should warn instead of marking invalid content as ready, even for a user who can request', async () => {
+            mocks.canRequestPublish = true;
+            const { actions, setContentState } = await open();
+
+            setContentState('invalid');
+            actions.getMarkAsReadyAction().setEnabled(true);
+            actions.getMarkAsReadyAction().execute();
+            await flush();
+
+            expect(mocks.showWarning).toHaveBeenCalledTimes(1);
+            expect(mocks.openPublicationDialog).not.toHaveBeenCalled();
         });
 
         it('should warn instead of publishing invalid content', async () => {
@@ -1947,7 +1964,7 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
 
             expect({
                 warnings: mocks.showWarning.mock.calls.length,
-                dialogs: mocks.openPublishDialog.mock.calls.length,
+                dialogs: mocks.openPublicationDialog.mock.calls.length,
             }).toMatchInlineSnapshot(`
               {
                 "dialogs": 0,
@@ -1970,7 +1987,7 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
             expect({
                 saving,
                 saved,
-                dialogs: mocks.openPublishDialog.mock.calls.length,
+                dialogs: mocks.openPublicationDialog.mock.calls.length,
             }).toMatchInlineSnapshot(`
               {
                 "dialogs": 1,
@@ -1985,7 +2002,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
                   "preview": "off",
                   "publish": "on",
                   "publishTree": "off",
-                  "requestPublish": "off",
                   "reset": "hidden:off",
                   "save": "off",
                   "saveAndClose": "on",
@@ -2003,7 +2019,6 @@ describe('ContentWizardActions (characterization of the legacy rules)', () => {
                   "preview": "off",
                   "publish": "on",
                   "publishTree": "off",
-                  "requestPublish": "off",
                   "reset": "hidden:off",
                   "save": "off",
                   "saveAndClose": "on",
