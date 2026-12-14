@@ -1,3 +1,4 @@
+import { errAsync, okAsync } from 'neverthrow';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ContentId } from '../../../../../app/content/ContentId';
 import type { ContentSummary } from '../../../../../app/content/ContentSummary';
@@ -10,12 +11,14 @@ import {
     removePublicationContents,
 } from './events';
 
-const { mockLoadDebounced, mockClose, mockSessionId, mockFetchContentSummaries } = vi.hoisted(() => ({
-    mockLoadDebounced: vi.fn(),
-    mockClose: vi.fn(),
-    mockSessionId: vi.fn(),
-    mockFetchContentSummaries: vi.fn(),
-}));
+const { mockLoadDebounced, mockClose, mockSessionId, mockFetchContentSummaries, mockResolvePublishDependencies } =
+    vi.hoisted(() => ({
+        mockLoadDebounced: vi.fn(),
+        mockClose: vi.fn(),
+        mockSessionId: vi.fn(),
+        mockFetchContentSummaries: vi.fn(),
+        mockResolvePublishDependencies: vi.fn(),
+    }));
 
 vi.mock('./load', () => ({ loadPublicationDialogDataDebounced: mockLoadDebounced }));
 
@@ -25,6 +28,10 @@ vi.mock('./open', () => ({
 }));
 
 vi.mock('../../../../entities/content', () => ({ fetchContentSummaries: mockFetchContentSummaries }));
+
+vi.mock('../../../../entities/content/api/publish.api', () => ({
+    resolvePublishDependencies: mockResolvePublishDependencies,
+}));
 
 // The path defaults to a top level one named after the id.
 const createItem = (id: string, name = id, path = `/${id}`): ContentSummary =>
@@ -40,6 +47,23 @@ const itemNames = (): string[] => $publicationDialog.get().items.map((item) => i
 
 const excludeChildrenIds = (): string[] => $publicationDialog.get().excludeChildrenIds.map(String);
 
+// The answer of the server about the checks of the items it was asked about.
+const createChecksAnswer = (invalid: string[], inProgress: string[] = [], notPublishable: string[] = []) => ({
+    getInvalid: () => toIds(...invalid),
+    getInProgress: () => toIds(...inProgress),
+    getNotPublishable: () => toIds(...notPublishable),
+});
+
+const rowChecks = (): Record<string, string[]> => {
+    const { invalidIds, inProgressIds, notPublishableIds } = $publicationDialog.get().rowChecks;
+
+    return {
+        invalid: invalidIds.map(String),
+        inProgress: inProgressIds.map(String),
+        notPublishable: notPublishableIds.map(String),
+    };
+};
+
 describe('publication dialog events commands', () => {
     beforeEach(() => {
         mockLoadDebounced.mockReset();
@@ -48,6 +72,8 @@ describe('publication dialog events commands', () => {
         mockSessionId.mockReturnValue(1);
         mockFetchContentSummaries.mockReset();
         mockFetchContentSummaries.mockResolvedValue([]);
+        mockResolvePublishDependencies.mockReset();
+        mockResolvePublishDependencies.mockReturnValue(okAsync(createChecksAnswer([])));
         $publicationDialog.set({
             ...INITIAL_PUBLICATION_DIALOG_STATE,
             open: true,
@@ -167,6 +193,66 @@ describe('publication dialog events commands', () => {
             applyPublicationPermissionChanges(toIds('a'));
 
             expect($publicationDialog.get().items).toBe(items);
+        });
+    });
+
+    describe('the checks of an unticked main item', () => {
+        beforeEach(() => {
+            $publicationDialog.setKey('excludedItemIds', toIds('b'));
+            $publicationDialog.setKey('rowChecks', {
+                invalidIds: toIds('b', 'd0'),
+                inProgressIds: [],
+                notPublishableIds: toIds('b'),
+            });
+        });
+
+        it('should ask for them alone when the item changed, and swap what was known', async () => {
+            mockResolvePublishDependencies.mockReturnValue(okAsync(createChecksAnswer([], ['b', 'x'])));
+
+            applyPublicationContentChanges([createItem('a', 'a2'), createItem('b', 'b2')]);
+
+            await vi.waitFor(() => expect(rowChecks().inProgress).toEqual(['b']));
+            const [params] = mockResolvePublishDependencies.mock.calls[0];
+            expect(params.ids.map(String)).toEqual(['b']);
+            expect(params.excludeChildrenIds.map(String)).toEqual(['b']);
+            expect(rowChecks()).toEqual({ invalid: ['d0'], inProgress: ['b'], notPublishable: [] });
+        });
+
+        it('should ask for them when the permissions of the item changed', async () => {
+            mockResolvePublishDependencies.mockReturnValue(okAsync(createChecksAnswer(['b'], ['b'])));
+
+            applyPublicationPermissionChanges(toIds('b'));
+
+            await vi.waitFor(() => expect(rowChecks().notPublishable).toEqual([]));
+            expect(rowChecks()).toEqual({ invalid: ['d0', 'b'], inProgress: [], notPublishable: [] });
+        });
+
+        it('should ask nothing when what changed is ticked, a dependency or not listed', () => {
+            applyPublicationContentChanges([createItem('a', 'a2'), createItem('d0'), createItem('x')]);
+            applyPublicationPermissionChanges(toIds('a', 'd0', 'x'));
+
+            expect(mockResolvePublishDependencies).not.toHaveBeenCalled();
+        });
+
+        it('should keep what was known when the server does not answer', async () => {
+            const known = $publicationDialog.get().rowChecks;
+            mockResolvePublishDependencies.mockReturnValue(errAsync(new Error('failed')));
+
+            applyPublicationContentChanges([createItem('b', 'b2')]);
+
+            await vi.waitFor(() => expect(mockResolvePublishDependencies).toHaveBeenCalledOnce());
+            await Promise.resolve();
+            expect($publicationDialog.get().rowChecks).toBe(known);
+        });
+
+        it('should leave the dialog alone when it was closed or opened again meanwhile', async () => {
+            const known = $publicationDialog.get().rowChecks;
+            mockSessionId.mockReturnValueOnce(1).mockReturnValue(2);
+
+            applyPublicationContentChanges([createItem('b', 'b2')]);
+
+            await vi.waitFor(() => expect(mockSessionId).toHaveBeenCalledTimes(2));
+            expect($publicationDialog.get().rowChecks).toBe(known);
         });
     });
 

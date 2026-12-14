@@ -49,12 +49,9 @@ export const PublicationItemsStep = (): ReactElement => {
         dependantIds,
         loading,
         excludedDependantIds,
-        appliedExcludedDependantIds,
         requiredDependantIds,
         showExcluded,
-        invalidIds,
-        inProgressIds,
-        notPublishableIds,
+        rowChecks,
     } = useStore($publicationDialog, {
         keys: [
             'tree',
@@ -64,12 +61,9 @@ export const PublicationItemsStep = (): ReactElement => {
             'dependantIds',
             'loading',
             'excludedDependantIds',
-            'appliedExcludedDependantIds',
             'requiredDependantIds',
             'showExcluded',
-            'invalidIds',
-            'inProgressIds',
-            'notPublishableIds',
+            'rowChecks',
         ],
     });
     // Asked for "Include child items" only, which "Publish tree" does not offer.
@@ -91,10 +85,6 @@ export const PublicationItemsStep = (): ReactElement => {
     const allExcludedMessage = useI18n('dialog.dependencies.allExcluded');
 
     const hasDependencies = dependantIds.length > 0;
-    const isDependantStatusKnown = (item: ContentSummary): boolean =>
-        !hasContentIdInIds(item.getContentId(), excludedDependantIds) &&
-        !hasContentIdInIds(item.getContentId(), appliedExcludedDependantIds);
-    const checks = { invalidIds, inProgressIds, notPublishableIds };
     const isOneItemIncluded = items.length - excludedItemIds.length === 1;
 
     // The row of a descendant or of a dependency: both are ticked, unticked and checked alike.
@@ -112,13 +102,10 @@ export const PublicationItemsStep = (): ReactElement => {
                 disabled={loading || hasContentIdInIds(item.getContentId(), requiredDependantIds)}
             />
             <ContentRow.Label action="edit" variant={variant} hideStatus={isStatusColumnShown} />
-            {/* Blank when unticked, and when ticked again but not applied yet. */}
             <ContentRow.Cell interactive={false} className={ITEM_STATUS_CELL_CLASS_NAME}>
-                {isDependantStatusKnown(item) && (
-                    <PublicationItemStatus
-                        blockers={getPublicationItemBlockers(item.getContentId(), checks, capability)}
-                    />
-                )}
+                <PublicationItemStatus
+                    blockers={getPublicationItemBlockers(item.getContentId(), rowChecks, capability)}
+                />
             </ContentRow.Cell>
             <ContentRow.Status className={PUBLISH_STATUS_CELL_CLASS_NAME} />
         </ContentRow>
@@ -164,17 +151,14 @@ export const PublicationItemsStep = (): ReactElement => {
                                         variant="detailed"
                                         hideStatus={isStatusColumnShown}
                                     />
-                                    {/* Blank when unticked: the checks are of what is published. */}
                                     <ContentRow.Cell interactive={false} className={ITEM_STATUS_CELL_CLASS_NAME}>
-                                        {isIncluded && (
-                                            <PublicationItemStatus
-                                                blockers={getPublicationItemBlockers(
-                                                    item.getContentId(),
-                                                    checks,
-                                                    capability,
-                                                )}
-                                            />
-                                        )}
+                                        <PublicationItemStatus
+                                            blockers={getPublicationItemBlockers(
+                                                item.getContentId(),
+                                                rowChecks,
+                                                capability,
+                                            )}
+                                        />
                                     </ContentRow.Cell>
                                     <ContentRow.Status className={PUBLISH_STATUS_CELL_CLASS_NAME} />
                                 </ContentRow>

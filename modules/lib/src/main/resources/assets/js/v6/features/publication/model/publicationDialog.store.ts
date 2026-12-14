@@ -31,6 +31,13 @@ export type PublicationCheckCounts = {
     notPublishable: number;
 };
 
+/** The items that fail each check. One that is both invalid and in progress is invalid only. */
+export type PublicationChecks = {
+    invalidIds: ContentId[];
+    inProgressIds: ContentId[];
+    notPublishableIds: ContentId[];
+};
+
 /** What stands in the way of publishing one item. */
 export type PublicationItemBlocker = 'invalid' | 'in-progress' | 'no-permission';
 
@@ -94,6 +101,9 @@ export type PublicationDialogStore = {
     invalidIds: ContentId[];
     inProgressIds: ContentId[];
     notPublishableIds: ContentId[];
+
+    // Checks of every row, ticked or not: what its status says
+    rowChecks: PublicationChecks;
 
     // Items that have something to publish, whatever is unticked
     publishableIds: ContentId[];
@@ -161,6 +171,9 @@ export const INITIAL_PUBLICATION_DIALOG_STATE: PublicationDialogStore = {
     invalidIds: [],
     inProgressIds: [],
     notPublishableIds: [],
+
+    // Checks of every row, ticked or not: what its status says
+    rowChecks: { invalidIds: [], inProgressIds: [], notPublishableIds: [] },
 
     // Items that have something to publish, whatever is unticked
     publishableIds: [],
@@ -311,17 +324,13 @@ export function getPublicationExcludableIds(ids: ContentId[], state: Publication
 }
 
 /**
- * What stands in the way of publishing the item, by the checks of the applied selection.
- * Empty when nothing does. Who can only request publishing is not held back by what they
- * cannot publish, so that is no blocker for them.
+ * What stands in the way of publishing the item, by the given checks. Empty when nothing
+ * does. Who can only request publishing is not held back by what they cannot publish, so
+ * that is no blocker for them.
  */
 export function getPublicationItemBlockers(
     id: ContentId,
-    {
-        invalidIds,
-        inProgressIds,
-        notPublishableIds,
-    }: Pick<PublicationDialogStore, 'invalidIds' | 'inProgressIds' | 'notPublishableIds'>,
+    { invalidIds, inProgressIds, notPublishableIds }: PublicationChecks,
     capability: PublicationCapability,
 ): PublicationItemBlocker[] {
     const blockers: PublicationItemBlocker[] = [];

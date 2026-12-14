@@ -357,6 +357,55 @@ describe('publication dialog load commands', () => {
             expect($publicationDialog.get().notPublishableIds).toEqual([ids[1]]);
         });
 
+        it('should store the checks of every row, from the answer without exclusions', async () => {
+            const ids = createIds(3);
+            exclude([ids[2]]);
+            mockResolvePublishDependencies
+                .mockReturnValueOnce(okAsync(createResolved(ids, [], [ids[0], ids[1]], [ids[1], ids[2]], [ids[2]])))
+                .mockReturnValueOnce(okAsync(createResolved([ids[0], ids[1]], [], [ids[0]], [ids[1]])));
+
+            await loadPublicationDialogData();
+
+            const { rowChecks, invalidIds } = $publicationDialog.get();
+            expect(rowChecks).toEqual({
+                invalidIds: [ids[1], ids[2]],
+                inProgressIds: [ids[0]],
+                notPublishableIds: [ids[2]],
+            });
+            expect(invalidIds).toEqual([ids[1]]);
+        });
+
+        it('should keep the checks last known of an unticked item', async () => {
+            const b = new ContentId('b');
+            openWith('a', 'b');
+            mockResolvePublishDependencies.mockReturnValue(okAsync(createResolved([], [], [], [b], [b])));
+            await loadPublicationDialogData();
+
+            $publicationDialog.setKey('excludedItemIds', [b]);
+            mockResolved([]);
+            await loadPublicationDialogData();
+
+            const { rowChecks, invalidIds } = $publicationDialog.get();
+            expect(rowChecks).toEqual({ invalidIds: [b], inProgressIds: [], notPublishableIds: [b] });
+            expect(invalidIds).toEqual([]);
+        });
+
+        it('should take the checks of an unticked item from the answer once a ticked one requires it', async () => {
+            const b = new ContentId('b');
+            openWith('a', 'b');
+            $publicationDialog.setKey('excludedItemIds', [b]);
+            $publicationDialog.setKey('rowChecks', { invalidIds: [b], inProgressIds: [], notPublishableIds: [] });
+            mockResolvePublishDependencies.mockReturnValue(okAsync(createResolved([b], [b], [b])));
+
+            await loadPublicationDialogData();
+
+            expect($publicationDialog.get().rowChecks).toEqual({
+                invalidIds: [],
+                inProgressIds: [b],
+                notPublishableIds: [],
+            });
+        });
+
         it('should store which items have something to publish, from the answer without exclusions', async () => {
             const ids = createIds(3);
             exclude([ids[2]]);

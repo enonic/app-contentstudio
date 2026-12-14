@@ -5,6 +5,7 @@
 import { okAsync, type ResultAsync } from 'neverthrow';
 import type { AppError } from '@enonic/ui-utils';
 import type { ContentId } from '../../../../../app/content/ContentId';
+import type { ResolvePublishDependenciesResult } from '../../../../../app/resource/ResolvePublishDependenciesResult';
 import { findIdsByParents } from '../../../../entities/content/api/publish.api';
 import {
     createDependantWindowLoader,
@@ -22,6 +23,7 @@ import {
     $publicationDialog,
     getPublicationIncludedItems,
     getPublicationListedIds,
+    type PublicationChecks,
     type PublicationDialogStore,
 } from '../publicationDialog.store';
 
@@ -121,6 +123,7 @@ export async function loadPublicationDialogData(): Promise<void> {
             invalidIds,
             inProgressIds: minResult.getInProgress().filter((id) => !hasContentIdInIds(id, invalidIds)),
             notPublishableIds: minResult.getNotPublishable(),
+            rowChecks: resolveRowChecks(maxResult, excludedItemIds),
             publishableIds: maxResult.getPublishable().filter((id) => !hasContentIdInIds(id, hiddenIds)),
             schedulable: minResult.isSchedulable(),
             ...pruneExclusions(allListedIds, dependantIds, requiredDependantIds, moreExcludedIds),
@@ -182,6 +185,26 @@ function patchDialog(patch: Partial<PublicationDialogStore>): void {
 
 function markLoadFailed(): void {
     patchDialog({ loading: false, failed: true });
+}
+
+// The checks of every row. The answer without exclusions tells of the ticked items and of every
+// dependency; an unticked item it does not reach keeps what was last known of it.
+function resolveRowChecks(
+    maxResult: ResolvePublishDependenciesResult,
+    excludedItemIds: ContentId[],
+): PublicationChecks {
+    const { rowChecks } = $publicationDialog.get();
+    const dependantIds = maxResult.getDependants();
+    const invalidIds = maxResult.getInvalid();
+    const inProgressIds = maxResult.getInProgress().filter((id) => !hasContentIdInIds(id, invalidIds));
+    const isKept = (id: ContentId): boolean =>
+        hasContentIdInIds(id, excludedItemIds) && !hasContentIdInIds(id, dependantIds);
+
+    return {
+        invalidIds: [...invalidIds, ...rowChecks.invalidIds.filter(isKept)],
+        inProgressIds: [...inProgressIds, ...rowChecks.inProgressIds.filter(isKept)],
+        notPublishableIds: [...maxResult.getNotPublishable(), ...rowChecks.notPublishableIds.filter(isKept)],
+    };
 }
 
 // Dependencies the server no longer reaches and the user did not untick: they were only needed

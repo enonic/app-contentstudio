@@ -1,9 +1,11 @@
 // Commands that bring into the publication dialog what changed on the server while it is
 // open. Only the main items are patched here; everything else on screen comes with the reload.
+// The reload leaves the unticked main items out, so their checks are asked for here.
 
 import type { ContentId } from '../../../../../app/content/ContentId';
 import type { ContentSummary } from '../../../../../app/content/ContentSummary';
 import { fetchContentSummaries } from '../../../../entities/content';
+import { resolvePublishDependencies } from '../../../../entities/content/api/publish.api';
 import { hasContentById, hasContentIdInIds } from '../../../../shared/lib/cms/content/ids';
 import { findContentIdsWithCreatedDescendants } from '../../../../shared/lib/cms/content/paths';
 import { patchContentItemsByContentId } from '../../../../shared/lib/cms/content/trackedItems';
@@ -29,6 +31,7 @@ export function applyPublicationContentChanges(changed: readonly ContentSummary[
     const isMainItemChanged = patchItems(changed);
 
     if (isMainItemChanged || isDependencyChanged || isChildChanged) loadPublicationDialogDataDebounced();
+    void refreshUntickedItemChecks(changed.map((item) => item.getContentId()));
 }
 
 /**
@@ -50,6 +53,7 @@ export function applyPublicationPermissionChanges(changedIds: readonly ContentId
     const isListed = (id: ContentId): boolean => hasContentById(id, state.items) || hasContentIdInIds(id, listedIds);
 
     if (changedIds.some(isListed)) loadPublicationDialogDataDebounced();
+    void refreshUntickedItemChecks(changedIds);
 }
 
 /**
@@ -102,6 +106,37 @@ function getItemsWithChildren(state: PublicationDialogStore): ContentSummary[] {
     return getPublicationIncludedItems(state).filter(
         (item) => !hasContentIdInIds(item.getContentId(), state.excludeChildrenIds),
     );
+}
+
+// Asks for the checks of the unticked main items among the given ones, alone, and swaps what
+// was known of them. Does nothing when none is unticked, or when the server does not answer.
+async function refreshUntickedItemChecks(changedIds: readonly ContentId[]): Promise<void> {
+    const { excludedItemIds } = $publicationDialog.get();
+    const ids = changedIds.filter((id) => hasContentIdInIds(id, excludedItemIds));
+    if (ids.length === 0) return;
+
+    const sessionId = getPublicationDialogSessionId();
+    const resolved = await resolvePublishDependencies({ ids, excludeChildrenIds: ids });
+
+    // The dialog was closed or opened again meanwhile: its state is no longer ours to touch.
+    if (resolved.isErr() || sessionId !== getPublicationDialogSessionId()) return;
+
+    const { rowChecks } = $publicationDialog.get();
+    const isAsked = (id: ContentId): boolean => hasContentIdInIds(id, ids);
+    const isOther = (id: ContentId): boolean => !isAsked(id);
+    const invalidIds = resolved.value.getInvalid().filter(isAsked);
+    const inProgressIds = resolved.value
+        .getInProgress()
+        .filter((id) => isAsked(id) && !hasContentIdInIds(id, invalidIds));
+
+    $publicationDialog.setKey('rowChecks', {
+        invalidIds: [...rowChecks.invalidIds.filter(isOther), ...invalidIds],
+        inProgressIds: [...rowChecks.inProgressIds.filter(isOther), ...inProgressIds],
+        notPublishableIds: [
+            ...rowChecks.notPublishableIds.filter(isOther),
+            ...resolved.value.getNotPublishable().filter(isAsked),
+        ],
+    });
 }
 
 // Swaps the main items for their new version among the given ones. Tells whether any was swapped.
