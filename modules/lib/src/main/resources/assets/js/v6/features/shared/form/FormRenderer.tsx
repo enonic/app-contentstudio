@@ -19,6 +19,7 @@ type FormRendererOwnProps = {
     applicationKey?: ApplicationKey;
     excludeInputTypes?: readonly string[];
     revealFreshOccurrences?: boolean;
+    freshOccurrencesKey?: string | number;
 };
 
 type FormRendererProps = FormScope & FormRendererOwnProps;

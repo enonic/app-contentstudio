@@ -33,6 +33,7 @@ import {
     $invalidComponentPaths,
     $invalidTabs,
     $dataServerErrorEntries,
+    $freshOccurrencesKey,
     $validationVisibility,
     clearAttachmentServerError,
     clearServerErrorsAtPath,
@@ -40,6 +41,7 @@ import {
     escalateVisibility,
     flushValidation,
     initializeValidation,
+    markFormSaved,
     resetValidation,
     setServerValidationErrors,
 } from './wizardValidation.store';
@@ -372,6 +374,20 @@ describe('wizardValidation.store', () => {
             escalateVisibility('none');
 
             expect($validationVisibility.get()).toBe('interactive');
+        });
+    });
+
+    describe('markFormSaved', () => {
+        it('should show all errors and change the fresh occurrences key on every save', () => {
+            const key = $freshOccurrencesKey.get();
+
+            markFormSaved();
+            expect($validationVisibility.get()).toBe('all');
+            expect($freshOccurrencesKey.get()).not.toBe(key);
+
+            const keyAfterFirstSave = $freshOccurrencesKey.get();
+            markFormSaved();
+            expect($freshOccurrencesKey.get()).not.toBe(keyAfterFirstSave);
         });
     });
 
