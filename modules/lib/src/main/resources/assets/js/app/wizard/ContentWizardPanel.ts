@@ -52,6 +52,7 @@ import {
     $generalServerErrorMessages,
     escalateVisibility,
     initializeValidation,
+    markFormSaved,
     setServerValidationErrors,
 } from '../../v6/pages/wizard/model/wizardValidation.store';
 import { type PreviewToolbarElement } from '../../v6/widgets/preview-panel/ui/PreviewToolbar';
@@ -1486,7 +1487,7 @@ export class ContentWizardPanel extends WizardPanel<Content> {
     postUpdatePersistedItem(persistedItem: Content): Q.Promise<Content> {
         // set the new property set to the form so that we receive change events
         // should happen before resetWizard which clears dirty state on inputs
-        escalateVisibility('all');
+        markFormSaved();
         // Use the server-saved item — the update is re-validated server-side and
         // carries fresh validationErrors. getCurrentItem() is the in-memory draft
         // built from the form and has none, which would wipe the errors on save.

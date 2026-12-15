@@ -27,8 +27,8 @@ importers:
         specifier: ^10.0.0
         version: 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4)
       '@enonic/input-types':
-        specifier: ^0.7.0
-        version: 0.7.0(@dnd-kit/core@6.3.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@dnd-kit/sortable@10.0.0(@dnd-kit/core@6.3.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4))(@enonic/ui-utils@0.7.0(neverthrow@8.2.0))(@enonic/ui@1.7.1(@radix-ui/react-slot@1.4.0(@types/react@19.2.14)(react@19.2.4))(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tw-animate-css@1.4.0))(@types/react@19.2.14)(focus-trap-react@12.0.4(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(preact@11.2.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+        specifier: ^0.8.0
+        version: 0.8.0(@dnd-kit/core@6.3.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@dnd-kit/sortable@10.0.0(@dnd-kit/core@6.3.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4))(@enonic/ui-utils@0.8.0(neverthrow@8.2.0))(@enonic/ui@1.7.1(@radix-ui/react-slot@1.4.0(@types/react@19.2.14)(react@19.2.4))(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tw-animate-css@1.4.0))(@types/react@19.2.14)(focus-trap-react@12.0.4(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(preact@11.2.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@enonic/page-editor':
         specifier: 2.0.3
         version: 2.0.3
@@ -36,14 +36,14 @@ importers:
         specifier: ^1.7.1
         version: 1.7.1(@radix-ui/react-slot@1.4.0(@types/react@19.2.14)(react@19.2.4))(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tw-animate-css@1.4.0)
       '@enonic/ui-kit':
-        specifier: ^0.7.0
-        version: 0.7.0(@enonic/ui@1.7.1(@radix-ui/react-slot@1.4.0(@types/react@19.2.14)(react@19.2.4))(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tw-animate-css@1.4.0))(@types/react@19.2.14)(neverthrow@8.2.0)(preact@11.2.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+        specifier: ^0.8.0
+        version: 0.8.0(@enonic/ui@1.7.1(@radix-ui/react-slot@1.4.0(@types/react@19.2.14)(react@19.2.4))(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tw-animate-css@1.4.0))(@types/react@19.2.14)(neverthrow@8.2.0)(preact@11.2.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@enonic/ui-types':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
       '@enonic/ui-utils':
-        specifier: ^0.7.0
-        version: 0.7.0(neverthrow@8.2.0)
+        specifier: ^0.8.0
+        version: 0.8.0(neverthrow@8.2.0)
       '@nanostores/preact':
         specifier: ^1.0.0
         version: 1.1.0(nanostores@1.5.5)(preact@11.2.0)
@@ -262,14 +262,14 @@ packages:
   '@emnapi/wasi-threads@2.2.0':
     resolution: {integrity: sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw==}
 
-  '@enonic/input-types@0.7.0':
-    resolution: {integrity: sha512-esQH8dGWj829HaaY9jBVvPnzKFNXGR0qhVjv7FFGuMCW/Tdw9Ri7QqeU0EWRfqIFmLa49Yb9YtNj8k4isM2CxA==}
+  '@enonic/input-types@0.8.0':
+    resolution: {integrity: sha512-rZ+JIx312cYb1t99PmWAAMN0rBNFUSUwQSUt8uz+rrmi2Axgw9tWn2YoUc9aYJkJ4AycyHtyjQL5od1O57Ma6A==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       '@dnd-kit/core': ^6.3.1
       '@dnd-kit/sortable': ^10.0.0
-      '@enonic/ui': ^1.5.0
-      '@enonic/ui-utils': ^0.7.0
+      '@enonic/ui': ^1.7.1
+      '@enonic/ui-utils': ^0.8.0
       focus-trap-react: ^12.0.0
       preact: '>=10.0.0'
       react: ^19.0.0
@@ -286,11 +286,11 @@ packages:
     resolution: {integrity: sha512-a7w3xhIbHOabKwjKacBRbf7pa+58ARjn1osloNK43uhfjLSghvj3kXAFg5tw/SGxG7GUf12ZVdngqsc2SsnWlw==}
     engines: {node: '>= 24.16.0', pnpm: '>= 11.4.0'}
 
-  '@enonic/ui-kit@0.7.0':
-    resolution: {integrity: sha512-3RSJt/M4TFCBR6z7l5aLNSM9YGmbipbc37ZSOzLGScgvcV4iRx+JYcl0ev9NBWhDCR+EhYM4NQ6rEv9QnpoUEA==}
+  '@enonic/ui-kit@0.8.0':
+    resolution: {integrity: sha512-VbA1DKq6e2sBKlUueti4P1+kfJ83cm4BWRtfBVh2U4syc2Czx2a5DXcZ8vW2X26n8lkfnXJVjQSgZDFX+YybLw==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
-      '@enonic/ui': ^1.5.0
+      '@enonic/ui': ^1.7.1
       preact: '>=10.0.0'
       react: ^19.0.0
       react-dom: ^19.0.0
@@ -302,12 +302,12 @@ packages:
       react-dom:
         optional: true
 
-  '@enonic/ui-types@0.7.0':
-    resolution: {integrity: sha512-rwjR8jZSz9dXgiinCyyCE1GdPEnJTPBVBVnky0D7DBpKZbmdqRJyvNpLTeEYNCg0n4WwDNyc5G8lGS9vqdm/Zw==}
+  '@enonic/ui-types@0.8.0':
+    resolution: {integrity: sha512-T0AdjP1uLfdBgxiVhEEpTz664ZZPA0eLvjAYV8NYPDhSYDyq3wMyIkoRRY/7mXJDEDprw18LPJLlWDcrgBDa4w==}
     engines: {node: '>=22.12.0'}
 
-  '@enonic/ui-utils@0.7.0':
-    resolution: {integrity: sha512-3ttir2+OrVASYFrwECgSVUXPXfzKMW/97VC3TyMHN3laebarvT5ELqTKR75zqlsLHQ8rwTCBr/3tKG/yvFRoWg==}
+  '@enonic/ui-utils@0.8.0':
+    resolution: {integrity: sha512-mx3MbCJkVb6Kwh5yGNwVdRw4uU6gWec+A/OCeCUm4tc35SXFEmtzJIeN2Rcr02XWLYxInPo7m5w+Y2g85OrbmQ==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       neverthrow: ^8.2.0
@@ -3166,13 +3166,13 @@ snapshots:
       tslib: 2.9.1
     optional: true
 
-  '@enonic/input-types@0.7.0(@dnd-kit/core@6.3.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@dnd-kit/sortable@10.0.0(@dnd-kit/core@6.3.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4))(@enonic/ui-utils@0.7.0(neverthrow@8.2.0))(@enonic/ui@1.7.1(@radix-ui/react-slot@1.4.0(@types/react@19.2.14)(react@19.2.4))(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tw-animate-css@1.4.0))(@types/react@19.2.14)(focus-trap-react@12.0.4(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(preact@11.2.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
+  '@enonic/input-types@0.8.0(@dnd-kit/core@6.3.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(@dnd-kit/sortable@10.0.0(@dnd-kit/core@6.3.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4))(@enonic/ui-utils@0.8.0(neverthrow@8.2.0))(@enonic/ui@1.7.1(@radix-ui/react-slot@1.4.0(@types/react@19.2.14)(react@19.2.4))(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tw-animate-css@1.4.0))(@types/react@19.2.14)(focus-trap-react@12.0.4(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(preact@11.2.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
     dependencies:
       '@dnd-kit/core': 6.3.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@dnd-kit/sortable': 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4)
       '@enonic/ui': 1.7.1(@radix-ui/react-slot@1.4.0(@types/react@19.2.14)(react@19.2.4))(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tw-animate-css@1.4.0)
-      '@enonic/ui-types': 0.7.0
-      '@enonic/ui-utils': 0.7.0(neverthrow@8.2.0)
+      '@enonic/ui-types': 0.8.0
+      '@enonic/ui-utils': 0.8.0(neverthrow@8.2.0)
       focus-trap-react: 12.0.4(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       lucide-react: 1.86.0(@types/react@19.2.14)(react@19.2.4)
     optionalDependencies:
@@ -3186,11 +3186,11 @@ snapshots:
     dependencies:
       nanostores: 1.5.5
 
-  '@enonic/ui-kit@0.7.0(@enonic/ui@1.7.1(@radix-ui/react-slot@1.4.0(@types/react@19.2.14)(react@19.2.4))(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tw-animate-css@1.4.0))(@types/react@19.2.14)(neverthrow@8.2.0)(preact@11.2.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
+  '@enonic/ui-kit@0.8.0(@enonic/ui@1.7.1(@radix-ui/react-slot@1.4.0(@types/react@19.2.14)(react@19.2.4))(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tw-animate-css@1.4.0))(@types/react@19.2.14)(neverthrow@8.2.0)(preact@11.2.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
     dependencies:
       '@enonic/ui': 1.7.1(@radix-ui/react-slot@1.4.0(@types/react@19.2.14)(react@19.2.4))(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tw-animate-css@1.4.0)
-      '@enonic/ui-types': 0.7.0
-      '@enonic/ui-utils': 0.7.0(neverthrow@8.2.0)
+      '@enonic/ui-types': 0.8.0
+      '@enonic/ui-utils': 0.8.0(neverthrow@8.2.0)
       lucide-react: 1.86.0(@types/react@19.2.14)(react@19.2.4)
     optionalDependencies:
       preact: 11.2.0
@@ -3200,11 +3200,11 @@ snapshots:
       - '@types/react'
       - neverthrow
 
-  '@enonic/ui-types@0.7.0': {}
+  '@enonic/ui-types@0.8.0': {}
 
-  '@enonic/ui-utils@0.7.0(neverthrow@8.2.0)':
+  '@enonic/ui-utils@0.8.0(neverthrow@8.2.0)':
     dependencies:
-      '@enonic/ui-types': 0.7.0
+      '@enonic/ui-types': 0.8.0
     optionalDependencies:
       neverthrow: 8.2.0
 

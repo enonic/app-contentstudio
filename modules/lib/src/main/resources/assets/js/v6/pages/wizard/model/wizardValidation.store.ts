@@ -53,6 +53,8 @@ import { SiteConfiguratorDescriptor } from '../../../features/shared/form/input-
 
 export const $validationVisibility = atom<ValidationVisibility>('none');
 
+export const $freshOccurrencesKey = atom(0);
+
 // Tracks which tabs have invalid forms. Values are tab keys: 'content', 'page', or mixin name.
 export const $invalidTabs = atom<ReadonlySet<string>>(new Set());
 
@@ -390,6 +392,11 @@ export function initializeValidation(isNew: boolean): void {
     $validationVisibility.set(isNew ? 'interactive' : 'all');
     setupSubscriptions();
     runValidation();
+}
+
+export function markFormSaved(): void {
+    escalateVisibility('all');
+    $freshOccurrencesKey.set($freshOccurrencesKey.get() + 1);
 }
 
 export function escalateVisibility(mode: ValidationVisibility): void {
