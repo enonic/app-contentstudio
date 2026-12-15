@@ -1,18 +1,26 @@
 // Commands that change what the user entered in the fields of the publication dialog's
-// second step. They only keep the values; nothing is checked or sent here.
+// second step. They keep the values; nothing is checked or sent here.
 
 import type { PrincipalOption } from '../../../shared/selectors/principal';
-import { $publicationFields } from '../publicationFields.store';
+import { $publicationFieldStates, $publicationFields } from '../publicationFields.store';
 
 /** Keeps whether the user ticked "Assign to". The assignees stay as they are. */
 export function setPublicationAssignChecked(checked: boolean): void {
     $publicationFields.setKey('assignChecked', checked);
 }
 
-/** Replaces the assignees with the given ones: their keys, and what they were picked with. */
+/**
+ * Replaces the assignees with the given ones: their keys, and what they were picked with.
+ * Picking someone while the field is required ticks it, so the request stays chosen once
+ * the field is a choice again.
+ */
 export function setPublicationAssignees(assignees: readonly PrincipalOption[]): void {
+    const fields = $publicationFields.get();
+    const isRequired = $publicationFieldStates.get().assign.required;
+
     $publicationFields.set({
-        ...$publicationFields.get(),
+        ...fields,
+        assignChecked: fields.assignChecked || (isRequired && assignees.length > 0),
         assigneeIds: assignees.map(({ id }) => id),
         assignees: [...assignees],
     });
