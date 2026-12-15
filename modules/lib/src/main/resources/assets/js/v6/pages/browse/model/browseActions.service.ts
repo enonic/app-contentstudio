@@ -81,7 +81,10 @@ function checkChildrenAllowed(id: number, facts: BrowseActionFacts): void {
     );
 }
 
-/** Whether any item has unpublished descendants; `undefined` when not asked or when the check fails. */
+/**
+ * Whether any item has unpublished descendants; `undefined` when not asked. A check that fails
+ * answers `true`: "Publish tree" stays offered, and the dialog tells when there is nothing to publish.
+ */
 function fetchUnpublishedChildren(items: readonly ContentSummary[]): ResultAsync<boolean | undefined, never> {
     if (!needsUnpublishedChildrenCheck(items)) return okAsync(undefined);
 
@@ -89,7 +92,7 @@ function fetchUnpublishedChildren(items: readonly ContentSummary[]): ResultAsync
         .map((result): boolean | undefined => [...result.values()].some(Boolean))
         .orElse((error) => {
             handleError(error);
-            return okAsync(undefined);
+            return okAsync(true);
         });
 }
 

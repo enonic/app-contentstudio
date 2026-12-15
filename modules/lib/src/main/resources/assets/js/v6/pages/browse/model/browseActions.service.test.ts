@@ -206,7 +206,7 @@ describe('browseActions.service', () => {
         expect($browseActionFacts.get().hasUnpublishedChildren).toBeUndefined();
     });
 
-    it('should still write the permissions when the unpublished children check fails', async () => {
+    it('should still write the permissions, and count on unpublished children, when their check fails', async () => {
         start();
         const item = createItem('a');
         const error = new Error('failed');
@@ -220,7 +220,7 @@ describe('browseActions.service', () => {
         expect(mocks.handleError).toHaveBeenCalledWith(error);
         expect($browseActionFacts.get().items).toEqual([item]);
         expect($browseActionFacts.get().permissions).toEqual(['CREATE', 'PUBLISH']);
-        expect($browseActionFacts.get().hasUnpublishedChildren).toBeUndefined();
+        expect($browseActionFacts.get().hasUnpublishedChildren).toBe(true);
     });
 
     it('should not ask again when the store hands out the same items in a new array', async () => {
