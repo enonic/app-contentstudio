@@ -1,7 +1,7 @@
 // Footer of the publication dialog: the navigation between the steps, and the button that
 // submits on the last one. Laid out for desktop only.
 
-import { Button, cn, Stepper } from '@enonic/ui';
+import { Button, cn, Dialog, Stepper } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
 import { LoaderCircle } from 'lucide-react';
 import { type ReactElement } from 'react';
@@ -85,14 +85,16 @@ function SubmitButton(): ReactElement {
     const isSending = submitting === 'request';
 
     return (
-        <Button
-            size="lg"
-            variant="solid"
-            disabled={!isSubmitAllowed}
-            onClick={submitPublicationDialog}
-            label={labels[action]}
-            startIcon={isSending ? LoaderCircle : undefined}
-            startIconClassName={isSending ? 'animate-spin' : undefined}
-        />
+        <Dialog.Shortcut asChild>
+            <Button
+                size="lg"
+                variant="solid"
+                disabled={!isSubmitAllowed}
+                onClick={submitPublicationDialog}
+                label={labels[action]}
+                startIcon={isSending ? LoaderCircle : undefined}
+                startIconClassName={isSending ? 'animate-spin' : undefined}
+            />
+        </Dialog.Shortcut>
     );
 }
