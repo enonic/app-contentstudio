@@ -5,7 +5,7 @@ import type { ContentId } from '../../../../../app/content/ContentId';
 import { $config } from '../../../../shared/config/config.store';
 import { withIdExcluded } from '../../../../shared/lib/cms/content/draftSelection';
 import { hasContentById } from '../../../../shared/lib/cms/content/ids';
-import { $publicationDialog, getPublicationListedSummaries } from '../publicationDialog.store';
+import { $publicationDialog } from '../publicationDialog.store';
 import { loadPublicationDialogData } from './load';
 
 /**
@@ -26,36 +26,21 @@ export function setPublicationItemIncluded(id: ContentId, included: boolean): vo
 /**
  * Includes or leaves out the children of one item and resolves the dependencies again.
  * Unlike the dependency selection, this is applied at once.
+ * A child listed before as a dependency is unticked by default: the load ticks it as its siblings.
  */
 export function setPublicationItemChildrenIncluded(id: ContentId, included: boolean): void {
-    const { excludeChildrenIds } = $publicationDialog.get();
+    const state = $publicationDialog.get();
+    const { excludeChildrenIds, childrenToTickRootIds } = state;
     const next = withIdExcluded(excludeChildrenIds, id, !included);
 
     if (next === excludeChildrenIds) return;
 
-    $publicationDialog.setKey('excludeChildrenIds', next);
-    if (included && $config.get().excludeDependencies) tickListedChildren(id);
-    void loadPublicationDialogData();
-}
-
-// *
-// * Internal
-// *
-
-// A child listed before as a dependency is unticked by default: it is ticked as its siblings.
-function tickListedChildren(parentId: ContentId): void {
-    const state = $publicationDialog.get();
-    const { items, excludedDependantIds, appliedExcludedDependantIds } = state;
-    const dependants = getPublicationListedSummaries(state);
-    const parentPath = items.find((item) => item.getContentId().equals(parentId))?.getPath();
-    if (parentPath == null) return;
-
-    const isNoChild = (id: ContentId): boolean =>
-        !dependants.some((item) => item.getContentId().equals(id) && item.getPath().isDescendantOf(parentPath));
+    const isTicking = included && $config.get().excludeDependencies;
 
     $publicationDialog.set({
         ...state,
-        excludedDependantIds: excludedDependantIds.filter(isNoChild),
-        appliedExcludedDependantIds: appliedExcludedDependantIds.filter(isNoChild),
+        excludeChildrenIds: next,
+        childrenToTickRootIds: isTicking ? [...childrenToTickRootIds, id] : childrenToTickRootIds,
     });
+    void loadPublicationDialogData();
 }

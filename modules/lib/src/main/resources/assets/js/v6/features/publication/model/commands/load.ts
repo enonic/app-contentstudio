@@ -40,7 +40,7 @@ export async function loadPublicationDialogData(): Promise<void> {
 
     const currentRun = ++runId;
     const state = $publicationDialog.get();
-    const { tree, excludedItemIds, appliedExcludedDependantIds, hiddenDependantIds } = state;
+    const { tree, excludedItemIds, hiddenDependantIds } = state;
     const listedIds = getPublicationListedIds(state);
     const ids = getPublicationIncludedItems(state).map((item) => item.getContentId());
     const excludeChildrenIds = state.excludeChildrenIds.filter((id) => hasContentIdInIds(id, ids));
@@ -57,6 +57,18 @@ export async function loadPublicationDialogData(): Promise<void> {
             tree || isExcludedByDefault
                 ? findIdsByParents(ids.filter((id) => !hasContentIdInIds(id, excludeChildrenIds)))
                 : okAsync<DescendantsByRoot, AppError>(new Map());
+
+        // The children just included are unticked no more. Known before the dependencies are
+        // resolved, so the server is asked with what is left.
+        if (state.childrenToTickRootIds.length > 0) {
+            const childrenByRoot = await descendantsRequest;
+            if (currentRun !== runId) return;
+            if (childrenByRoot.isErr()) return markLoadFailed();
+
+            tickPendingChildren(childrenByRoot.value);
+        }
+
+        const { appliedExcludedDependantIds } = $publicationDialog.get();
 
         // ? Every unticked item is sent as excluded: which of them a ticked one requires is only
         // ? known by the answer.
@@ -191,6 +203,20 @@ function patchDialog(patch: Partial<PublicationDialogStore>): void {
 
 function markLoadFailed(): void {
     patchDialog({ loading: false, failed: true });
+}
+
+// Ticks the children of the items waiting for it, on screen and in the applied selection.
+// An item that no longer brings its children along is not among the roots: nothing is ticked.
+function tickPendingChildren(descendantsByRoot: DescendantsByRoot): void {
+    const { childrenToTickRootIds, excludedDependantIds, appliedExcludedDependantIds } = $publicationDialog.get();
+    const childIds = childrenToTickRootIds.flatMap((id) => descendantsByRoot.get(id.toString()) ?? []);
+    const isNoChild = (id: ContentId): boolean => !hasContentIdInIds(id, childIds);
+
+    patchDialog({
+        childrenToTickRootIds: [],
+        excludedDependantIds: excludedDependantIds.filter(isNoChild),
+        appliedExcludedDependantIds: appliedExcludedDependantIds.filter(isNoChild),
+    });
 }
 
 // The checks of every row. The answer without exclusions tells of the ticked items and of every

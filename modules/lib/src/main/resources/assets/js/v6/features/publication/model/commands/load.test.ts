@@ -661,6 +661,86 @@ describe('publication dialog load commands', () => {
             expect(excluded()).toEqual({ applied: [d1], staged: [d1] });
         });
 
+        describe('with the children of an item to tick', () => {
+            const item = new ContentId('a');
+
+            // Two children and one that is not, all listed and unticked.
+            beforeEach(async () => {
+                mockServer([d0, d1, d2]);
+                await loadPublicationDialogData();
+                mockFindIdsByParents.mockReturnValue(okAsync(new Map([['a', [d0, d1]]])));
+            });
+
+            it('should tick every child, on screen and in the applied selection', async () => {
+                $publicationDialog.setKey('childrenToTickRootIds', [item]);
+
+                await loadPublicationDialogData();
+
+                expect(excluded()).toEqual({ applied: [d2], staged: [d2] });
+                expect($publicationDialog.get().childrenToTickRootIds).toEqual([]);
+                expect(mockResolvePublishDependencies).toHaveBeenLastCalledWith(
+                    expect.objectContaining({ excludedIds: [d2] }),
+                );
+            });
+
+            it('should leave them as they are without being asked to', async () => {
+                await loadPublicationDialogData();
+
+                expect(excluded()).toEqual({ applied: [d0, d1, d2], staged: [d0, d1, d2] });
+            });
+
+            it('should tick them once: a child unticked afterwards stays so', async () => {
+                $publicationDialog.setKey('childrenToTickRootIds', [item]);
+                await loadPublicationDialogData();
+                exclude([d1, d2]);
+
+                await loadPublicationDialogData();
+
+                expect(excluded()).toEqual({ applied: [d1, d2], staged: [d1, d2] });
+            });
+
+            it('should tick them with the next load when the children cannot be told', async () => {
+                $publicationDialog.setKey('childrenToTickRootIds', [item]);
+                mockFindIdsByParents.mockReturnValueOnce(errAsync(new Error('boom')));
+                await loadPublicationDialogData();
+                expect(excluded()).toEqual({ applied: [d0, d1, d2], staged: [d0, d1, d2] });
+
+                await loadPublicationDialogData();
+
+                expect(excluded()).toEqual({ applied: [d2], staged: [d2] });
+            });
+
+            it('should tick them with the next load when this one is overtaken', async () => {
+                $publicationDialog.setKey('childrenToTickRootIds', [item]);
+                const overtaken = loadPublicationDialogData();
+
+                await loadPublicationDialogData();
+                await overtaken;
+
+                expect(excluded()).toEqual({ applied: [d2], staged: [d2] });
+            });
+
+            it('should tick nothing when the item no longer brings its children along', async () => {
+                $publicationDialog.setKey('childrenToTickRootIds', [item]);
+                mockFindIdsByParents.mockReturnValue(okAsync(new Map()));
+                await loadPublicationDialogData();
+                mockFindIdsByParents.mockReturnValue(okAsync(new Map([['a', [d0, d1]]])));
+
+                await loadPublicationDialogData();
+
+                expect(excluded()).toEqual({ applied: [d0, d1, d2], staged: [d0, d1, d2] });
+            });
+
+            it('should still tick them after a load was cancelled', async () => {
+                $publicationDialog.setKey('childrenToTickRootIds', [item]);
+                cancelPublicationDialogLoad();
+
+                await loadPublicationDialogData();
+
+                expect(excluded()).toEqual({ applied: [d2], staged: [d2] });
+            });
+        });
+
         it('should keep a selection that is not applied yet, adding the new exclusions to it', async () => {
             mockServer([d0, d1]);
             await loadPublicationDialogData();

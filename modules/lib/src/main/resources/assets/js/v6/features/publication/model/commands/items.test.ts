@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ContentId } from '../../../../../app/content/ContentId';
-import { ContentPath } from '../../../../../app/content/ContentPath';
 import type { ContentSummary } from '../../../../../app/content/ContentSummary';
 import { $config } from '../../../../shared/config/config.store';
 import { $publicationDialog, INITIAL_PUBLICATION_DIALOG_STATE } from '../publicationDialog.store';
@@ -10,12 +9,8 @@ const { mockLoad } = vi.hoisted(() => ({ mockLoad: vi.fn() }));
 
 vi.mock('./load', () => ({ loadPublicationDialogData: mockLoad }));
 
-const createItem = (id: string, path = `/${id}`): ContentSummary =>
-    ({
-        getId: () => id,
-        getContentId: () => new ContentId(id),
-        getPath: () => ContentPath.create().fromString(path).build(),
-    }) as unknown as ContentSummary;
+const createItem = (id: string): ContentSummary =>
+    ({ getId: () => id, getContentId: () => new ContentId(id) }) as unknown as ContentSummary;
 
 const openWith = (...ids: string[]): void => {
     $publicationDialog.set({
@@ -34,6 +29,8 @@ const excludeChildrenIds = (): string[] => $publicationDialog.get().excludeChild
 const excludedDependantIds = (): string[] => $publicationDialog.get().excludedDependantIds.map(String);
 
 const appliedExcludedDependantIds = (): string[] => $publicationDialog.get().appliedExcludedDependantIds.map(String);
+
+const childrenToTickRootIds = (): string[] => $publicationDialog.get().childrenToTickRootIds.map(String);
 
 describe('publication dialog items commands', () => {
     beforeEach(() => {
@@ -119,32 +116,46 @@ describe('publication dialog items commands', () => {
             expect(mockLoad).toHaveBeenCalledOnce();
         });
 
-        describe('with dependencies listed', () => {
+        describe('with dependencies excluded by default', () => {
             const ids = [new ContentId('child'), new ContentId('other')];
 
             beforeEach(() => {
                 $config.setKey('excludeDependencies', true);
                 $publicationDialog.set({
                     ...$publicationDialog.get(),
-                    dependants: [createItem('child', '/a/child'), createItem('other', '/b/other')],
                     excludedDependantIds: ids,
                     appliedExcludedDependantIds: ids,
                 });
             });
 
-            it('should tick the children that were listed as dependencies', () => {
+            it('should leave the children of the item for the load to tick, and the selection as it is', () => {
                 setPublicationItemChildrenIncluded(new ContentId('a'), true);
 
-                expect(excludedDependantIds()).toEqual(['other']);
-                expect(appliedExcludedDependantIds()).toEqual(['other']);
+                expect(childrenToTickRootIds()).toEqual(['a']);
+                expect(excludedDependantIds()).toEqual(['child', 'other']);
+                expect(appliedExcludedDependantIds()).toEqual(['child', 'other']);
             });
 
-            it('should keep them unticked when dependencies are not excluded by default', () => {
+            it('should keep the items already left for the load', () => {
+                setPublicationItemChildrenIncluded(new ContentId('a'), true);
+
+                setPublicationItemChildrenIncluded(new ContentId('b'), true);
+
+                expect(childrenToTickRootIds()).toEqual(['a', 'b']);
+            });
+
+            it('should leave nothing for the load when the children are left out', () => {
+                setPublicationItemChildrenIncluded(new ContentId('c'), false);
+
+                expect(childrenToTickRootIds()).toEqual([]);
+            });
+
+            it('should leave nothing for the load when dependencies are not excluded by default', () => {
                 $config.setKey('excludeDependencies', false);
 
                 setPublicationItemChildrenIncluded(new ContentId('a'), true);
 
-                expect(appliedExcludedDependantIds()).toEqual(['child', 'other']);
+                expect(childrenToTickRootIds()).toEqual([]);
             });
         });
 
