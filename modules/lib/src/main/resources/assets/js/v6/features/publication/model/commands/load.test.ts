@@ -78,6 +78,14 @@ const mockServer = (dependantIds: ContentId[], requiredIds: ContentId[] = []): v
     });
 };
 
+// Answers as the server does for a chain: `second` is only reached through `first`.
+const mockChainServer = (first: ContentId, second: ContentId): void => {
+    mockResolvePublishDependencies.mockImplementation(({ excludedIds = [] }: { excludedIds?: ContentId[] }) => {
+        const reachedIds = hasId(excludedIds, first) ? [] : [first, second].filter((id) => !hasId(excludedIds, id));
+        return okAsync(createResolved(reachedIds));
+    });
+};
+
 const openWith = (...ids: string[]): void => {
     $publicationDialog.set({
         ...INITIAL_PUBLICATION_DIALOG_STATE,
@@ -620,6 +628,37 @@ describe('publication dialog load commands', () => {
             await loadPublicationDialogData();
 
             expect(excluded()).toEqual({ applied: [d2], staged: [d2] });
+        });
+
+        it('should list a hidden dependency ticked again once the one that needs it is ticked', async () => {
+            mockChainServer(d0, d1);
+            await loadPublicationDialogData();
+            exclude([]);
+            await loadPublicationDialogData();
+            exclude([d0]);
+            await loadPublicationDialogData();
+            expect($publicationDialog.get()).toMatchObject({ dependantIds: [d0], hiddenDependantIds: [d1] });
+            exclude([]);
+
+            await loadPublicationDialogData();
+
+            expect(excluded()).toEqual({ applied: [], staged: [] });
+            expect($publicationDialog.get()).toMatchObject({ dependantIds: [d0, d1], hiddenDependantIds: [] });
+        });
+
+        it('should exclude a hidden dependency that was gone from the server and shows up again', async () => {
+            mockChainServer(d0, d1);
+            await loadPublicationDialogData();
+            exclude([d0]);
+            await loadPublicationDialogData();
+            mockServer([d0]);
+            await loadPublicationDialogData();
+            exclude([]);
+            mockChainServer(d0, d1);
+
+            await loadPublicationDialogData();
+
+            expect(excluded()).toEqual({ applied: [d1], staged: [d1] });
         });
 
         it('should keep a selection that is not applied yet, adding the new exclusions to it', async () => {

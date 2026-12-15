@@ -87,6 +87,9 @@ export type PublicationDialogStore = {
     descendantIdsByRoot: ReadonlyMap<string, ContentId[]>;
     descendantWindow: number;
 
+    // Ticked dependencies hidden from the list while only an unticked one needs them
+    hiddenDependantIds: ContentId[];
+
     // Dependencies and descendants that cannot be unticked
     requiredDependantIds: ContentId[];
 
@@ -156,6 +159,9 @@ export const INITIAL_PUBLICATION_DIALOG_STATE: PublicationDialogStore = {
     descendantIds: [],
     descendantIdsByRoot: new Map(),
     descendantWindow: 0,
+
+    // Ticked dependencies hidden from the list while only an unticked one needs them
+    hiddenDependantIds: [],
 
     // Dependencies and descendants that cannot be unticked
     requiredDependantIds: [],

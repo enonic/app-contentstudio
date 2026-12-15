@@ -30,7 +30,7 @@ import {
 /**
  * Resolves the dependencies of the ticked items with the applied selection and loads their first
  * window. The list shown stays in place until the answer arrives.
- * - With `excludeDependencies` set, a dependency listed for the first time starts unticked.
+ * - With `excludeDependencies` set, a dependency met for the first time starts unticked.
  * - With "Publish tree", the descendants of the ticked items are listed under their item, and
  *   only the rest among the dependencies.
  */
@@ -40,7 +40,7 @@ export async function loadPublicationDialogData(): Promise<void> {
 
     const currentRun = ++runId;
     const state = $publicationDialog.get();
-    const { tree, excludedItemIds, appliedExcludedDependantIds } = state;
+    const { tree, excludedItemIds, appliedExcludedDependantIds, hiddenDependantIds } = state;
     const listedIds = getPublicationListedIds(state);
     const ids = getPublicationIncludedItems(state).map((item) => item.getContentId());
     const excludeChildrenIds = state.excludeChildrenIds.filter((id) => hasContentIdInIds(id, ids));
@@ -65,8 +65,13 @@ export async function loadPublicationDialogData(): Promise<void> {
             excludeChildrenIds,
             excludedIds: [...appliedExcludedDependantIds, ...excludedItemIds],
             // An unticked item is no new dependency: it is not excluded by default, so it stays hidden.
+            // Nor is one that was hidden: it comes back as it was, ticked.
             resolveMoreExcludedIds: isExcludedByDefault
-                ? createDefaultExclusionsResolver(descendantsRequest, [...listedIds, ...excludedItemIds])
+                ? createDefaultExclusionsResolver(descendantsRequest, [
+                      ...listedIds,
+                      ...excludedItemIds,
+                      ...hiddenDependantIds,
+                  ])
                 : undefined,
         });
         if (currentRun !== runId) return;
@@ -119,6 +124,7 @@ export async function loadPublicationDialogData(): Promise<void> {
             descendantIds,
             descendantIdsByRoot,
             descendantWindow: Math.min(DEPENDANT_LOAD_SIZE, descendantIds.length),
+            hiddenDependantIds: hiddenIds,
             requiredDependantIds,
             invalidIds,
             inProgressIds: minResult.getInProgress().filter((id) => !hasContentIdInIds(id, invalidIds)),
@@ -213,17 +219,17 @@ function findUnreachedIds(allIds: ContentId[], reachedIds: ContentId[], excluded
     return allIds.filter((id) => !hasContentIdInIds(id, reachedIds) && !hasContentIdInIds(id, excludedIds));
 }
 
-// The dependencies to exclude by default: the ones not listed before, so what the user ticked or
+// The dependencies to exclude by default: the ones not met before, so what the user ticked or
 // unticked stays. The children of the items that bring theirs along are left ticked.
 function createDefaultExclusionsResolver(
     descendantsRequest: ResultAsync<DescendantsByRoot, AppError>,
-    listedIds: ContentId[],
+    knownIds: ContentId[],
 ): ExclusionsResolver {
     return (dependantIds) =>
         descendantsRequest.map((descendantsByRoot) => {
             const childKeys = new Set([...descendantsByRoot.values()].flat().map((id) => id.toString()));
 
-            return dependantIds.filter((id) => !hasContentIdInIds(id, listedIds) && !childKeys.has(id.toString()));
+            return dependantIds.filter((id) => !hasContentIdInIds(id, knownIds) && !childKeys.has(id.toString()));
         });
 }
 
