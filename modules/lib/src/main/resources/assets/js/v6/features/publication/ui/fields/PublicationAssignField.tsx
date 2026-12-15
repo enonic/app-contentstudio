@@ -30,8 +30,8 @@ export const PublicationAssignField = (): ReactElement => {
     if (assign.required) {
         return (
             <div data-component={PUBLICATION_ASSIGN_FIELD_NAME} className="flex flex-col gap-2">
-                <PublicationFieldLabel label={label} helpText={helpText} required />
-                <AssigneesSelector />
+                <PublicationFieldLabel label={label} helpText={helpText} required helpId={helpId} />
+                <AssigneesSelector required helpId={helpId} />
             </div>
         );
     }
@@ -64,11 +64,14 @@ PublicationAssignField.displayName = PUBLICATION_ASSIGN_FIELD_NAME;
 // *
 
 type AssigneesSelectorProps = {
+    required?: boolean;
+    /** Id of the help line, when the selector is the control it describes. */
+    helpId?: string;
     className?: string;
 };
 
 // The selector of the assignees. Apart from the field, so the users load only once it shows.
-function AssigneesSelector({ className }: AssigneesSelectorProps): ReactElement {
+function AssigneesSelector({ required, helpId, className }: AssigneesSelectorProps): ReactElement {
     const { assigneeIds, assignees } = useStore($publicationFields, { keys: ['assigneeIds', 'assignees'] });
 
     const { options, query, handleSearchChange } = usePrincipalSearch({ scope: 'assignees' });
@@ -81,6 +84,8 @@ function AssigneesSelector({ className }: AssigneesSelectorProps): ReactElement 
         <PrincipalTagSelector
             className={className}
             ariaLabel={assigneesLabel}
+            ariaRequired={required}
+            ariaDescribedBy={helpId}
             options={options}
             optionsQuery={query}
             selectedOptions={assignees}
