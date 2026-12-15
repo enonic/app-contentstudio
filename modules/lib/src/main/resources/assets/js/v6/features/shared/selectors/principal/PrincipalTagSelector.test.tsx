@@ -15,17 +15,27 @@ const OPTIONS: PrincipalOption[] = [
 type HarnessProps = {
     initial?: string[];
     optionsQuery?: string;
+    ariaRequired?: boolean;
+    ariaDescribedBy?: string;
     onSearchChange?: (value: string) => void;
 };
 
 // Holds the selection, as the dialog's store does.
-const Harness = ({ initial = [], optionsQuery, onSearchChange }: HarnessProps): ReactElement => {
+const Harness = ({
+    initial = [],
+    optionsQuery,
+    ariaRequired,
+    ariaDescribedBy,
+    onSearchChange,
+}: HarnessProps): ReactElement => {
     const [selection, setSelection] = useState<readonly string[]>(initial);
 
     return (
         <>
             <PrincipalTagSelector
                 ariaLabel="Assignees"
+                ariaRequired={ariaRequired}
+                ariaDescribedBy={ariaDescribedBy}
                 placeholder="Add person"
                 options={OPTIONS}
                 optionsQuery={optionsQuery}
@@ -70,6 +80,17 @@ describe('PrincipalTagSelector', () => {
 
         render(<Harness initial={['user:system:ann']} />);
         expect(getInput().placeholder).toBe('Add person');
+    });
+
+    it('should tell that it is required and what describes it, only when given', () => {
+        const { unmount } = render(<Harness />);
+        expect(getInput().hasAttribute('aria-required')).toBe(false);
+        expect(getInput().hasAttribute('aria-describedby')).toBe(false);
+        unmount();
+
+        render(<Harness ariaRequired ariaDescribedBy="help" />);
+        expect(getInput().getAttribute('aria-required')).toBe('true');
+        expect(getInput().getAttribute('aria-describedby')).toBe('help');
     });
 
     it('should not open the list on focus', () => {

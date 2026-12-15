@@ -24,6 +24,8 @@ import type { PrincipalOption } from './principal.types';
 
 export type PrincipalTagSelectorProps = {
     ariaLabel: string;
+    ariaRequired?: boolean;
+    ariaDescribedBy?: string;
     options: PrincipalOption[];
     optionsQuery?: string;
     selection: readonly string[];
@@ -48,6 +50,8 @@ const PRINCIPAL_TAG_SELECTOR_NAME = 'PrincipalTagSelector';
 
 export const PrincipalTagSelector = ({
     ariaLabel,
+    ariaRequired,
+    ariaDescribedBy,
     options,
     optionsQuery,
     selection,
@@ -253,6 +257,8 @@ export const PrincipalTagSelector = ({
                             inputRef={composedInputRef}
                             text={text}
                             label={ariaLabel}
+                            required={ariaRequired}
+                            describedBy={ariaDescribedBy}
                             placeholder={placeholder}
                             onOpen={() => setOpen(true)}
                             onEnter={handleEnter}
@@ -350,6 +356,8 @@ type PrincipalTagInputProps = {
     inputRef: Ref<HTMLInputElement>;
     text: string;
     label: string;
+    required?: boolean;
+    describedBy?: string;
     placeholder?: string;
     onOpen: () => void;
     /** With whether the list is open. */
@@ -365,6 +373,8 @@ function PrincipalTagInput({
     inputRef,
     text,
     label,
+    required,
+    describedBy,
     placeholder,
     onOpen,
     onEnter,
@@ -402,6 +412,8 @@ function PrincipalTagInput({
         <Combobox.Input
             ref={inputRef}
             aria-label={label}
+            aria-required={required}
+            aria-describedby={describedBy}
             placeholder={placeholder}
             className="bg-transparent"
             onClick={onOpen}
