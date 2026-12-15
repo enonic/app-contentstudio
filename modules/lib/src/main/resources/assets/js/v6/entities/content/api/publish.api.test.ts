@@ -20,7 +20,6 @@ describe('findIdsByParents', () => {
     it('should POST parent ids to the findIdsByParents endpoint and parse the child ids by parent', async () => {
         mockFetch.mockResolvedValue(
             jsonResponse({
-                ids: [{ id: 'child-1' }, { id: 'child-2' }],
                 idsByParent: { 'parent-1': ['child-1', 'child-2'] },
             }),
         );

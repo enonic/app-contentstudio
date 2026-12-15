@@ -764,19 +764,13 @@ public final class ContentResource
     @Path("findIdsByParents")
     public FindIdsByParentsResultJson findIdsByParents( final ContentIdsJson ids )
     {
-        final ArrayList<ContentId> childrenIds = new ArrayList<>();
         final Map<ContentId, ContentIds> childrenIdsByParent = new LinkedHashMap<>();
         ids.getContentIds().stream().forEach( id -> {
             FindContentByParentParams params = FindContentByParentParams.create().parentId( id ).recursive( true ).size( -1 ).build();
-            final ContentIds found = this.contentService.findIdsByParent( params ).getContentIds();
-            childrenIds.addAll( found.getSet() );
-            childrenIdsByParent.put( id, found );
+            childrenIdsByParent.put( id, this.contentService.findIdsByParent( params ).getContentIds() );
         } );
 
-        return FindIdsByParentsResultJson.create()
-            .setRequestedContents( childrenIds.stream().collect( ContentIds.collector() ) )
-            .setIdsByParent( childrenIdsByParent )
-            .build();
+        return FindIdsByParentsResultJson.create().setIdsByParent( childrenIdsByParent ).build();
     }
 
     @POST
