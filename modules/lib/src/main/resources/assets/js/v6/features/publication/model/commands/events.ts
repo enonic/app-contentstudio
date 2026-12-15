@@ -94,7 +94,8 @@ export async function refreshPublicationItemsWithChangedDescendants(changed: rea
     if (sessionId !== getPublicationDialogSessionId()) return;
 
     patchItems(refreshed);
-    loadPublicationDialogDataDebounced();
+    // A submit that started meanwhile sends what was on screen: nothing loads behind it.
+    if ($publicationDialog.get().submitting == null) loadPublicationDialogDataDebounced();
 }
 
 // *

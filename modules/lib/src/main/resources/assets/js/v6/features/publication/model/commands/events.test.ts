@@ -372,5 +372,16 @@ describe('publication dialog events commands', () => {
             expect($publicationDialog.get().items).toBe(items);
             expect(mockLoadDebounced).not.toHaveBeenCalled();
         });
+
+        it('should take the main item but not resolve again when a submit started meanwhile', async () => {
+            mockFetchContentSummaries.mockResolvedValue([createItem('b', 'b2')]);
+
+            const refreshing = refreshPublicationItemsWithChangedDescendants([createItem('x', 'x', '/b/x')]);
+            $publicationDialog.setKey('submitting', 'publish');
+            await refreshing;
+
+            expect(itemNames()).toEqual(['a', 'b2']);
+            expect(mockLoadDebounced).not.toHaveBeenCalled();
+        });
     });
 });
