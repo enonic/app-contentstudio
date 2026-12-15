@@ -107,7 +107,7 @@ class LiveEditInjectionTest
 
         final String result = list.get( 0 );
         assertFalse( result.contains( "nonce" ) );
-        assertEquals( "script-src 'self'", this.portalRequest.getContentSecurityPolicy().serialize() );
+        assertEquals( "base-uri 'self'; script-src 'self'", this.portalRequest.getContentSecurityPolicy().serialize() );
     }
 
     @Test
@@ -122,7 +122,7 @@ class LiveEditInjectionTest
         this.injection.inject( this.portalRequest, this.portalResponse, HtmlTag.BODY_END );
 
         // the injected viewer must run even over a page that declared script-src 'none'
-        assertEquals( "script-src 'self'", this.portalRequest.getContentSecurityPolicy().serialize() );
+        assertEquals( "base-uri 'self'; script-src 'self'", this.portalRequest.getContentSecurityPolicy().serialize() );
     }
 
     @Test
@@ -187,7 +187,7 @@ class LiveEditInjectionTest
         assertNotNull( list );
         assertFalse( list.get( 0 ).contains( "nonce" ) );
         // script-src-elem governs script elements, so 'self' is mirrored into it for the viewer
-        assertEquals( "script-src 'self'; script-src-elem https://cdn.example.com 'self'",
+        assertEquals( "base-uri 'self'; script-src 'self'; script-src-elem https://cdn.example.com 'self'",
                       this.portalRequest.getContentSecurityPolicy().serialize() );
     }
 
@@ -205,6 +205,46 @@ class LiveEditInjectionTest
         final String nonce = this.portalRequest.getContentSecurityPolicy().nonceScriptSrcElem();
         assertTrue( list.get( 0 ).contains( " nonce=\"" + nonce + "\"" ) );
         assertTrue( this.portalRequest.getContentSecurityPolicy().serialize().contains( "'nonce-" + nonce + "'" ) );
+    }
+
+    @Test
+    public void testInjectInlineBodyEndForcesBaseUriSelfOverAPageDeclaredBaseUri()
+    {
+        mockPortalUrlService();
+        this.portalRequest.setMode( RenderMode.INLINE );
+        this.portalRequest.setRawRequest( this.request );
+        this.portalRequest.setRepositoryId( ProjectName.from( "myproject" ).getRepoId() );
+        // a page that allows its public domain in base-uri would let its <base href> re-root viewer.js
+        this.portalRequest.getContentSecurityPolicy().add( "base-uri", "https://www.my-site.com" );
+
+        this.injection.inject( this.portalRequest, this.portalResponse, HtmlTag.BODY_END );
+
+        assertEquals( "base-uri 'self'; script-src 'self'", this.portalRequest.getContentSecurityPolicy().serialize() );
+    }
+
+    @Test
+    public void testInjectInlineBodyEndKeepsAPageDeclaredBaseUriNone()
+    {
+        mockPortalUrlService();
+        this.portalRequest.setMode( RenderMode.INLINE );
+        this.portalRequest.setRawRequest( this.request );
+        this.portalRequest.setRepositoryId( ProjectName.from( "myproject" ).getRepoId() );
+        this.portalRequest.getContentSecurityPolicy().add( "base-uri", "'none'" );
+
+        this.injection.inject( this.portalRequest, this.portalResponse, HtmlTag.BODY_END );
+
+        assertEquals( "base-uri 'none'; script-src 'self'", this.portalRequest.getContentSecurityPolicy().serialize() );
+    }
+
+    @Test
+    public void testNoInjectionInInlineModeLeavesBaseUriUntouched()
+    {
+        this.portalRequest.setMode( RenderMode.INLINE );
+        this.portalRequest.getContentSecurityPolicy().add( "base-uri", "https://www.my-site.com" );
+
+        // nothing is injected at this tag, so the page's own base-uri is not taken over
+        assertNull( this.injection.inject( this.portalRequest, this.portalResponse, HtmlTag.HEAD_END ) );
+        assertEquals( "base-uri https://www.my-site.com", this.portalRequest.getContentSecurityPolicy().serialize() );
     }
 
     private HttpServletRequest mockCurrentContextHttpRequest()

@@ -25,6 +25,7 @@ import com.enonic.xp.project.ProjectConstants;
 import com.enonic.xp.repository.RepositoryId;
 import com.enonic.xp.util.Exceptions;
 import com.enonic.xp.web.csp.ContentSecurityPolicy;
+import com.enonic.xp.web.csp.CspDirective;
 import com.enonic.xp.web.csp.CspSource;
 
 @Component(immediate = true, service = PostProcessInjection.class)
@@ -102,6 +103,12 @@ public final class LiveEditInjection
                 {
                     policy.scriptSrcElem( CspSource.SELF );
                 }
+                // viewer.js is referenced by a server-relative URL, so a <base href> that points to the
+                // site's public domain would re-root it there. The baseline only gap-fills base-uri, which
+                // a page-declared base-uri or a baseline without it defeats - force 'self' with the viewer,
+                // unless the page already set the stricter 'none'.
+                final boolean baseUriNone = policy.directive( "base-uri" ).map( v -> v.contains( CspSource.NONE ) ).orElse( false );
+                policy.reset( CspDirective.BASE_URI ).baseUri( baseUriNone ? CspSource.NONE : CspSource.SELF );
                 final Map<String, String> model = makeModelForInjection( portalRequest );
                 // 'self' admits the viewer unless the governing directive uses 'strict-dynamic', which
                 // ignores 'self'/host sources. Only then does the viewer need the request nonce stamped
