@@ -68,6 +68,9 @@ export type PublicationDialogStore = {
     // Items whose children are left out; the children of the others come as dependencies
     excludeChildrenIds: ContentId[];
 
+    // Items whose children the next load ticks, once it learns which they are
+    childrenToTickRootIds: ContentId[];
+
     // Loading of the dependencies. `loaded` is set by the first answer and stays: until then
     // what the user may do is not known.
     loading: boolean;
@@ -140,6 +143,9 @@ export const INITIAL_PUBLICATION_DIALOG_STATE: PublicationDialogStore = {
 
     // Items whose children are left out; the children of the others come as dependencies
     excludeChildrenIds: [],
+
+    // Items whose children the next load ticks, once it learns which they are
+    childrenToTickRootIds: [],
 
     // Loading of the dependencies. `loaded` is set by the first answer and stays: until then
     // what the user may do is not known.
