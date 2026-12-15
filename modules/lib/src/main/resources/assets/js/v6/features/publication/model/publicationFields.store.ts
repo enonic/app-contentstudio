@@ -17,7 +17,8 @@ import {
 } from './publicationDialog.store';
 
 export type PublicationFieldsStore = {
-    // Assign to: the user's choice to assign, kept while the field is required
+    // Assign to: the user's choice to assign, kept while the field is required. Picking
+    // someone while it is required counts as that choice
     assignChecked: boolean;
     assigneeIds: string[];
 
@@ -63,7 +64,8 @@ export type PublicationSummaryDetails = {
 };
 
 export const INITIAL_PUBLICATION_FIELDS_STATE: PublicationFieldsStore = {
-    // Assign to: the user's choice to assign, kept while the field is required
+    // Assign to: the user's choice to assign, kept while the field is required. Picking
+    // someone while it is required counts as that choice
     assignChecked: false,
     assigneeIds: [],
 
