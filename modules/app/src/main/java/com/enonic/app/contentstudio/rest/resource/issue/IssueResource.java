@@ -250,7 +250,7 @@ public final class IssueResource
     public FindPrincipalsResultJson findAssignees( @QueryParam("query") final String query, @QueryParam("size") final Integer size )
     {
         final PrincipalKeys issuePublisherRoles = getIssuePublisherRoles();
-        final int limit = size == null ? ASSIGNEES_DEFAULT_SIZE : size;
+        final int limit = size == null || size < 0 ? ASSIGNEES_DEFAULT_SIZE : size;
 
         final PrincipalQuery principalQuery = PrincipalQuery.create()
             .includeTypes( List.of( PrincipalType.USER ) )

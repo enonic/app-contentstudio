@@ -219,6 +219,49 @@ describe('PrincipalTagSelector', () => {
         expect(onSearchChange).toHaveBeenLastCalledWith('');
     });
 
+    it('should search on opening when it is not told what the options answer', async () => {
+        vi.useFakeTimers();
+        const onSearchChange = vi.fn();
+        render(<Harness onSearchChange={onSearchChange} />);
+
+        fireEvent.click(getInput());
+        await vi.runAllTimersAsync();
+        expect(onSearchChange).toHaveBeenCalledExactlyOnceWith('');
+    });
+
+    it('should not search on opening when the options answer the text already', async () => {
+        vi.useFakeTimers();
+        const onSearchChange = vi.fn();
+        render(<Harness optionsQuery="" onSearchChange={onSearchChange} />);
+
+        fireEvent.click(getInput());
+        await vi.runAllTimersAsync();
+        expect(onSearchChange).not.toHaveBeenCalled();
+    });
+
+    it('should search on opening when the options answer another text', async () => {
+        vi.useFakeTimers();
+        const onSearchChange = vi.fn();
+        render(<Harness optionsQuery="bo" onSearchChange={onSearchChange} />);
+
+        fireEvent.click(getInput());
+        await vi.runAllTimersAsync();
+        expect(onSearchChange).toHaveBeenCalledExactlyOnceWith('');
+    });
+
+    it('should search for a text typed and taken back, whatever the options answer', async () => {
+        vi.useFakeTimers();
+        const onSearchChange = vi.fn();
+        render(<Harness optionsQuery="" onSearchChange={onSearchChange} />);
+
+        fireEvent.input(getInput(), { target: { value: 'an' } });
+        await vi.runAllTimersAsync();
+        fireEvent.input(getInput(), { target: { value: '' } });
+        await vi.runAllTimersAsync();
+
+        expect(onSearchChange.mock.calls).toEqual([['an'], ['']]);
+    });
+
     it('should search on opening again when the list closed before the search ran', async () => {
         vi.useFakeTimers();
         const onSearchChange = vi.fn();
