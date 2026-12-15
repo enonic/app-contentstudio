@@ -108,8 +108,11 @@ export const PrincipalTagSelector = ({
         }
         if (lastQueryRef.current === text) return;
 
+        // On opening, the options on hand may answer the text already: nothing to ask then.
+        const isAnswered = lastQueryRef.current == null && optionsQuery === text;
+
         lastQueryRef.current = text;
-        debouncedSearch?.(text);
+        if (!isAnswered) debouncedSearch?.(text);
     }, [open, debouncedSearch, text]);
 
     useEffect(() => {

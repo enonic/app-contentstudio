@@ -432,6 +432,23 @@ public class IssueResourceTest
     }
 
     @Test
+    public void findAssignees_takes_a_negative_size_as_none()
+    {
+        final User first = createUser( "first" );
+        final User second = createUser( "second" );
+
+        runInTestProject( () -> {
+            final IssueResource issueResource = getResourceInstance();
+            when( securityService.getAllMemberships( isA( PrincipalKey.class ) ) ).thenReturn( PrincipalKeys.from( RoleKeys.ADMIN ) );
+            mockUsersFound( first, second );
+
+            final FindPrincipalsResultJson result = issueResource.findAssignees( "", -1 );
+
+            assertEquals( 2, result.getPrincipals().size() );
+        } );
+    }
+
+    @Test
     public void findAssignees_searches_users_by_text_up_to_the_scan_limit()
     {
         runInTestProject( () -> {
