@@ -97,7 +97,7 @@ class AdminSiteHandlerTest
 
         final String nonce = this.portalRequest.getContentSecurityPolicy().nonceScriptSrc();
         assertThat( this.portalRequest.getContentSecurityPolicy().serialize() ).isEqualTo(
-            "base-uri 'self'; connect-src 'self'; default-src 'none'; font-src * data:; frame-ancestors 'self'; " +
+            "base-uri 'none'; connect-src 'self'; default-src 'none'; font-src * data:; frame-ancestors 'self'; " +
                 "img-src * data:; object-src 'none'; sandbox allow-scripts allow-same-origin; " +
                 "script-src 'self' 'nonce-" + nonce + "'; style-src * 'unsafe-inline'" );
     }

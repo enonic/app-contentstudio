@@ -48,12 +48,9 @@ describe("rename.content.spec - tests for 'Renamed' version item in Versions wid
         // 6. Verify that only one 'Renamed' version item is displayed:
         let renamedItems = await wizardVersionsWidget.countRenamedItems();
         assert.equal(renamedItems, 1, "One 'Renamed' version item should be displayed");
-        // 7. Verify the total number of version items: 'Created' and 'Renamed' are expected.
+        // 7. Verify that the total number of version items is 2:
         let allItems = await wizardVersionsWidget.countVersionItems();
-        assert.ok(
-            allItems === 2 || allItems === 3,
-            `Two or three version items should be displayed in the widget, actual: ${allItems}`,
-        );
+        assert.equal(allItems, 2, 'Two version items should be displayed in the widget');
     });
 
     it("GIVEN existing renamed folder is selected AND Versions widget is opened WHEN 'Renamed' version item has been clicked THEN 'Restore' button should not be displayed in the item", async () => {

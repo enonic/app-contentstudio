@@ -223,6 +223,20 @@ class LiveEditInjectionTest
     }
 
     @Test
+    public void testInjectInlineBodyEndKeepsAPageDeclaredBaseUriNone()
+    {
+        mockPortalUrlService();
+        this.portalRequest.setMode( RenderMode.INLINE );
+        this.portalRequest.setRawRequest( this.request );
+        this.portalRequest.setRepositoryId( ProjectName.from( "myproject" ).getRepoId() );
+        this.portalRequest.getContentSecurityPolicy().add( "base-uri", "'none'" );
+
+        this.injection.inject( this.portalRequest, this.portalResponse, HtmlTag.BODY_END );
+
+        assertEquals( "base-uri 'none'; script-src 'self'", this.portalRequest.getContentSecurityPolicy().serialize() );
+    }
+
+    @Test
     public void testNoInjectionInInlineModeLeavesBaseUriUntouched()
     {
         this.portalRequest.setMode( RenderMode.INLINE );

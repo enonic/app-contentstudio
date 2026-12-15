@@ -235,9 +235,10 @@ public class AdminSiteHandler
             // A sandbox confines the framed content to scripts in its own (admin) origin: forms cannot
             // submit and popups, modals, top-window navigation and downloads are blocked, none of which
             // the editor needs (its same-origin DOM access keeps working via allow-same-origin).
-            // base-uri 'self' is forced as well: a <base href> that points to the site's public domain would
-            // otherwise re-root every relative URL in the frame, so editor.js and the component requests
-            // would go to that domain instead of the admin.
+            // base-uri 'self' is forced as well, unless the app already set the stricter 'none': a <base href>
+            // that points to the site's public domain would otherwise re-root every relative URL in the frame,
+            // so editor.js and the component requests would go to that domain instead of the admin.
+            final boolean baseUriNone = policy.directive( "base-uri" ).map( v -> v.contains( CspSource.NONE ) ).orElse( false );
             policy.reportOnly().resetTo( "" ).clearAdditionalPolicies();
             policy.clearAdditionalPolicies().frameAncestors( CspSource.SELF )
                 .imgSrc( CspSource.WILDCARD, CspSource.DATA )
@@ -247,7 +248,7 @@ public class AdminSiteHandler
                 .reset( CspDirective.BASE_URI, CspDirective.SANDBOX, CspDirective.SCRIPT_SRC, CspDirective.SCRIPT_SRC_ELEM,
                         CspDirective.SCRIPT_SRC_ATTR, CspDirective.STYLE_SRC, CspDirective.STYLE_SRC_ELEM,
                         CspDirective.STYLE_SRC_ATTR )
-                .baseUri( CspSource.SELF )
+                .baseUri( baseUriNone ? CspSource.NONE : CspSource.SELF )
                 .scriptSrc( CspSource.SELF )
                 .styleSrc( CspSource.WILDCARD, CspSource.UNSAFE_INLINE )
                 .sandbox( SandboxFlag.ALLOW_SCRIPTS, SandboxFlag.ALLOW_SAME_ORIGIN )
