@@ -2,15 +2,13 @@ import { DivEl } from '@enonic/lib-admin-ui/dom/DivEl';
 import { type Element } from '@enonic/lib-admin-ui/dom/Element';
 import { type IFrameEl } from '@enonic/lib-admin-ui/dom/IFrameEl';
 import { type Extension } from '@enonic/lib-admin-ui/extension/Extension';
-import { StatusCode } from '@enonic/lib-admin-ui/rest/StatusCode';
 import { type Action } from '@enonic/lib-admin-ui/ui/Action';
 import { type Mask } from '@enonic/lib-admin-ui/ui/mask/Mask';
 import { i18n } from '@enonic/lib-admin-ui/util/Messages';
-import { readResolvedTheme, subscribeResolvedTheme } from '@enonic/ui-utils';
+import { subscribeResolvedTheme } from '@enonic/ui-utils';
 import { type StoreValue } from 'nanostores';
 import Q from 'q';
 import { PreviewLabelElement } from '../../v6/shared/ui/PreviewLabel';
-import { $autoModeWidgets, WIDGET_AUTO_DESCRIPTOR } from '../../v6/widgets/inspectors/model/liveViewWidgets.store';
 import {
     $isLivePreviewRenderable,
     $previewResolution,
@@ -19,7 +17,14 @@ import {
     requestPreview,
     whenPreviewSettled,
 } from '../../v6/widgets/preview-panel/model/previewResolution.store';
-import { type PreviewRequest, type PreviewResult } from '../../v6/widgets/preview-panel/model/previewResolution.types';
+import { getPreviewCandidates } from '../../v6/widgets/inspectors/model/liveViewWidgets.store';
+import { describePreviewFailure } from '../../v6/widgets/preview-panel/model/previewFailure';
+import { buildPreviewRequest, getPreviewRenderKey } from '../../v6/widgets/preview-panel/model/previewRequest';
+import {
+    type FailedPreviewResult,
+    type PreviewResult,
+} from '../../v6/widgets/preview-panel/model/previewResolution.types';
+import { applyPreviewImageStyles } from '../../v6/widgets/preview-panel/ui/applyPreviewImageStyles';
 import { EmulatedDeviceEvent } from '../../v6/shared/lib/dom/events/registry';
 import { PreviewActionHelper } from '../action/PreviewActionHelper';
 import { type ContentSummary } from '../content/ContentSummary';
@@ -35,8 +40,6 @@ export enum PREVIEW_TYPE {
 }
 
 type RenderableListener = (isRenderable: boolean, wasRenderable: boolean) => void;
-
-export type FailedPreviewResult = Exclude<PreviewResult, { kind: 'ready' }>;
 
 // Presents the preview resolved by `previewResolution.service` in the renderer's iframe.
 export class ExtensionRenderingHandler {
@@ -84,9 +87,17 @@ export class ExtensionRenderingHandler {
         }
 
         this.summary = summary;
-        this.lastRenderKey = this.getRenderKey(summary, extension);
+        this.lastRenderKey = getPreviewRenderKey(summary, extension);
 
-        requestPreview(this.createPreviewRequest(summary, extension));
+        requestPreview(
+            buildPreviewRequest({
+                summary,
+                ...getPreviewCandidates(extension),
+                mode: this.mode,
+                showFrame: this.shouldShowFrame(extension),
+                helper: this.previewHelper,
+            }),
+        );
 
         return whenPreviewSettled().then(isFrameRenderable);
     }
@@ -115,17 +126,6 @@ export class ExtensionRenderingHandler {
 
     protected shouldShowFrame(_extension: Extension): boolean {
         return true;
-    }
-
-    private createPreviewRequest(summary: ContentSummary, extension: Extension): Omit<PreviewRequest, 'id'> {
-        const auto = extension.getDescriptorKey().getName() === WIDGET_AUTO_DESCRIPTOR;
-        const extensions = auto ? $autoModeWidgets.get() : [extension];
-        const candidates = extensions.map((candidate) => ({
-            extension: candidate,
-            url: `${this.previewHelper.getUrl(summary, candidate, this.mode)}&auto=${auto}`,
-        }));
-
-        return { candidates, auto, showFrame: this.shouldShowFrame(extension) };
     }
 
     private handleResolutionChange({ request, pending, result }: StoreValue<typeof $previewResolution>): void {
@@ -227,58 +227,21 @@ export class ExtensionRenderingHandler {
     protected handlePreviewFailure(result: FailedPreviewResult) {
         // previewAction was disabled when the request started
 
-        if (result.kind === 'error') {
-            this.setPreviewType(PREVIEW_TYPE.FAILED);
-            this.hideMask();
-            return;
+        const failure = describePreviewFailure(result);
+
+        if (failure.kind === 'missing') {
+            this.setPreviewType(PREVIEW_TYPE.MISSING, failure.messages || [this.getDefaultMessage()]);
+        } else if (failure.kind === 'failed') {
+            this.setPreviewType(PREVIEW_TYPE.FAILED, failure.messages);
+        } else {
+            this.setPreviewType(PREVIEW_TYPE.EMPTY);
         }
 
-        if (result.status > 0) {
-            const messages: string[] = result.data.messages?.length ? result.data.messages : undefined;
-
-            switch (result.status) {
-                case StatusCode.NOT_FOUND:
-                case StatusCode.I_AM_A_TEAPOT:
-                    this.setPreviewType(PREVIEW_TYPE.MISSING, messages || [this.getDefaultMessage()]);
-                    break;
-                default:
-                    this.setPreviewType(PREVIEW_TYPE.FAILED, messages);
-                    break;
-            }
-            this.hideMask();
-            return;
-        }
-
-        this.setPreviewType(PREVIEW_TYPE.EMPTY);
         this.hideMask();
     }
 
     protected getDefaultMessage(): string {
         return i18n('field.preview.notAvailable');
-    }
-
-    private applyImageStyles(frameWindow: Window) {
-        const body = frameWindow.document.body;
-        if (body) {
-            body.style.display = 'flex';
-            body.style.justifyContent = 'center';
-            body.style.alignItems = 'center';
-            // Apply theme-aware background color
-            const isDark = readResolvedTheme() === 'dark';
-            body.style.backgroundColor = isDark ? '#242829' : '#ffffff';
-        }
-
-        let img: HTMLImageElement | SVGElement = frameWindow.document.querySelector('svg');
-        if (img) {
-            img.style.margin = '0 auto';
-            img.style.height = '100%';
-        } else {
-            img = frameWindow.document.querySelector('body > img');
-        }
-        if (img) {
-            img.style.maxWidth = '100%';
-            img.style.maxHeight = '100%';
-        }
     }
 
     protected handleExtensionEvent(event: ViewExtensionEvent) {
@@ -289,15 +252,11 @@ export class ExtensionRenderingHandler {
         const extension = event.getExtension();
 
         // Skip re-render already done by the selection path (#10838).
-        if (this.getRenderKey(this.summary, extension) === this.lastRenderKey) {
+        if (getPreviewRenderKey(this.summary, extension) === this.lastRenderKey) {
             return;
         }
 
         void this.render(this.summary, extension);
-    }
-
-    private getRenderKey(summary?: ContentSummary, extension?: Extension): string {
-        return `${summary?.getId() ?? ''}:${extension?.getDescriptorKey().toString() ?? ''}`;
     }
 
     protected handleEmulatorEvent(device: EmulatorDevice) {
@@ -335,7 +294,7 @@ export class ExtensionRenderingHandler {
                 if (iframe.getClass() === 'image') {
                     const frameWindow = iframe.getHTMLElement()['contentWindow'];
                     if (frameWindow) {
-                        this.applyImageStyles(frameWindow);
+                        applyPreviewImageStyles(frameWindow);
                     }
                 }
             });
@@ -349,7 +308,7 @@ export class ExtensionRenderingHandler {
 
             switch (iframe.getClass()) {
                 case 'image':
-                    this.applyImageStyles(frameWindow);
+                    applyPreviewImageStyles(frameWindow);
                     break;
                 case 'text':
                     break;

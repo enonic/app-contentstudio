@@ -6,7 +6,7 @@ const { BUTTONS } = require('../../libs/elements');
 const appConst = require('../../libs/app_const');
 
 const xpath = {
-    container: "//div[contains(@id,'ContentItemPreviewPanel')]",
+    container: "//div[@data-component='BrowsePreviewPanel']",
     toolbar: `//div[contains(@id,'PreviewToolbar')  and @aria-label='Preview toolbar']`,
     divPreviewWidgetDropdown: "//div[contains(@id,'PreviewWidgetDropdown')]",
     status: `//div[contains(@class,'content-status-wrapper')]/span[contains(@class,'status')]`,

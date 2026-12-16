@@ -13,6 +13,7 @@ import {
 } from '../../v6/shared/app-state/browsePanels.store';
 import { $isContentFilterOpen, setContentFilterOpen } from '../../v6/features/search/model/contentFilter.store';
 import { $activeWidgetId } from '../../v6/widgets/context-panel/model/contextWidgets.store';
+import { updateBrowsePreview } from '../../v6/pages/browse/model/browsePreview.store';
 
 export abstract class ResponsiveBrowsePanel extends BrowsePanel {
     static MOBILE_MODE_CLASS = 'mobile-mode';
@@ -26,13 +27,8 @@ export abstract class ResponsiveBrowsePanel extends BrowsePanel {
         this.keyNavigator = this.createKeyNavigator();
         this.browseToolbar = this.createToolbar();
 
-        if (!this.browseItemPanel) {
-            this.browseItemPanel = this.createBrowseItemPanel();
-        }
-
         this.browseLayout = new BrowseLayoutElement({
             gridPanel: this.selectableListBoxPanel,
-            previewPanel: this.browseItemPanel,
             ...this.getBrowseHostConfig(),
         });
 
@@ -92,6 +88,11 @@ export abstract class ResponsiveBrowsePanel extends BrowsePanel {
 
     protected createToolbar(): Toolbar<ToolbarConfig> {
         return new Toolbar();
+    }
+
+    // The preview is the v6 BrowsePreviewPanel inside BrowseLayout.
+    protected updatePreviewItem(): void {
+        updateBrowsePreview();
     }
 
     protected togglePreviewPanelDependingOnScreenSize(): void {

@@ -62,8 +62,9 @@ since churny lists (`ContentListItem`) create and drop roots constantly.
 1. Context-panel widgets (`DetailsWidget`, `VersionsWidget`, `DependenciesWidget`,
    `ImportContentWidget`) — already store-driven with no-op shims; make `ContextView` React.
 2. `WidgetsSelector` + context-panel host.
-3. Presentational leaves + preview panel (`PreviewLabel`, `PreviewContextMenu`,
-   `PreviewToolbar`, `ContentItemPreviewPanel`).
+3. Presentational leaves + preview panel — the browse preview is done: `BrowsePreviewPanel`
+   in `pages/browse/ui` reads `pages/browse/model/browsePreview.store`. The adapters
+   `PreviewLabel`, `PreviewContextMenu` and `PreviewToolbar` stay for the wizard's live view.
 4. ~~Browse shell~~ — done: `BrowseAppShell` renders the sidebar, the app bar and the
    sidebar widget panels; the legacy browse panel is a `LegacyElementHost` island in
    `ContentBrowseWidget` until phases 5–6 dismantle it.

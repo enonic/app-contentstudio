@@ -20,6 +20,7 @@ import {
 } from '../../../../features/search/model/contentFilter.store';
 import { type ContextPanelConfig, ContextPanelView } from '../../../../widgets/context-panel/ui/ContextPanelView';
 import { FloatingContextPanel } from '../../../../widgets/context-panel/ui/FloatingContextPanel';
+import { BrowsePreviewPanel } from '../BrowsePreviewPanel';
 import { GRID_PANEL_ID, resolveBrowsePanelLayout } from './resolveBrowsePanelLayout';
 
 const CONTEXT_MIN_WIDTH = LayoutTokens.contextPanel.minWidth;
@@ -54,7 +55,6 @@ export type BrowseHostConfig = {
 export type BrowseLayoutProps = {
     // Owned by ContentBrowsePanel; the layout only places them.
     gridPanel: Element;
-    previewPanel: Element;
     filterPanel?: Element;
 } & BrowseHostConfig;
 
@@ -62,7 +62,6 @@ const BROWSE_LAYOUT_NAME = 'BrowseLayout';
 
 export const BrowseLayout = ({
     gridPanel,
-    previewPanel,
     filterPanel,
     storageId = 'browse-layout',
     contextPanel,
@@ -190,7 +189,7 @@ export const BrowseLayout = ({
                     collapsed={previewCollapsed}
                     onResize={handlePanelResize}
                 >
-                    <LegacyElementHost element={previewPanel} className="size-full" />
+                    <BrowsePreviewPanel />
                 </SplitView.Panel>
                 {showDockedContext && (
                     <>

@@ -10,14 +10,14 @@ import { PreviewToolbarRefreshItem } from './PreviewToolbarRefreshItem';
 import { PreviewToolbarVersionHistoryItem } from './PreviewToolbarVersionHistoryItem';
 import { PreviewToolbarWidgetSelector } from './PreviewToolbarWidgetSelector';
 
-type PreviewToolbarProps = {
+export type PreviewToolbarProps = {
     item?: ContentSummaryAndCompareStatus | null;
     onRefresh?: () => void;
     hideInMobileMode?: boolean;
     editorLayout?: boolean;
 };
 
-const PreviewToolbar = ({
+export const PreviewToolbar = ({
     item = null,
     onRefresh,
     hideInMobileMode = false,

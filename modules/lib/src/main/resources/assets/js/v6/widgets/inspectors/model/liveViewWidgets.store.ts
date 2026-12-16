@@ -28,6 +28,13 @@ export const $autoModeWidgets = computed($liveViewWidgets, (store) => {
     );
 });
 
+// The automatic extension has no preview of its own: every extension of the automatic mode is asked instead.
+export function getPreviewCandidates(extension: Extension): { auto: boolean; extensions: Extension[] } {
+    const auto = extension.getDescriptorKey().getName() === WIDGET_AUTO_DESCRIPTOR;
+
+    return { auto, extensions: auto ? $autoModeWidgets.get() : [extension] };
+}
+
 export const $isLiveViewImageEditorActive = computed([$activeWidget, $contentType], isLiveViewImageEditorWidget);
 
 export function isLiveViewImageEditorWidget(widget: Extension | undefined, contentType: ContentType | null): boolean {

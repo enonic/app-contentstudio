@@ -1,6 +1,7 @@
 import { Router } from '../../app/Router';
 import { start as startContentFilterService } from '../features/search/model/contentFilter.service';
 import { start as startBrowseActionsService } from '../pages/browse/model/browseActions.service';
+import { start as startBrowsePreviewService } from '../pages/browse/model/browsePreview.service';
 import { routeBrowseUrl } from '../pages/browse/model/browseRoute.service';
 import { setMode } from '../shared/app-state/mode.store';
 import { start as startSidebarWidgetsService } from '../widgets/context-panel/model/sidebarWidgets.service';
@@ -16,6 +17,7 @@ export function startBrowseApp(): void {
     startSidebarWidgetsService();
     startBrowseActionsService();
     startContentFilterService();
+    startBrowsePreviewService();
     setMode('browser');
     routeBrowseUrl(path);
 }
