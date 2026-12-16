@@ -279,6 +279,26 @@ class BaseVersionsWidget extends Page {
         }
     }
 
+    // Returns the number of direct child elements of a version item.
+    // A collapsed item has only one child - the row with the header. An expanded item gets more children:
+    // 'Restore' button, publish message or publish status message (see VersionsListItem.tsx).
+    async countChildElementsInVersionItem(versionHeader, index) {
+        try {
+            let i = index === undefined ? 0 : index;
+            let locator = this.extensionView + xpath.versionsListItemByName(versionHeader);
+            await this.waitForElementDisplayed(locator);
+            let items = await this.findElements(locator);
+            let children = await items[i].$$('./div');
+            return children.length;
+        } catch (err) {
+            await this.handleError(
+                `Version Widget - tried to count child elements in the version item: ${versionHeader}`,
+                'err_version_item_children',
+                err,
+            );
+        }
+    }
+
     // Gets publish messages from 'Published' items. A message is displayed only in the expanded item,
     // and 'Published' items are listed only when 'Show all activities' is checked.
     // The widget collapses the expanded item when the content is updated (e.g. by the events after publishing),

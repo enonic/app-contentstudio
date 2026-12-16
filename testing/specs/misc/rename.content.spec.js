@@ -48,11 +48,21 @@ describe("rename.content.spec - tests for 'Renamed' version item in Versions wid
         // 6. Verify that only one 'Renamed' version item is displayed:
         let renamedItems = await wizardVersionsWidget.countRenamedItems();
         assert.equal(renamedItems, 1, "One 'Renamed' version item should be displayed");
-        // 7. Verify the total number of version items: 'Created' and 'Renamed' are expected.
+        // 7. Verify that only one 'Created' version item is displayed:
+        let createdItems = await wizardVersionsWidget.countCreatedItems();
+        assert.equal(createdItems, 1, "One 'Created' version item should be displayed");
+        // 8. Known issue: renaming sends an update before the move, and the server sometimes stores this
+        // no-op update as an extra 'Edited' version, so one 'Edited' item is tolerated.
+        // TODO: expect no 'Edited' items when the extra version is fixed.
+        // (the items are counted without waiting, because usually there are no 'Edited' items)
+        let editedItems = (await wizardVersionsWidget.findElements(wizardVersionsWidget.editedItems)).length;
+        assert.ok(editedItems <= 1, `No more than one 'Edited' version item is expected, actual: ${editedItems}`);
+        // 9. Verify that there are no other version items in the widget:
         let allItems = await wizardVersionsWidget.countVersionItems();
-        assert.ok(
-            allItems === 2 || allItems === 3,
-            `Two or three version items should be displayed in the widget, actual: ${allItems}`,
+        assert.equal(
+            allItems,
+            createdItems + renamedItems + editedItems,
+            "Only 'Created', 'Renamed' and the optional 'Edited' version items should be displayed",
         );
     });
 

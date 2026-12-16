@@ -147,10 +147,25 @@ describe('combobox.content.spec: tests for comboBox content', function () {
         // 2. Open Version History panel and click on 'Marked as Ready' version item:
         await contentWizard.openVersionsHistoryPanel();
         await versionPanel.clickOnShowAllActivitiesCheckbox();
+        let childrenBeforeClick = await versionPanel.countChildElementsInVersionItem(
+            appConst.VERSIONS_ITEM_HEADER.MARKED_AS_READY,
+            0,
+        );
         await versionPanel.clickOnVersionItemByHeader(appConst.VERSIONS_ITEM_HEADER.MARKED_AS_READY, 0);
         await studioUtils.saveScreenshot('marked_as_ready_version_item');
-        // 3. Verify that the version should be non-restorable and non-interactable
+        // 3. Verify that the version is non-restorable:
         await versionPanel.waitForRestoreButtonNotDisplayed();
+        // 4. Verify that the item is not expanded after the click - only the row with the header is displayed:
+        let childrenAfterClick = await versionPanel.countChildElementsInVersionItem(
+            appConst.VERSIONS_ITEM_HEADER.MARKED_AS_READY,
+            0,
+        );
+        assert.equal(childrenBeforeClick, 1, "Collapsed 'Marked as ready' item should contain only the header row");
+        assert.equal(
+            childrenAfterClick,
+            childrenBeforeClick,
+            "'Marked as ready' version item should not be expanded after the click",
+        );
     });
 
     it("GIVEN the content is selected AND allow-child-content-type is 'base:folder' WHEN New Content dialog is opened THEN only one content type should be present", async () => {
