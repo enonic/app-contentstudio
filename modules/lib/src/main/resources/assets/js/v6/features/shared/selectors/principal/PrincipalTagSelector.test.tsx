@@ -262,6 +262,23 @@ describe('PrincipalTagSelector', () => {
         expect(onSearchChange.mock.calls).toEqual([['an'], ['']]);
     });
 
+    it('should search on opening once it has searched, whatever the options answer', async () => {
+        vi.useFakeTimers();
+        const onSearchChange = vi.fn();
+        render(<Harness optionsQuery="" onSearchChange={onSearchChange} />);
+
+        fireEvent.input(getInput(), { target: { value: 'an' } });
+        await vi.runAllTimersAsync();
+        fireEvent.input(getInput(), { target: { value: '' } });
+        fireEvent.keyDown(getInput(), { key: 'Escape' });
+        await vi.runAllTimersAsync();
+        expect(onSearchChange.mock.calls).toEqual([['an']]);
+
+        fireEvent.click(getInput());
+        await vi.runAllTimersAsync();
+        expect(onSearchChange.mock.calls).toEqual([['an'], ['']]);
+    });
+
     it('should search on opening again when the list closed before the search ran', async () => {
         vi.useFakeTimers();
         const onSearchChange = vi.fn();

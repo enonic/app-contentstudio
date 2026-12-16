@@ -22,7 +22,8 @@ export const shouldSkipPrincipal = (principal: Principal): boolean => isSystemUs
 
 export type UsePrincipalSearchResult = {
     options: PrincipalOption[];
-    query: string;
+    /** The text the options answer. Nothing after a search that failed. */
+    query: string | undefined;
     loadOptions: (query: string) => Promise<void>;
     handleSearchChange: (value: string) => void;
 };
@@ -35,7 +36,7 @@ export type UsePrincipalSearchParams = {
 
 export const usePrincipalSearch = ({ scope = 'users' }: UsePrincipalSearchParams = {}): UsePrincipalSearchResult => {
     const [options, setOptions] = useState<PrincipalOption[]>([]);
-    const [answeredQuery, setAnsweredQuery] = useState('');
+    const [answeredQuery, setAnsweredQuery] = useState<string | undefined>('');
     const requestIdRef = useRef(0);
 
     const loadOptions = useCallback(
@@ -50,7 +51,7 @@ export const usePrincipalSearch = ({ scope = 'users' }: UsePrincipalSearchParams
                 console.error(result.error);
                 if (requestId === requestIdRef.current) {
                     setOptions([]);
-                    setAnsweredQuery(query);
+                    setAnsweredQuery(undefined);
                 }
                 return;
             }
