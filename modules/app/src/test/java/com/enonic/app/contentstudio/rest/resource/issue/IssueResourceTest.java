@@ -449,6 +449,23 @@ public class IssueResourceTest
     }
 
     @Test
+    public void findAssignees_checks_the_project_access_once()
+    {
+        final User first = createUser( "first" );
+        final User second = createUser( "second" );
+
+        runInTestProject( () -> {
+            final IssueResource issueResource = getResourceInstance();
+            when( securityService.getAllMemberships( isA( PrincipalKey.class ) ) ).thenReturn( PrincipalKeys.from( RoleKeys.ADMIN ) );
+            mockUsersFound( first, second );
+
+            issueResource.findAssignees( "", null );
+
+            verify( projectService, times( 1 ) ).getPermissions( isA( ProjectName.class ) );
+        } );
+    }
+
+    @Test
     public void findAssignees_searches_users_by_text_up_to_the_scan_limit()
     {
         runInTestProject( () -> {

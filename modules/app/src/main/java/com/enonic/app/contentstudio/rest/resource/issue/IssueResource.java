@@ -67,7 +67,6 @@ import com.enonic.xp.issue.UpdateIssueParams;
 import com.enonic.xp.jaxrs.JaxRsComponent;
 import com.enonic.xp.project.ProjectConstants;
 import com.enonic.xp.project.ProjectName;
-import com.enonic.xp.project.ProjectPermissions;
 import com.enonic.xp.project.ProjectRole;
 import com.enonic.xp.project.ProjectService;
 import com.enonic.xp.schema.content.ContentTypeService;
@@ -249,6 +248,8 @@ public final class IssueResource
     @Path("assignees")
     public FindPrincipalsResultJson findAssignees( @QueryParam("query") final String query, @QueryParam("size") final Integer size )
     {
+        checkProjectAccess();
+
         final PrincipalKeys issuePublisherRoles = getIssuePublisherRoles();
         final int limit = size == null || size < 0 ? ASSIGNEES_DEFAULT_SIZE : size;
 
@@ -542,6 +543,11 @@ public final class IssueResource
 
     private PrincipalKeys filterInvalidAssignees( final List<PrincipalKey> assignees )
     {
+        if ( !assignees.isEmpty() )
+        {
+            checkProjectAccess();
+        }
+
         final PrincipalKeys issuePublisherRoles = getIssuePublisherRoles();
 
         return PrincipalKeys.from( assignees.
@@ -566,16 +572,19 @@ public final class IssueResource
     {
         if ( principalKey.isUser() )
         {
-            final ProjectName projectName = ProjectName.from( ContextAccessor.current().getRepositoryId() );
             final PrincipalKeys membershipKeys = securityService.getAllMemberships( principalKey );
-
-            final ProjectPermissions projectPermissions = projectService.getPermissions( projectName );
 
             return membershipKeys.stream().anyMatch(
                 membershipKey -> this.hasProjectIssuePermissions( membershipKey, issuePublisherRoles ) );
         }
 
         return false;
+    }
+
+    // Refuses a current user with no role in the project. Asked once, not for every assignee.
+    private void checkProjectAccess()
+    {
+        projectService.getPermissions( ProjectName.from( ContextAccessor.current().getRepositoryId() ) );
     }
 
     private boolean hasAdminAccess( final PrincipalKey principalKey )
