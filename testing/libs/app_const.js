@@ -143,7 +143,7 @@ module.exports = Object.freeze({
         PERMISSIONS: 'Permissions',
         CREATED: 'Created',
         EDITED: 'Edited',
-        MARKED_AS_READY: 'Marked as Ready',
+        MARKED_AS_READY: 'Marked as ready',
         SORTED: 'Sorted',
         PUBLISHED: 'Published',
         CHANGED: 'Changed',
