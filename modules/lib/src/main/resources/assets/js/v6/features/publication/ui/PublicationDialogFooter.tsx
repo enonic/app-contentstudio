@@ -17,13 +17,15 @@ import {
 const PUBLICATION_DIALOG_FOOTER_NAME = 'PublicationDialogFooter';
 
 export const PublicationDialogFooter = (): ReactElement => {
-    const { step } = useStore($publicationDialog, { keys: ['step'] });
+    const { step, submitting } = useStore($publicationDialog, { keys: ['step', 'submitting'] });
 
     const previousLabel = useI18n('action.previous');
     const nextLabel = useI18n('action.next');
 
     const isFirstStep = step === 'items';
     const isLastStep = step === 'summary';
+    // What is being sent is what the steps showed: no going back to change it.
+    const isSubmitting = submitting != null;
 
     return (
         <div
@@ -31,7 +33,7 @@ export const PublicationDialogFooter = (): ReactElement => {
             className="grid w-full grid-cols-[1fr_auto_1fr] items-center"
         >
             {/* ? Kept in the layout on the first step, so the dots stay centred. */}
-            <Stepper.Previous asChild>
+            <Stepper.Previous asChild disabled={isSubmitting}>
                 <Button
                     size="lg"
                     variant="outline"
@@ -40,7 +42,7 @@ export const PublicationDialogFooter = (): ReactElement => {
                 />
             </Stepper.Previous>
 
-            <Stepper.Dots />
+            <Stepper.Dots disabled={isSubmitting} />
 
             <div className="justify-self-end">
                 {isLastStep ? (
