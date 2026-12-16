@@ -9,9 +9,11 @@ import { type ReactElement, useId } from 'react';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
 import { setPublicationComment } from '../../model/commands/fields';
 import {
+    $isPublicationDescriptionTooLong,
     $publicationAction,
     $publicationFieldStates,
     $publicationFields,
+    PUBLICATION_DESCRIPTION_MAX_LENGTH,
     type PublicationAction,
 } from '../../model/publicationFields.store';
 import { PublicationFieldLabel } from './PublicationFieldLabel';
@@ -22,6 +24,7 @@ export const PublicationCommentField = (): ReactElement => {
     const { comment } = useStore($publicationFields, { keys: ['comment'] });
     const { comment: state } = useStore($publicationFieldStates);
     const action = useStore($publicationAction);
+    const isTooLong = useStore($isPublicationDescriptionTooLong);
 
     const baseId = useId();
     const controlBaseId = `${PUBLICATION_COMMENT_FIELD_NAME}-${baseId}-control`;
@@ -35,6 +38,7 @@ export const PublicationCommentField = (): ReactElement => {
     const descriptionLabel = useI18n('field.description');
     const helpText = useI18n(HELP_KEYS[action]);
     const placeholder = useI18n('field.comment.aria.label');
+    const tooLongError = useI18n('dialog.publication.description.tooLong', PUBLICATION_DESCRIPTION_MAX_LENGTH);
 
     return (
         <div data-component={PUBLICATION_COMMENT_FIELD_NAME} className="flex flex-col gap-2">
@@ -61,6 +65,7 @@ export const PublicationCommentField = (): ReactElement => {
                     id={controlBaseId}
                     value={comment}
                     onInput={(event) => setPublicationComment(event.currentTarget.value)}
+                    error={isTooLong ? tooLongError : undefined}
                     aria-describedby={helpId}
                     aria-required={state.required}
                 />

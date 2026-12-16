@@ -5,6 +5,7 @@ import { $config } from '../../../shared/config/config.store';
 import { $publicationDialog, INITIAL_PUBLICATION_DIALOG_STATE } from './publicationDialog.store';
 import {
     $isPublicationAssignOpen,
+    $isPublicationDescriptionTooLong,
     $isPublicationFieldsFilled,
     $isPublicationScheduleOpen,
     $isPublicationSubmitAllowed,
@@ -487,8 +488,29 @@ describe('publication fields store', () => {
             expect($isPublicationFieldsFilled.get()).toBe(true);
         });
 
+        it('should be true with a description as long as it can be, spaces around it left out', () => {
+            $publicationFields.setKey('comment', `  ${'a'.repeat(120)}  `);
+
+            expect($isPublicationDescriptionTooLong.get()).toBe(false);
+            expect($isPublicationFieldsFilled.get()).toBe(true);
+        });
+
+        it('should be false with a description longer than it can be', () => {
+            $publicationFields.setKey('comment', 'a'.repeat(121));
+
+            expect($isPublicationDescriptionTooLong.get()).toBe(true);
+            expect($isPublicationFieldsFilled.get()).toBe(false);
+        });
+
         describe('with "Assign to" on', () => {
             beforeEach(fillRequest);
+
+            it('should take a comment of any length, as a request has no limit', () => {
+                $publicationFields.setKey('comment', 'a'.repeat(500));
+
+                expect($isPublicationDescriptionTooLong.get()).toBe(false);
+                expect($isPublicationFieldsFilled.get()).toBe(true);
+            });
 
             it('should be true once assignees and title are entered', () => {
                 expect($isPublicationFieldsFilled.get()).toBe(true);

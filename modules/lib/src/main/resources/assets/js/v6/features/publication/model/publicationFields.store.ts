@@ -125,6 +125,16 @@ export const $publicationAction = computed(
     (isAssignOpen, isScheduleOpen): PublicationAction => getAction(isAssignOpen, isScheduleOpen),
 );
 
+/** How long the description of a publish or a schedule can be. A request's comment has no limit. */
+export const PUBLICATION_DESCRIPTION_MAX_LENGTH = 120;
+
+/** True while the description, as it is sent, is longer than it can be. */
+export const $isPublicationDescriptionTooLong = computed(
+    [$publicationAction, $publicationFields],
+    (action, { comment }): boolean =>
+        action !== 'request' && comment.trim().replace(/\s+/g, ' ').length > PUBLICATION_DESCRIPTION_MAX_LENGTH,
+);
+
 /**
  * Whether each field shows and is required. It reads no typed value, so typing in a field
  * leaves it as it is.
@@ -153,9 +163,19 @@ export const $isPublicationFieldsFilled = computed(
         $isPublicationAssignOpen,
         $isPublicationScheduleOpen,
         $publicationScheduleProblem,
+        $isPublicationDescriptionTooLong,
         $config,
     ],
-    (fields, { title, comment }, isAssignOpen, isScheduleOpen, scheduleProblem, { requiredPublishFrom }): boolean => {
+    (
+        fields,
+        { title, comment },
+        isAssignOpen,
+        isScheduleOpen,
+        scheduleProblem,
+        isDescriptionTooLong,
+        { requiredPublishFrom },
+    ): boolean => {
+        if (isDescriptionTooLong) return false;
         if (isAssignOpen && fields.assigneeIds.length === 0) return false;
         if (isScheduleOpen && !isScheduleFilled(fields, scheduleProblem, requiredPublishFrom)) return false;
         if (title.required && isBlank(fields.title)) return false;
