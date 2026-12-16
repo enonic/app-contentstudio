@@ -2,7 +2,6 @@ import { useStore } from '@nanostores/preact';
 import { type ReactElement } from 'react';
 import { useI18n } from '../../../shared/lib/hooks/useI18n';
 import { getCurrentUser } from '../../../shared/lib/cms/security/auth';
-import { LegacyElement } from '../../../shared/ui/LegacyElement';
 import { cancelContentFilterDependency, exportContentFilterSearch } from '../model/contentFilter.service';
 import { $contentFilterAggregations, $contentFilterDependency, $contentFilterHits } from '../model/contentFilter.store';
 import { MODIFIED_BY_AGGREGATION, OWNER_AGGREGATION } from '../model/contentFilterQuery';
@@ -50,12 +49,6 @@ export const BrowseFilterPanel = (): ReactElement => {
 
 BrowseFilterPanel.displayName = BROWSE_FILTER_PANEL_NAME;
 
-export class BrowseFilterPanelElement extends LegacyElement<typeof BrowseFilterPanel> {
-    constructor() {
-        super({}, BrowseFilterPanel);
-    }
-}
-
 //
 // * BrowseMobileDependencies
 //
@@ -75,9 +68,3 @@ export const BrowseMobileDependencies = (): ReactElement => {
 };
 
 BrowseMobileDependencies.displayName = 'BrowseMobileDependencies';
-
-export class BrowseMobileDependenciesElement extends LegacyElement<typeof BrowseMobileDependencies> {
-    constructor() {
-        super({}, BrowseMobileDependencies);
-    }
-}

@@ -6,7 +6,7 @@ const { DROPDOWN } = require('../../../libs/elements');
 const appConst = require('../../../libs/app_const');
 
 const xpath = {
-    container: `//div[contains(@id,'ContentBrowsePanel')]`,
+    container: `//div[@data-component='ContentBrowseWidget']`,
 };
 
 class BrowseContextWindowPanel extends BaseContextWindowPanel {

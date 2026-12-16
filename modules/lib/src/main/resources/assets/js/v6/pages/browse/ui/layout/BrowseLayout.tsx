@@ -1,8 +1,7 @@
-import { type Element } from '@enonic/lib-admin-ui/dom/Element';
 import { ResponsiveManager } from '@enonic/lib-admin-ui/ui/responsive/ResponsiveManager';
 import { cn } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
-import { useCallback, useEffect, useRef, type ReactElement } from 'react';
+import { createPortal, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import type { Layout } from 'react-resizable-panels';
 import {
     $contextPanelMode,
@@ -11,15 +10,15 @@ import {
     setContextLayoutMetrics,
 } from '../../../../shared/app-state/browsePanels.store';
 import { LayoutTokens } from '../../../../shared/ui/layout.tokens';
-import { LegacyElement } from '../../../../shared/ui/LegacyElement';
-import { LegacyElementHost } from '../../../../shared/ui/LegacyElementHost';
 import { SplitView } from '../../../../shared/ui/split-view';
 import {
     $isContentFilterOpen,
     $isDependencySearchPending,
 } from '../../../../features/search/model/contentFilter.store';
-import { type ContextPanelConfig, ContextPanelView } from '../../../../widgets/context-panel/ui/ContextPanelView';
+import { BrowseFilterPanel } from '../../../../features/search/ui/BrowseFilterPanel';
+import { ContextPanelView } from '../../../../widgets/context-panel/ui/ContextPanelView';
 import { FloatingContextPanel } from '../../../../widgets/context-panel/ui/FloatingContextPanel';
+import { BrowseGridPanel } from '../BrowseGridPanel';
 import { BrowsePreviewPanel } from '../BrowsePreviewPanel';
 import { GRID_PANEL_ID, resolveBrowsePanelLayout } from './resolveBrowsePanelLayout';
 
@@ -44,33 +43,59 @@ const getPanelIds = (withFilter: boolean, withContext: boolean): string[] => {
     return withContext ? PANEL_IDS_WITH_CONTEXT : PANEL_IDS;
 };
 
-// Everything a browse host (content browse, Archive in CS+) configures
-// besides the panels it owns. The React browse page takes the same config.
-export type BrowseHostConfig = {
-    // Distinct per host: browse and Archive must not share persisted layouts.
-    storageId?: string;
-    contextPanel?: ContextPanelConfig;
+//
+// * BrowseFilterSlot
+//
+
+type BrowseFilterSlotProps = {
+    node: HTMLElement;
 };
 
-export type BrowseLayoutProps = {
-    // Owned by ContentBrowsePanel; the layout only places them.
-    gridPanel: Element;
-    filterPanel?: Element;
-} & BrowseHostConfig;
+// The place where the filter panel is shown: the split panel on desktop, the overlay on mobile.
+const BrowseFilterSlot = ({ node }: BrowseFilterSlotProps): ReactElement => {
+    const hostRef = useRef<HTMLDivElement>(null);
+
+    useLayoutEffect(() => {
+        const host = hostRef.current;
+        if (host == null) return;
+
+        host.appendChild(node);
+
+        return () => {
+            // ! The next slot may already hold the node.
+            if (node.parentElement === host) node.remove();
+        };
+    }, [node]);
+
+    return <div ref={hostRef} className="size-full" />;
+};
+
+BrowseFilterSlot.displayName = 'BrowseFilterSlot';
+
+function createFilterNode(): HTMLElement {
+    const node = document.createElement('div');
+    node.className = 'size-full';
+
+    return node;
+}
+
+//
+// * BrowseLayout
+//
 
 const BROWSE_LAYOUT_NAME = 'BrowseLayout';
+const STORAGE_ID = 'browse-layout';
 
-export const BrowseLayout = ({
-    gridPanel,
-    filterPanel,
-    storageId = 'browse-layout',
-    contextPanel,
-}: BrowseLayoutProps): ReactElement => {
+export const BrowseLayout = (): ReactElement => {
     const isContextOpen = useStore($isContextOpen);
     const mode = useStore($contextPanelMode);
     const isMobilePreviewOpen = useStore($isMobilePreviewOpen);
     const isFilterOpen = useStore($isContentFilterOpen);
     const isDependencySearchPending = useStore($isDependencySearchPending);
+
+    // ! The filter panel is rendered once, into a node that the slots move. It stays mounted while it is closed
+    // ! and through the change between desktop and mobile, so it keeps its state: the opened lists, the typed text.
+    const [filterNode] = useState(createFilterNode);
 
     const rootRef = useRef<HTMLDivElement>(null);
     const totalWidthRef = useRef(0);
@@ -99,7 +124,7 @@ export const BrowseLayout = ({
         return () => observer.disconnect();
     }, [publishMetrics]);
 
-    // Hosted legacy content re-measures only on ResponsiveManager events.
+    // The preview panel and its toolbar measure again only on ResponsiveManager events.
     // ? The timer is owned here instead of AppHelper.debounce, which returns
     // no handle to cancel a pending fire before unmount.
     const resizeTimerRef = useRef<number>(undefined);
@@ -129,15 +154,15 @@ export const BrowseLayout = ({
     const gridCollapsed = isMobile && isMobilePreviewOpen;
     const previewCollapsed = isMobile && !isMobilePreviewOpen;
 
-    const showFilterSplitPanel = filterPanel != null && isFilterOpen && !isMobile;
-    const showMobileFilter = filterPanel != null && isFilterOpen && isMobile;
+    const showFilterSplitPanel = isFilterOpen && !isMobile;
+    const showMobileFilter = isFilterOpen && isMobile;
     const showDockedContext = isContextOpen && mode === 'docked';
     const showFloatingContext = isContextOpen && mode === 'floating';
     const showMobileContext = isContextOpen && isMobile;
 
     const panelIds = getPanelIds(showFilterSplitPanel, showDockedContext);
 
-    // top-15 clears the 60px legacy toolbar.
+    // top-15 clears the 60px toolbar.
     return (
         <div
             ref={rootRef}
@@ -146,7 +171,7 @@ export const BrowseLayout = ({
         >
             <SplitView
                 orientation="horizontal"
-                storageId={storageId}
+                storageId={STORAGE_ID}
                 panelIds={panelIds}
                 resolveLayoutOnPanelsChange={handleResolveLayout}
                 className="size-full"
@@ -160,7 +185,7 @@ export const BrowseLayout = ({
                             groupResizeBehavior="preserve-pixel-size"
                             onResize={handlePanelResize}
                         >
-                            <LegacyElementHost element={filterPanel} className="size-full bg-surface-neutral" />
+                            <BrowseFilterSlot node={filterNode} />
                         </SplitView.Panel>
                         <SplitView.Handle id="filter-handle" variant="thin" />
                     </>
@@ -179,7 +204,7 @@ export const BrowseLayout = ({
                     collapsed={gridCollapsed}
                     onResize={handlePanelResize}
                 >
-                    <LegacyElementHost element={gridPanel} className="size-full" />
+                    <BrowseGridPanel />
                 </SplitView.Panel>
                 {!isMobile && <SplitView.Handle id="grid-preview-handle" variant="thin" />}
                 <SplitView.Panel
@@ -201,19 +226,20 @@ export const BrowseLayout = ({
                             groupResizeBehavior="preserve-pixel-size"
                             onResize={handlePanelResize}
                         >
-                            <ContextPanelView config={contextPanel} />
+                            <ContextPanelView />
                         </SplitView.Panel>
                     </>
                 )}
             </SplitView>
+            {createPortal(<BrowseFilterPanel />, filterNode)}
             {showFloatingContext && (
                 <FloatingContextPanel boundsSelector='[data-component="BrowseLayout"]' onResized={handlePanelResize}>
-                    <ContextPanelView config={contextPanel} className="min-w-0 grow" />
+                    <ContextPanelView className="min-w-0 grow" />
                 </FloatingContextPanel>
             )}
             {showMobileContext && (
                 <div data-component="BrowseLayout.MobileContext" className="absolute inset-0 bg-surface-neutral">
-                    <ContextPanelView config={contextPanel} selector={false} />
+                    <ContextPanelView selector={false} />
                 </div>
             )}
             {showMobileFilter && (
@@ -225,7 +251,7 @@ export const BrowseLayout = ({
                         isDependencySearchPending && 'invisible pointer-events-none',
                     )}
                 >
-                    <LegacyElementHost element={filterPanel} className="size-full" />
+                    <BrowseFilterSlot node={filterNode} />
                 </div>
             )}
         </div>
@@ -233,9 +259,3 @@ export const BrowseLayout = ({
 };
 
 BrowseLayout.displayName = BROWSE_LAYOUT_NAME;
-
-export class BrowseLayoutElement extends LegacyElement<typeof BrowseLayout, BrowseLayoutProps> {
-    constructor(props: BrowseLayoutProps) {
-        super(props, BrowseLayout);
-    }
-}

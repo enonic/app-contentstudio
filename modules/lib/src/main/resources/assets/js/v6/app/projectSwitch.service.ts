@@ -28,7 +28,7 @@ function resetProjectDependentStores(): void {
     clearSelection();
     setActive(null);
 
-    // Reset main tree (will be repopulated by ContentTreeListElement)
+    // Reset main tree (will be repopulated by ContentTreeList)
     resetTree();
 
     // Clear version history cache (versions are project-specific)

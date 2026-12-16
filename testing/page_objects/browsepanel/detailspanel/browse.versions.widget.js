@@ -4,10 +4,9 @@
 const BaseVersionsWidget = require('../../details_panel/base.versions.widget');
 
 class BrowseVersionsWidget extends BaseVersionsWidget {
-
     constructor() {
         super();
-        this._parentElement = "//div[contains(@id,'ContentBrowsePanel')]";
+        this._parentElement = "//div[@data-component='ContentBrowseWidget']";
     }
 }
 

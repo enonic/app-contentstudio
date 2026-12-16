@@ -1,61 +1,75 @@
-import { Action } from '@enonic/lib-admin-ui/ui/Action';
-import { KeyBindings } from '@enonic/lib-admin-ui/ui/KeyBindings';
-import { render, waitFor } from '@testing-library/preact';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { start as startKeyBindingsGuard } from '../../../../app/keyBindingsGuard.service';
+import { cleanup, render, waitFor } from '@testing-library/preact';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setKeyBindingsShelved } from '../../../../shared/app-state/keyBindingsShelved.store';
 import { ContentBrowseWidget } from './ContentBrowseWidget';
 
-vi.mock('../../../../../app/browse/ContentBrowsePanel', () => ({
-    ContentBrowsePanel: class {
-        private readonly actions = [new Action('Edit', 'mod+e')];
-
-        getActions(): Action[] {
-            return this.actions;
-        }
-    },
+const mocks = vi.hoisted(() => ({
+    useBrowseShortcuts: vi.fn(),
+    watchProjectAvailability: vi.fn(),
 }));
 
-// ! Loads the preview widgets over the network on import.
-vi.mock('../../../../widgets/inspectors/model/liveViewWidgets.store', () => ({
-    $activeWidget: { get: () => undefined },
+vi.mock('../useBrowseShortcuts', () => ({ useBrowseShortcuts: mocks.useBrowseShortcuts }));
+
+vi.mock('../../model/browseRoute.service', () => ({ watchProjectAvailability: mocks.watchProjectAvailability }));
+
+vi.mock('../BrowseToolbar', () => ({
+    BrowseToolbar: () => <div data-component="BrowseToolbar" />,
 }));
 
-vi.mock('../../../../shared/ui/dialogs/DialogPreset', () => ({
-    DialogPresetConfirmElement: class {},
+vi.mock('../layout/BrowseLayout', () => ({
+    BrowseLayout: () => <div data-component="BrowseLayout" />,
 }));
-
-vi.mock('../../../../shared/ui/LegacyElementHost', () => ({
-    LegacyElementHost: () => <div data-component="LegacyElementHost" />,
-}));
-
-function openModal(): HTMLElement {
-    const modal = document.createElement('div');
-    modal.setAttribute('role', 'dialog');
-    modal.setAttribute('aria-modal', 'true');
-    document.body.append(modal);
-    return modal;
-}
 
 describe('ContentBrowseWidget', () => {
-    afterEach(() => {
-        KeyBindings.get().reset();
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mocks.watchProjectAvailability.mockImplementation(() => () => undefined);
+        setKeyBindingsShelved(false);
     });
 
-    it('binds the browse shortcuts only after a dialog that was open before the panel closes', async () => {
-        const modal = openModal();
-        startKeyBindingsGuard();
+    afterEach(() => cleanup());
+
+    it('renders the toolbar and the layout', () => {
+        const { container } = render(<ContentBrowseWidget active />);
+
+        const widget = container.querySelector('[data-component="ContentBrowseWidget"]');
+
+        expect(widget?.querySelector('[data-component="BrowseToolbar"]')).not.toBeNull();
+        expect(widget?.querySelector('[data-component="BrowseLayout"]')).not.toBeNull();
+    });
+
+    it('binds the browse shortcuts while it is active', () => {
+        render(<ContentBrowseWidget active />);
+
+        expect(mocks.useBrowseShortcuts).toHaveBeenLastCalledWith(true);
+    });
+
+    it('does not bind the browse shortcuts while it is hidden', () => {
+        render(<ContentBrowseWidget active={false} />);
+
+        expect(mocks.useBrowseShortcuts).toHaveBeenLastCalledWith(false);
+    });
+
+    it('does not bind the browse shortcuts while a dialog has the key bindings shelved', () => {
+        setKeyBindingsShelved(true);
 
         render(<ContentBrowseWidget active />);
-        await waitFor(() => {
-            expect(document.querySelector('[data-component="LegacyElementHost"]')).not.toBeNull();
-        });
 
-        expect(KeyBindings.get().getActiveBindings()).toHaveLength(0);
+        expect(mocks.useBrowseShortcuts).toHaveBeenLastCalledWith(false);
+    });
 
-        modal.remove();
+    it('watches the project availability until it unmounts', async () => {
+        // ? Not shared between the tests: the cleanup of an effect runs after the unmount, so it can run in the next test.
+        const stopWatching = vi.fn();
+        mocks.watchProjectAvailability.mockImplementation(() => stopWatching);
 
-        await waitFor(() => {
-            expect(KeyBindings.get().getActiveBindings().length).toBeGreaterThan(0);
-        });
+        const { unmount } = render(<ContentBrowseWidget active />);
+
+        expect(mocks.watchProjectAvailability).toHaveBeenCalledOnce();
+        expect(stopWatching).not.toHaveBeenCalled();
+
+        unmount();
+
+        await waitFor(() => expect(stopWatching).toHaveBeenCalledOnce());
     });
 });

@@ -337,8 +337,8 @@ function watchDependencyContent(): () => void {
     };
 }
 
-// The sections belong to a project. They are loaded again here and not by the browse panel,
-// which may not exist yet when the project is switched from another sidebar widget.
+// The sections belong to a project. They are loaded again here and not by the content browse widget,
+// which may not be mounted yet when the project is switched from another sidebar widget.
 function handleProjectChanged(): void {
     if ($contentFilterDependency.get() != null) removeDependency();
 
@@ -394,6 +394,10 @@ export function unContentFilterSearch(listener: SearchListener): void {
 
 export function onContentFilterDependencyRemoved(listener: () => void): void {
     dependencyRemovedListeners.push(listener);
+}
+
+export function unContentFilterDependencyRemoved(listener: () => void): void {
+    dependencyRemovedListeners = dependencyRemovedListeners.filter((current) => current !== listener);
 }
 
 export function getContentFilterTargetBranch(): Branch {

@@ -1,14 +1,16 @@
 import { DefaultErrorHandler } from '@enonic/lib-admin-ui/DefaultErrorHandler';
 import { showFeedback } from '@enonic/lib-admin-ui/notify/MessageBus';
 import type { Path } from '@enonic/lib-admin-ui/rest/Path';
-import { ToggleSearchPanelWithDependenciesEvent } from '../../../../app/browse/ToggleSearchPanelWithDependenciesEvent';
 import { ContentId } from '../../../../app/content/ContentId';
 import { GetContentSummaryByIdRequest } from '../../../../app/resource/GetContentSummaryByIdRequest';
+import { Router } from '../../../../app/Router';
 import { UrlAction } from '../../../shared/lib/url/UrlAction';
 import { Branch } from '../../../shared/lib/cms/content/Branch';
 import { $rootLoadingState, resolveDependencies } from '../../../entities/content';
+import { onActiveProjectChanged, onNoProjectsAvailable } from '../../../entities/project';
 import { openIssueDialogDetails } from '../../../features/issues/model/issueDialog.store';
 import { i18n } from '../../../shared/i18n';
+import { showBrowseDependencies } from './browseSearch.service';
 
 //
 // * Browse Route Service
@@ -40,10 +42,10 @@ const showDependencies = async (id: string, inbound: boolean, branch: Branch, ty
     }
 
     const item = await new GetContentSummaryByIdRequest(contentId).sendAndParse();
-    new ToggleSearchPanelWithDependenciesEvent({ item, inbound, branch, type }).fire();
+    showBrowseDependencies({ item, inbound, branch, type });
 };
 
-// The dependency search needs the tree, which the legacy browse panel loads after it mounts.
+// The dependency search needs the tree, which the tree list loads after it mounts.
 const showDependenciesWhenLoaded = (path: Path, inbound: boolean): void => {
     const branch = parseBranch(path.getElement(2));
     const id = path.getElement(3);
@@ -74,4 +76,23 @@ export const routeBrowseUrl = (path: Path): void => {
             showDependenciesWhenLoaded(path, false);
             return;
     }
+};
+
+/** After the last project was removed, the next active project sets the browse URL again. */
+export const watchProjectAvailability = (): (() => void) => {
+    let unsubscribeProjectChanged: (() => void) | undefined;
+
+    const unsubscribeNoProjects = onNoProjectsAvailable(() => {
+        unsubscribeProjectChanged?.();
+        unsubscribeProjectChanged = onActiveProjectChanged(() => {
+            unsubscribeProjectChanged?.();
+            unsubscribeProjectChanged = undefined;
+            Router.get().setHash(UrlAction.BROWSE);
+        });
+    });
+
+    return () => {
+        unsubscribeNoProjects();
+        unsubscribeProjectChanged?.();
+    };
 };

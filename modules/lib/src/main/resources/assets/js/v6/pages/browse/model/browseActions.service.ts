@@ -1,3 +1,5 @@
+import { ManagedActionManager } from '@enonic/lib-admin-ui/managedaction/ManagedActionManager';
+import { ManagedActionState } from '@enonic/lib-admin-ui/managedaction/ManagedActionState';
 import type { ContentSummary } from '../../../../app/content/ContentSummary';
 import { ProjectHelper } from '../../../../app/settings/data/project/ProjectHelper';
 import { onApplicationEvent } from '../../../entities/application';
@@ -22,6 +24,7 @@ import {
     type BrowseActionFacts,
     needsChildrenAllowedCheck,
     needsUnpublishedChildrenCheck,
+    setBrowseActionsStashed,
 } from './browseActions.store';
 
 //
@@ -124,6 +127,23 @@ function handleContentChanged(event: unknown): void {
     pendingRefresh = setTimeout(refreshBrowseActions, CONTENT_CHANGE_DELAY_MS);
 }
 
+// The actions are off from the start of a managed action (a publish, a move) until it ends.
+function handleManagedActionStateChanged(state: ManagedActionState): void {
+    if (state === ManagedActionState.PREPARING) {
+        setBrowseActionsStashed(true);
+    } else if (state === ManagedActionState.ENDED) {
+        setBrowseActionsStashed(false);
+    }
+}
+
+function watchManagedActions(): () => void {
+    const manager = ManagedActionManager.instance();
+
+    manager.onManagedActionStateChanged(handleManagedActionStateChanged);
+
+    return () => manager.unManagedActionStateChanged(handleManagedActionStateChanged);
+}
+
 //
 // * Service Lifecycle
 //
@@ -145,6 +165,7 @@ export const start = (): void => {
         onActiveProjectChanged(() => queueMicrotask(refreshForProject)),
         ...CONTENT_CHANGES.map((store) => store.listen(handleContentChanged)),
         onApplicationEvent(clearAllowsChildContentCache),
+        watchManagedActions(),
     ];
 
     refreshBrowseActions();

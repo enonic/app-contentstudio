@@ -2,7 +2,6 @@ import { PreviewActionHelper } from '../../../../app/action/PreviewActionHelper'
 import { CreateIssuePromptEvent } from '../../../../app/browse/CreateIssuePromptEvent';
 import { RequestContentPublishPromptEvent } from '../../../../app/browse/RequestContentPublishPromptEvent';
 import { SortContentEvent } from '../../../../app/browse/sort/SortContentEvent';
-import { ToggleSearchPanelEvent } from '../../../../app/browse/ToggleSearchPanelEvent';
 import { EditContentEvent } from '../../../../app/event/EditContentEvent';
 import { getCurrentItems, getCurrentItemsAsCSCS } from '../../../entities/content';
 import { openDeleteDialog } from '../../../features/delete/model/deleteDialog.store';
@@ -16,6 +15,7 @@ import { notifyWarning } from '../../../shared/notifications';
 import { $activeWidget } from '../../../widgets/inspectors/model/liveViewWidgets.store';
 import { getResolvedPreviewExtension } from '../../../widgets/preview-panel/model/previewResolution.store';
 import { $browseActions, type BrowseActionId } from './browseActions.store';
+import { toggleBrowseSearch } from './browseSearch.service';
 
 // ! Kept apart from the store: the preview widgets store loads its data on import,
 // ! so nothing that starts with the application may import this file.
@@ -60,7 +60,7 @@ const COMMANDS: Record<BrowseActionId, () => void> = {
     unpublish: () => openUnpublishDialog([...getCurrentItems()]),
     requestPublish: () => new RequestContentPublishPromptEvent([...getCurrentItemsAsCSCS()]).fire(),
     createIssue: () => new CreateIssuePromptEvent([...getCurrentItemsAsCSCS()]).fire(),
-    search: () => new ToggleSearchPanelEvent().fire(),
+    search: toggleBrowseSearch,
 };
 
 /** Runs the action only while the store reports it enabled. */

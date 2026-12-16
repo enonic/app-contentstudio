@@ -8,7 +8,6 @@ import {
     $isMobilePreviewOpen,
 } from '../../../shared/app-state/browsePanels.store';
 import { useI18n } from '../../../shared/lib/hooks/useI18n';
-import { LegacyElement } from '../../../shared/ui/LegacyElement';
 import { ContextToggle } from '../../../widgets/browse-toolbar/ContextToggle';
 import { OverflowActionRow, type OverflowActionRowItem } from '../../../widgets/browse-toolbar/OverflowActionRow';
 import { PreviewToggle } from '../../../widgets/browse-toolbar/PreviewToggle';
@@ -107,9 +106,3 @@ export const BrowseToolbar = (): ReactElement => {
 };
 
 BrowseToolbar.displayName = 'BrowseToolbar';
-
-export class BrowseToolbarElement extends LegacyElement<typeof BrowseToolbar> {
-    constructor() {
-        super({}, BrowseToolbar);
-    }
-}

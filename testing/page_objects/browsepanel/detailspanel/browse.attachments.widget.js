@@ -4,16 +4,13 @@
 const BaseAttachmentsWidgetItemView = require('../../details_panel/base.attachments.items.widget');
 
 const xpath = {
-    widget: "//div[contains(@id,'ContentBrowsePanel')]//section[@data-component='DetailsWidgetAttachmentsSection']",
+    widget: "//div[@data-component='ContentBrowseWidget']//section[@data-component='DetailsWidgetAttachmentsSection']",
 };
 
 class BrowseAttachmentsItemView extends BaseAttachmentsWidgetItemView {
-
     get attachmentsWidget() {
         return xpath.widget;
     }
 }
 
 module.exports = BrowseAttachmentsItemView;
-
-
