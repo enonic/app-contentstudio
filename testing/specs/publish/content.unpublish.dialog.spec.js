@@ -1,5 +1,5 @@
 /**
- * Created on 30.01.2022 updated on 03.06.2025
+ * Created on 30.01.2022. updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
@@ -8,7 +8,7 @@ const ContentBrowsePanel = require('../../page_objects/browsepanel/content.brows
 const studioUtils = require('../../libs/studio.utils.js');
 const contentBuilder = require('../../libs/content.builder');
 const ContentUnpublishDialog = require('../../page_objects/content.unpublish.dialog');
-const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
+const ItemsPublicationStep = require('../../page_objects/publication-wizard/items.publication.step');
 const ConfirmValueDialog = require('../../page_objects/confirm.content.delete.dialog');
 
 describe('content.unpublish.dialog.spec tests for unpublish modal dialog', function () {
@@ -27,14 +27,14 @@ describe('content.unpublish.dialog.spec tests for unpublish modal dialog', funct
         let siteName = appConst.generateRandomName('site');
         FOLDER = contentBuilder.buildFolder(folderName);
         // 1. Add new folder
-        await studioUtils.doAddReadyFolder(FOLDER);
+        await studioUtils.doAddReadyFolderByApi(FOLDER);
         // 2. Publish the folder:
         await studioUtils.findAndSelectItem(FOLDER.displayName);
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         await contentBrowsePanel.clickOnPublishButton();
-        await contentPublishDialog.waitForDialogOpened();
-        await contentPublishDialog.clickOnPublishNowButton();
-        await contentPublishDialog.waitForDialogClosed();
+        await itemsPublicationStep.waitForLoaded();
+        await itemsPublicationStep.clickOnPublishNowButton();
+        await itemsPublicationStep.waitForDialogClosed();
         // 3. Unselect the folder
         await contentBrowsePanel.clickOnRowByDisplayName(FOLDER.displayName);
         // 4. Add new site:
@@ -43,10 +43,12 @@ describe('content.unpublish.dialog.spec tests for unpublish modal dialog', funct
         // 5. Publish the site:
         await studioUtils.findAndSelectItem(SITE.displayName);
         await contentBrowsePanel.clickOnPublishButton();
-        await contentPublishDialog.clickOnIncludeChildrenCheckbox();
-        await contentPublishDialog.clickOnPublishNowButton();
-        await contentPublishDialog.waitForDialogClosed();
-        await contentPublishDialog.waitForNotificationMessage();
+        await itemsPublicationStep.waitForLoaded();
+        await itemsPublicationStep.clickOnIncludeChildrenCheckbox();
+        await itemsPublicationStep.waitForItemsResolved();
+        await itemsPublicationStep.clickOnPublishNowButton();
+        await itemsPublicationStep.waitForDialogClosed();
+        await itemsPublicationStep.waitForNotificationMessage();
     });
 
     it("GIVEN Unpublish dialog has been opened WHEN 'Esc' key has been pressed THEN the dialog should be closed", async () => {

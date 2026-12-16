@@ -1,5 +1,5 @@
 /**
- * Created on 11.10.2022
+ * Created on 11.10.2022. updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
@@ -12,7 +12,9 @@ const WizardVersionsWidget = require('../../page_objects/wizardpanel/details/wiz
 const CompareWithPublishedVersionDialog = require('../../page_objects/compare.with.published.version.dialog');
 const ContentBrowsePanel = require('../../page_objects/browsepanel/content.browse.panel');
 const DetailsWidgetPermissionsSection = require('../../page_objects/browsepanel/detailspanel/details.widget.permissions.section');
-const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
+const ItemsPublicationStep = require('../../page_objects/publication-wizard/items.publication.step');
+const PublishingPublicationStep = require('../../page_objects/publication-wizard/publishing.publication.step');
+const SummaryPublicationStep = require('../../page_objects/publication-wizard/summary.publication.step');
 const contentBuilder = require('../../libs/content.builder');
 const EditPermissionsSummaryStep = require('../../page_objects/permissions/edit.permissions.summary.step');
 
@@ -33,21 +35,27 @@ describe('version.items.after.publishing.spec: tests for version items after pub
     it(`GIVEN publish message has been typed in Publish Wizard AND the folder has been published WHEN 'Show all activities' has been checked AND 'Published' item has been expanded THEN the publish message should be displayed in the 'Published' version item`, async () => {
         let wizardVersionsWidget = new WizardVersionsWidget();
         let wizardContextPanel = new WizardContextPanel();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
+        let publishingPublicationStep = new PublishingPublicationStep();
+        let summaryPublicationStep = new SummaryPublicationStep();
         let contentWizard = new ContentWizard();
         // 1. Open an existing folder
         await studioUtils.selectAndOpenContentInWizard(FOLDER_NAME);
         await contentWizard.openDetailsWidget();
         // 2. Open Version widget:
         await wizardContextPanel.openVersionHistory();
-        // 3. Open Publish wizard and insert a publish-message:
+        // 3. Open Publication Wizard, go to the 'Publishing' step and insert a publish-message in 'Description':
         await contentWizard.clickOnPublishButton();
-        await contentPublishDialog.waitForDialogOpened();
-        await contentPublishDialog.clickOnAddCommentButton();
-        await contentPublishDialog.typeTextInCommentTextArea(PUBLISH_MSG);
-        // 4. Publish the folder:
-        await contentPublishDialog.clickOnPublishNowButton();
-        await contentPublishDialog.waitForNotificationMessage();
+        await itemsPublicationStep.waitForLoaded();
+        await itemsPublicationStep.clickOnNextButton();
+        await publishingPublicationStep.waitForLoaded();
+        await publishingPublicationStep.typeTextInCommentInput(PUBLISH_MSG);
+        // 4. Go to the 'Summary' step and publish the folder:
+        await publishingPublicationStep.clickOnNextButton();
+        await summaryPublicationStep.waitForLoaded();
+        await summaryPublicationStep.clickOnPublishNowButton();
+        await summaryPublicationStep.waitForNotificationMessage();
+        await summaryPublicationStep.waitForDialogClosed();
         // 5. Click on 'Show all activities' checkbox, 'Published' item gets visible in the widget:
         await wizardVersionsWidget.clickOnShowAllActivitiesCheckbox();
         // 6. Expand the 'Published' item and verify the publish message (it is displayed only in the expanded item):

@@ -96,6 +96,7 @@ module.exports = Object.freeze({
         THIS_PUBLISH_REQUEST_OPEN: 'The publish request has been opened.',
         CONTENT_RENAMED: 'Content has been renamed',
         TWO_ITEMS_PUBLISHED: '2 items have been published.',
+        TWO_ITEMS_SCHEDULED: '2 items have been scheduled.',
         TWO_ITEMS_UNPUBLISHED: '2 items have been unpublished',
         CONTENT_REVERTED: 'The content has been reverted',
         INHERITED_CONTENT_LOCALIZED: 'The inherited content has been localized.',

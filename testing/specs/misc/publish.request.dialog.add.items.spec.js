@@ -1,50 +1,56 @@
 /**
- * Created on 19.08.2019.  updated on 25.08.2026
+ * Created on 19.08.2019.  updated on 16.12.2026
  */
 const webDriverHelper = require('../../libs/WebDriverHelper');
 const appConst = require('../../libs/app_const');
 const studioUtils = require('../../libs/studio.utils.js');
 const contentBuilder = require('../../libs/content.builder');
 const ContentWizard = require('../../page_objects/wizardpanel/content.wizard.panel');
-const CreateRequestPublishDialog = require('../../page_objects/issue/create.request.publish.dialog');
 const PublishRequestDetailsDialog = require('../../page_objects/issue/publish.request.details.dialog');
-const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
 
-describe('publish.request.dialog.add.items.spec - request publish dialog - check `Publish Now` button', function () {
+describe('publish.request.dialog.add.items.spec - adds an item in Request Details dialog and checks `Publish Now` button', function () {
     this.timeout(appConst.SUITE_TIMEOUT);
     if (typeof browser === 'undefined') {
         webDriverHelper.setupBrowser();
     }
     let TEST_FOLDER1;
+    let ASSIGNEE;
 
-    it(`GIVEN new publish request is created AND Issue Details Dialog is opened  WHEN one 'Work in progress' has been added  THEN 'Publish Now' button gets disabled in the modal dialog`, async () => {
+    it(`Precondition: new user should be created via API`, async () => {
+        // An assignee is required for a publish request, the user should be able to publish in the 'Default' project:
+        let userName = contentBuilder.generateRandomName('assignee');
+        let roles = [appConst.SYSTEM_ROLES.ADMIN_CONSOLE, appConst.SYSTEM_ROLES.CM_ADMIN];
+        ASSIGNEE = contentBuilder.buildUser(
+            userName,
+            appConst.PASSWORD.MEDIUM,
+            contentBuilder.generateEmail(userName),
+            roles,
+        );
+        await studioUtils.createSystemUserViaApi(ASSIGNEE);
+    });
+
+    it(`GIVEN new publish request is created in Publication Wizard AND Request Details dialog is opened WHEN one 'Work in progress' folder has been added THEN 'Publish Now' button gets disabled in the modal dialog`, async () => {
         let contentWizard = new ContentWizard();
         let publishRequestDetailsDialog = new PublishRequestDetailsDialog();
-        let createRequestPublishDialog = new CreateRequestPublishDialog();
-        let contentPublishDialog = new ContentPublishDialog();
         let displayName1 = contentBuilder.generateRandomName('folder');
         let displayName2 = contentBuilder.generateRandomName('folder');
         TEST_FOLDER1 = contentBuilder.buildFolder(displayName1);
         // 1. Add `Work in progress` folder:
         await studioUtils.doAddFolderByApi(TEST_FOLDER1);
-        // 2. Open wizard for the second folder, type a name and Request Publish dialog :
+        // 2. Open wizard for the second folder, type a name and click on 'Mark as ready', Publication Wizard should be opened:
         await studioUtils.openContentWizard(appConst.contentTypes.FOLDER);
         await contentWizard.typeDisplayName(displayName2);
         await contentWizard.clickOnMarkAsReadyButton();
-        await contentPublishDialog.waitForDialogOpened();
-        await contentPublishDialog.clickOnCloseButton();
-        await contentPublishDialog.waitForDialogClosed();
-        // 3. Open publish menu in the wizard and create new publish request:
-        await contentWizard.openPublishMenuSelectItem(appConst.PUBLISH_MENU.REQUEST_PUBLISH);
-        await studioUtils.saveScreenshot('pub_req_step2');
-        await createRequestPublishDialog.typeInTitleInput('req title');
-        await createRequestPublishDialog.clickOnCreateRequestButton();
-        // 4. Verify that Issue Details dialog closes after creating a publishing request:
+        // 3. Go through all the steps in Publication Wizard and create new publish request:
+        await studioUtils.doRequestPublishing('req title', ASSIGNEE.displayName);
+        await contentWizard.waitForExpectedNotificationMessage(appConst.NOTIFICATION_MESSAGES.REQUEST_CREATED_MESSAGE);
+        // 4. Verify that Request Details dialog is not opened after creating the request:
         await publishRequestDetailsDialog.waitForClosed();
-        // 5. Reopen Issue Details dialog and verify control elements:
+        // 5. Open Request Details dialog in the publish menu, 'Publish Now' button should be enabled:
         await contentWizard.openPublishMenuSelectItem(appConst.PUBLISH_MENU.OPEN_REQUEST);
         await publishRequestDetailsDialog.waitForTabLoaded();
         await publishRequestDetailsDialog.pause(500);
+        await publishRequestDetailsDialog.waitForPublishNowButtonEnabled();
         // 6. Add 'Work in Progress' folder:
         await publishRequestDetailsDialog.doAddItem(TEST_FOLDER1.displayName);
         await studioUtils.saveScreenshot('request_publish_button_disabled');

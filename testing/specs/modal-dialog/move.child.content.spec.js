@@ -1,5 +1,5 @@
 /**
- * Created on 27.01.2022 updated on 08.05.2026
+ * Created on 27.01.2022. updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
@@ -12,7 +12,7 @@ const WizardVersionsWidget = require('../../page_objects/wizardpanel/details/wiz
 const ContentWizard = require('../../page_objects/wizardpanel/content.wizard.panel');
 const CompareContentVersionsDialog = require('../../page_objects/compare.content.versions.dialog');
 const ConfirmationDialog = require('../../page_objects/confirmation.dialog');
-const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
+const ItemsPublicationStep = require('../../page_objects/publication-wizard/items.publication.step');
 const DetailsWidgetContentSection = require('../../page_objects/details_panel/details.widget.content.section');
 
 describe(`move.child.content.spec: tests for moving a child folder - 'Move' dialog, deleting the former parent, 'Moved' version item and the status of the moved published folder`, function () {
@@ -111,14 +111,15 @@ describe(`move.child.content.spec: tests for moving a child folder - 'Move' dial
 
     it(`Preconditions: the moved folder should be marked as ready and published in 'Publish' dialog`, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         // 1. Select the content, click on 'Publish...' and mark the content as ready in the Publish dialog:
         await studioUtils.findContentAndClickCheckBox(CHILD_FOLDER.displayName);
         await contentBrowsePanel.clickOnPublishButton();
-        await contentPublishDialog.waitForDialogOpened();
-        await contentPublishDialog.clickOnMarkAsReadyButton();
-        await contentPublishDialog.clickOnPublishNowButton();
-        await contentPublishDialog.waitForDialogClosed();
+        await itemsPublicationStep.waitForLoaded();
+        await itemsPublicationStep.clickOnMarkAsReadyButton();
+        await itemsPublicationStep.waitForItemsResolved();
+        await itemsPublicationStep.clickOnPublishNowButton();
+        await itemsPublicationStep.waitForDialogClosed();
     });
 
     it(`GIVEN published folder is selected WHEN the folder has been moved to 'Project root' THEN 'Online' status should be displayed in the grid AND 'Online Moved' status with 'Ready for publishing' state should be displayed in Details widget`, async () => {

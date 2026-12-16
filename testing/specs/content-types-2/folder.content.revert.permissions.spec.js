@@ -1,5 +1,5 @@
 /**
- * Created on 22.10.2021
+ * Created on 22.10.2021. updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
@@ -9,7 +9,7 @@ const contentBuilder = require('../../libs/content.builder');
 const EditPermissionsGeneralStep = require('../../page_objects/permissions/edit.permissions.general.step');
 const EditPermissionsSummaryStep = require('../../page_objects/permissions/edit.permissions.summary.step');
 const ContentWizard = require('../../page_objects/wizardpanel/content.wizard.panel');
-const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
+const ItemsPublicationStep = require('../../page_objects/publication-wizard/items.publication.step');
 const WizardVersionsWidget = require('../../page_objects/wizardpanel/details/wizard.versions.widget');
 const DetailsWidgetPermissionsSection = require('../../page_objects/browsepanel/detailspanel/details.widget.permissions.section');
 const WizardContextPanel = require('../../page_objects/wizardpanel/details/wizard.context.window.panel');
@@ -164,16 +164,16 @@ describe(`folder.content.revert.permissions.spec: tests for 'Permissions' versio
     it(`GIVEN existing folder has been published in the wizard WHEN an acl-entry has been removed in 'Edit Permissions' dialog AND the changes have been applied THEN 'Permissions' item with '(M)' marker should appear in Versions Widget AND the content remains 'Online' and 'Ready for publishing'`, async () => {
         let wizardVersionsWidget = new WizardVersionsWidget();
         let contentWizard = new ContentWizard();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         let editPermissionsGeneralStep = new EditPermissionsGeneralStep();
         let userAccessWidget = new DetailsWidgetPermissionsSection();
         // 1. Select the existing folder and open it in the wizard:
         await studioUtils.selectByDisplayNameAndOpenContent(FOLDER_NAME);
         // 2. Publish the folder - click on 'Mark as ready', then 'Publish Now' in the opened dialog:
         await contentWizard.clickOnMarkAsReadyButton();
-        await contentPublishDialog.waitForDialogOpened();
-        await contentPublishDialog.clickOnPublishNowButton();
-        await contentPublishDialog.waitForDialogClosed();
+        await itemsPublicationStep.waitForLoaded();
+        await itemsPublicationStep.clickOnPublishNowButton();
+        await itemsPublicationStep.waitForDialogClosed();
         await contentWizard.waitForContentStatusInPreviewPanel(appConst.CONTENT_STATUS.PUBLISHED);
         await contentWizard.openDetailsWidget();
         // 3. Open 'Edit Permissions' dialog, remove an acl-entry, then apply the changes:
