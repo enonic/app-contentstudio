@@ -8,10 +8,10 @@ paths:
 # Legacy → Single React Root
 
 Goal: the app becomes pure React under one root at `Body`, with logic in v6 stores.
-The browse shell is React (`mountApp` → `App` → `BrowseAppShell`), but the browse panel
-(`ContentBrowsePanel`) and the wizard (`ContentWizardPanel`) are still legacy lib-admin-ui
-with v6 React embedded as islands. We unwrap those islands leaves-first until the React
-root owns the whole layout.
+The browse app is React from the root down (`mountApp` → `App` → `BrowseAppShell` →
+`ContentBrowseWidget`). The wizard (`ContentWizardPanel`) is still legacy lib-admin-ui with
+v6 React embedded as islands. We unwrap those islands leaves-first until the React root
+owns the whole layout.
 
 ## The Bridge Is One-Directional
 
@@ -47,9 +47,8 @@ only job is `render()` + imperative prop setters.
 Inverting the root needs the opposite direction — a React component embedding a still-legacy
 `Element`. That is `shared/ui/LegacyElementHost`: it wraps the container via
 `Element.fromHtmlElement` so the legacy `onAdded` lifecycle fires, renders the element once,
-and detaches (not destroys) it on unmount so the legacy owner can re-host it. `BrowseLayout`,
-`WizardLayout` and `FloatingContextPanel` use it to keep their heavy legacy children embedded
-while the shell is React. Do not hand-roll `appendChild` + `render` in a component.
+and detaches (not destroys) it on unmount so the legacy owner can re-host it. `WizardLayout`
+uses it to keep its heavy legacy children embedded while the shell is React. Do not hand-roll `appendChild` + `render` in a component.
 
 ## Fix the Unmount Leak First
 
@@ -66,12 +65,14 @@ since churny lists (`ContentListItem`) create and drop roots constantly.
    in `pages/browse/ui` reads `pages/browse/model/browsePreview.store`. The adapters
    `PreviewLabel`, `PreviewContextMenu` and `PreviewToolbar` stay for the wizard's live view.
 4. ~~Browse shell~~ — done: `BrowseAppShell` renders the sidebar, the app bar and the
-   sidebar widget panels; the legacy browse panel is a `LegacyElementHost` island in
-   `ContentBrowseWidget` until phases 5–6 dismantle it.
-5. Browse toolbar + filter — the toolbar actions are done: `pages/browse/model/browseActions.store`
-   holds their state, `browseActions.commands` runs them. The filter still takes `Aggregation` props.
-6. Browse tree + selection bridge (`ContentTreeList`) — replace the `SelectionChange`
-   callback with store subscriptions; then dismantle legacy `ContentBrowsePanel`.
+   sidebar widget panels.
+5. ~~Browse toolbar + filter~~ — done: `pages/browse/model/browseActions.store` holds the
+   state of the toolbar actions, `browseActions.commands` runs them. `browseSearch.service`
+   shows the results of the filter in the tree and runs the dependency search.
+6. ~~Browse tree + selection bridge~~ — done: the legacy `ContentBrowsePanel` is deleted.
+   `ContentBrowseWidget` renders `BrowseToolbar` and `BrowseLayout`; the layout renders
+   `BrowseGridPanel`, `BrowseFilterPanel` and `BrowsePreviewPanel` directly. The services in
+   `pages/browse/model` subscribe to `$currentIds` and to the socket stores.
 7. ~~Settings app~~ — done: `settings.ts` mounts `SettingsPage` as a single React root
    via `mountSettingsApp`; no legacy shell remains.
 8. Dialog leaves (`PublishItemsList`, `SelectionStatusBar`, `ContentListItem`) as their

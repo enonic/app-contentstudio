@@ -14,9 +14,9 @@ const { Key } = require('webdriverio');
 const HomePage = require('../home.page');
 
 const XPATH = {
-    container: "//div[contains(@id,'ContentBrowsePanel')]",
+    container: "//div[@data-component='ContentBrowseWidget']",
     toolbarDiv: "//div[contains(@aria-label,'Browse view actions toolbar')]",
-    selectableListBoxPanelDiv: "//div[contains(@id,'SelectableListBoxPanel')]",
+    selectableListBoxPanelDiv: "//div[@data-component='BrowseGridPanel']",
     contentsTreeListDiv: "//div[contains(@data-component,'ContentTreeList')]",
     appBar: "//div[contains(@id,'AppBar')]",
     highlightedRow: `//div[contains(@class,'checkbox-left selected') and not(contains(@class,'checked')) ]`,

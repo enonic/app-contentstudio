@@ -1,4 +1,3 @@
-import { DivEl } from '@enonic/lib-admin-ui/dom/DivEl';
 import { act, render, screen } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setContextLayoutMetrics, setContextOpen } from '../../../../shared/app-state/browsePanels.store';
@@ -12,19 +11,17 @@ import {
 import { BrowseLayout } from './BrowseLayout';
 
 vi.mock('../../../../widgets/context-panel/ui/ContextPanelView', () => ({
-    ContextPanelView: ({
-        className,
-        config,
-    }: {
-        className?: string;
-        config?: { widgets?: Record<string, unknown> };
-    }) => (
-        <div
-            data-component="ContextPanelView"
-            className={className}
-            data-widgets={Object.keys(config?.widgets ?? {}).join(',')}
-        />
+    ContextPanelView: ({ className }: { className?: string }) => (
+        <div data-component="ContextPanelView" className={className} />
     ),
+}));
+
+vi.mock('../BrowseGridPanel', () => ({
+    BrowseGridPanel: () => <div data-component="BrowseGridPanel" />,
+}));
+
+vi.mock('../../../../features/search/ui/BrowseFilterPanel', () => ({
+    BrowseFilterPanel: () => <div data-component="BrowseFilterPanel" />,
 }));
 
 // ! The real panel loads the preview widgets over the network on import.
@@ -143,17 +140,8 @@ function stubLayout(): void {
     }
 }
 
-type Panels = {
-    gridPanel: DivEl;
-    filterPanel: DivEl;
-};
-
-function createPanels(): Panels {
-    return {
-        gridPanel: new DivEl('legacy-grid'),
-        filterPanel: new DivEl('legacy-filter'),
-    };
-}
+const GRID_SELECTOR = '[data-component="BrowseGridPanel"]';
+const FILTER_SELECTOR = '[data-component="BrowseFilterPanel"]';
 
 function getPreviewElement(): Element | null {
     return screen.getByTestId('preview').querySelector('[data-component="BrowsePreviewPanel"]');
@@ -166,9 +154,9 @@ async function settle(): Promise<void> {
     });
 }
 
-async function renderLayout(panels: Panels): Promise<void> {
+async function renderLayout(): Promise<void> {
     await act(async () => {
-        render(<BrowseLayout {...panels} />);
+        render(<BrowseLayout />);
     });
     await settle();
 }
@@ -192,48 +180,30 @@ describe('BrowseLayout', () => {
     });
 
     it('hosts grid and preview panels in a split view with a thin handle', async () => {
-        const panels = createPanels();
-
-        await renderLayout(panels);
+        await renderLayout();
 
         const root = screen.getByTestId('grid-region').closest('[data-group]');
         expect(root).not.toBeNull();
-        expect(screen.getByTestId('grid-region').querySelector('.legacy-grid')).toBe(panels.gridPanel.getHTMLElement());
+        expect(screen.getByTestId('grid-region').querySelector(GRID_SELECTOR)).not.toBeNull();
         expect(getPreviewElement()).not.toBeNull();
         expect(screen.getByRole('separator')).toBeTruthy();
         expect(document.querySelector('[data-component="ContextPanelView"]')).toBeNull();
     });
 
     it('docks the context panel into the split view on wide screens', async () => {
-        const panels = createPanels();
         setContextOpen(true);
 
-        await renderLayout(panels);
+        await renderLayout();
 
         expect(screen.getByTestId('context').querySelector('[data-component="ContextPanelView"]')).not.toBeNull();
         expect(document.querySelector('[data-component="FloatingContextPanel"]')).toBeNull();
     });
 
-    it('passes the host context panel config to the context panel', async () => {
-        const panels = createPanels();
-        const ArchiveDetails = (): null => null;
-        setContextOpen(true);
-
-        await act(async () => {
-            render(<BrowseLayout {...panels} contextPanel={{ widgets: { details: ArchiveDetails } }} />);
-        });
-        await settle();
-
-        const view = screen.getByTestId('context').querySelector('[data-component="ContextPanelView"]');
-        expect(view?.getAttribute('data-widgets')).toBe('details');
-    });
-
     it('floats the context panel as an overlay on narrow screens', async () => {
         layoutRootWidth = 1400;
-        const panels = createPanels();
         setContextOpen(true);
 
-        await renderLayout(panels);
+        await renderLayout();
 
         const overlay = document.querySelector('[data-component="FloatingContextPanel"]');
         expect(overlay).not.toBeNull();
@@ -243,10 +213,9 @@ describe('BrowseLayout', () => {
 
     it('resizes the floating context panel with the keyboard', async () => {
         layoutRootWidth = 1400;
-        const panels = createPanels();
         setContextOpen(true);
 
-        await renderLayout(panels);
+        await renderLayout();
 
         const handle = document.querySelector('[data-component="FloatingContextPanel"] [role="separator"]');
         expect(handle).not.toBeNull();
@@ -266,12 +235,10 @@ describe('BrowseLayout', () => {
 
     it('keeps the split view mounted in mobile mode and overlays the context', async () => {
         layoutRootWidth = 700;
-        const panels = createPanels();
-
-        await renderLayout(panels);
+        await renderLayout();
 
         expect(document.querySelector('[data-group]')).not.toBeNull();
-        expect(screen.getByTestId('grid-region').querySelector('.legacy-grid')).toBe(panels.gridPanel.getHTMLElement());
+        expect(screen.getByTestId('grid-region').querySelector(GRID_SELECTOR)).not.toBeNull();
         expect(getPreviewElement()).not.toBeNull();
         expect(document.querySelector('[data-testid="grid-preview-handle"]')).toBeNull();
 
@@ -286,9 +253,7 @@ describe('BrowseLayout', () => {
     });
 
     it('keeps grid and preview hosted through mode changes', async () => {
-        const panels = createPanels();
-
-        await renderLayout(panels);
+        await renderLayout();
         const previewElement = getPreviewElement();
         const previewHost = previewElement.parentElement;
         expect(previewHost).not.toBeNull();
@@ -305,15 +270,13 @@ describe('BrowseLayout', () => {
     });
 
     it('mounts the filter as a resizable split panel when opened', async () => {
-        const panels = createPanels();
-
-        await renderLayout(panels);
-        expect(document.querySelector('.legacy-filter')).toBeNull();
+        await renderLayout();
+        expect(document.querySelector(FILTER_SELECTOR)).toBeNull();
 
         await act(async () => setContentFilterOpen(true));
         await settle();
 
-        expect(screen.getByTestId('filter').querySelector('.legacy-filter')).toBe(panels.filterPanel.getHTMLElement());
+        expect(screen.getByTestId('filter').querySelector(FILTER_SELECTOR)).not.toBeNull();
         expect(document.querySelector('[data-testid="filter-handle"]')).not.toBeNull();
         expect(screen.getByTestId('filter').closest('[data-group]')).toBe(
             screen.getByTestId('preview').closest('[data-group]'),
@@ -321,32 +284,65 @@ describe('BrowseLayout', () => {
 
         await act(async () => setContentFilterOpen(false));
         await settle();
-        expect(document.querySelector('.legacy-filter')).toBeNull();
+        expect(document.querySelector(FILTER_SELECTOR)).toBeNull();
+    });
+
+    it('keeps the same filter panel after it is closed and opened again', async () => {
+        await renderLayout();
+
+        await act(async () => setContentFilterOpen(true));
+        await settle();
+        const filter = screen.getByTestId('filter').querySelector(FILTER_SELECTOR);
+        expect(filter).not.toBeNull();
+
+        await act(async () => setContentFilterOpen(false));
+        await settle();
+        expect(filter?.isConnected).toBe(false);
+
+        await act(async () => setContentFilterOpen(true));
+        await settle();
+
+        expect(screen.getByTestId('filter').querySelector(FILTER_SELECTOR)).toBe(filter);
+    });
+
+    it('keeps the same filter panel when the layout changes to mobile', async () => {
+        await renderLayout();
+
+        await act(async () => setContentFilterOpen(true));
+        await settle();
+        const filter = screen.getByTestId('filter').querySelector(FILTER_SELECTOR);
+        expect(filter).not.toBeNull();
+
+        layoutRootWidth = 700;
+        await act(async () => setContextLayoutMetrics({ totalWidth: 700, contextWidth: 360, windowWidth: 700 }));
+        await settle();
+
+        const overlay = document.querySelector('[data-component="BrowseLayout.MobileFilter"]');
+        expect(overlay?.querySelector(FILTER_SELECTOR)).toBe(filter);
+        expect(document.querySelectorAll(FILTER_SELECTOR)).toHaveLength(1);
     });
 
     it('shows the filter as a fullscreen overlay in mobile mode', async () => {
         layoutRootWidth = 700;
-        const panels = createPanels();
         setContentFilterOpen(true);
 
-        await renderLayout(panels);
+        await renderLayout();
 
         const overlay = document.querySelector('[data-component="BrowseLayout.MobileFilter"]');
         expect(overlay).not.toBeNull();
-        expect(overlay?.querySelector('.legacy-filter')).toBe(panels.filterPanel.getHTMLElement());
+        expect(overlay?.querySelector(FILTER_SELECTOR)).not.toBeNull();
         expect(screen.getByTestId('grid-region').getAttribute('data-primary-content-hidden')).toBe('true');
     });
 
     it('mounts mobile filter out of view while dependency query is pending', async () => {
         layoutRootWidth = 700;
-        const panels = createPanels();
         setDependencySearchPending(true);
         setContentFilterOpen(true);
 
-        await renderLayout(panels);
+        await renderLayout();
 
         const overlay = document.querySelector('[data-component="BrowseLayout.MobileFilter"]');
-        expect(overlay?.querySelector('.legacy-filter')).toBe(panels.filterPanel.getHTMLElement());
+        expect(overlay?.querySelector(FILTER_SELECTOR)).not.toBeNull();
         expect(overlay?.classList.contains('invisible')).toBe(true);
         expect(overlay?.classList.contains('pointer-events-none')).toBe(true);
         expect(overlay?.getAttribute('aria-hidden')).toBe('true');
@@ -360,10 +356,9 @@ describe('BrowseLayout', () => {
 
     it('closes the mobile filter when the context or preview panel opens', async () => {
         layoutRootWidth = 700;
-        const panels = createPanels();
         setContentFilterOpen(true);
 
-        await renderLayout(panels);
+        await renderLayout();
         expect(document.querySelector('[data-component="BrowseLayout.MobileFilter"]')).not.toBeNull();
 
         await act(async () => setContextOpen(true));
@@ -390,9 +385,7 @@ describe('BrowseLayout', () => {
     });
 
     it('reacts to context open toggling', async () => {
-        const panels = createPanels();
-
-        await renderLayout(panels);
+        await renderLayout();
         expect(document.querySelector('[data-component="ContextPanelView"]')).toBeNull();
 
         await act(async () => setContextOpen(true));

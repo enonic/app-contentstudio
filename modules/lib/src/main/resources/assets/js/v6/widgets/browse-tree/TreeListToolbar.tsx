@@ -1,4 +1,3 @@
-import { LegacyElement } from '@enonic/lib-admin-ui/ui2/LegacyElement';
 import { Checkbox, type CheckboxChecked, IconButton } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
 import { RefreshCcw } from 'lucide-react';
@@ -15,11 +14,7 @@ import {
 } from '../../entities/content';
 import { useI18n } from '../../shared/lib/hooks/useI18n';
 
-type TreeListToolbarProps = {
-    enabled?: boolean;
-};
-
-const TreeListToolbar = ({ enabled = true }: TreeListToolbarProps): ReactElement => {
+export const TreeListToolbar = (): ReactElement => {
     const loadingState = useStore($rootLoadingState);
     const isReloading = useStore($isReloading);
     const isLoading = loadingState === 'loading' || isReloading;
@@ -53,7 +48,7 @@ const TreeListToolbar = ({ enabled = true }: TreeListToolbarProps): ReactElement
                     label={selectAllLabel}
                     defaultChecked={false}
                     checked={checkedStatus}
-                    disabled={isLoading || !enabled}
+                    disabled={isLoading}
                     onClick={handleCheckboxClick}
                 />
             </div>
@@ -61,7 +56,7 @@ const TreeListToolbar = ({ enabled = true }: TreeListToolbarProps): ReactElement
             <IconButton
                 aria-label={reloadLabel}
                 icon={RefreshCcw}
-                disabled={isLoading || !enabled}
+                disabled={isLoading}
                 onClick={() => void reloadContentTree()}
                 className="max-sm:size-7.5"
             />
@@ -70,17 +65,3 @@ const TreeListToolbar = ({ enabled = true }: TreeListToolbarProps): ReactElement
 };
 
 TreeListToolbar.displayName = 'TreeListToolbar';
-
-export class TreeListToolbarElement extends LegacyElement<typeof TreeListToolbar, TreeListToolbarProps> {
-    constructor(props?: TreeListToolbarProps) {
-        super(props ?? {}, TreeListToolbar);
-    }
-
-    disable() {
-        this.props.setKey('enabled', false);
-    }
-
-    enable() {
-        this.props.setKey('enabled', true);
-    }
-}

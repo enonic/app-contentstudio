@@ -3,7 +3,6 @@ import { useStore } from '@nanostores/preact';
 import type { ReactElement } from 'react';
 import { render } from 'react-dom';
 import { initFormTypes } from '../features/shared/form/input-types';
-import { start as startActionsService } from './actions.service';
 import { start as startKeyBindingsGuard } from './keyBindingsGuard.service';
 import { start as startProjectSwitchService } from './projectSwitch.service';
 import { startSocketService } from '../shared/socket';
@@ -70,7 +69,6 @@ export function mountApp(): void {
     startContentService();
     startProjectSwitchService();
     startKeyBindingsGuard();
-    startActionsService();
     startContextContentService();
     startContextWidgetsService();
     startPreviewPanelService();
