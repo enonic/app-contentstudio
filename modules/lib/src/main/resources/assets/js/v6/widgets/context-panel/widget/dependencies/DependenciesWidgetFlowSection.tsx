@@ -4,7 +4,7 @@ import { DependencyItem } from '.';
 import { createDependencyLabel } from './createDependencyLabel';
 import { DependencyParams } from '../../../../../app/browse/DependencyParams';
 import { DependencyType } from '../../../../shared/lib/cms/content/DependencyType';
-import { ShowDependenciesEvent } from '../../../../../app/browse/ShowDependenciesEvent';
+import { ContentUrlHelper } from '../../../../../app/util/ContentUrlHelper';
 import { ContentId } from '../../../../../app/content/ContentId';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
 import { ContentIcon } from '../../../../shared/ui/icons/ContentIcon';
@@ -65,13 +65,13 @@ DependenciesWidgetFlowSection.displayName = DEPENDENCIES_WIDGET_FLOW_SECTION_NAM
 const DependenciesList = ({ type, dependencies, contentId }: DependenciesProps) => {
     const onDependencyClick = useCallback(
         (dependency: DependencyItem) => {
-            new ShowDependenciesEvent(
+            ContentUrlHelper.openDependenciesTab(
                 DependencyParams.create()
                     .setContentId(contentId)
                     .setDependencyType(type)
                     .setContentType(toLegacyContentTypeName(dependency.contentType))
                     .build(),
-            ).fire();
+            );
         },
         [contentId, type],
     );
@@ -106,9 +106,9 @@ const ShowAllButton = ({ type, contentId, total }: ShowAllButtonProps) => {
     const showAllDependenciesLabel = type === DependencyType.INBOUND ? showAllInboundLabel : showAllOutboundLabel;
 
     const onShowDependenciesClick = useCallback(() => {
-        new ShowDependenciesEvent(
+        ContentUrlHelper.openDependenciesTab(
             DependencyParams.create().setContentId(contentId).setDependencyType(type).build(),
-        ).fire();
+        );
     }, [contentId, type]);
 
     return <Button size="sm" onClick={onShowDependenciesClick} label={showAllDependenciesLabel} variant="outline" />;

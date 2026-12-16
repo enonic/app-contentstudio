@@ -1,15 +1,12 @@
-import {SortContentEvent} from './browse/sort/SortContentEvent';
-import {ContentEventsProcessor} from './ContentEventsProcessor';
-import {NewContentEvent} from './create/NewContentEvent';
-import {ContentUpdatedEvent} from './event/ContentUpdatedEvent';
-import {EditContentEvent} from './event/EditContentEvent';
+import { ContentEventsProcessor } from './ContentEventsProcessor';
+import { NewContentEvent } from './create/NewContentEvent';
+import { ContentUpdatedEvent } from './event/ContentUpdatedEvent';
+import { EditContentEvent } from './event/EditContentEvent';
 
 export class ContentEventsListener {
-
     private started: boolean = false;
 
     constructor() {
-
         NewContentEvent.on((event) => {
             if (this.started) {
                 ContentEventsProcessor.handleNew(event);
@@ -25,12 +22,6 @@ export class ContentEventsListener {
         ContentUpdatedEvent.on((event) => {
             if (this.started) {
                 ContentEventsProcessor.handleUpdated(event);
-            }
-        });
-
-        SortContentEvent.on((event) => {
-            if (this.started) {
-                ContentEventsProcessor.handleSort(event);
             }
         });
     }

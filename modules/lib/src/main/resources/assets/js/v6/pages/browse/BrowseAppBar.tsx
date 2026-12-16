@@ -4,7 +4,6 @@ import { useStore } from '@nanostores/preact';
 import { ArrowLeftRight, BellDotIcon, BellIcon, Menu, X } from 'lucide-react';
 import { computed } from 'nanostores';
 import { forwardRef, type ReactElement } from 'react';
-import { ShowIssuesDialogEvent } from '../../../app/browse/ShowIssuesDialogEvent';
 import { useBreakpoints } from '../../shared/lib/hooks/useBreakpoints';
 import { useI18n } from '../../shared/lib/hooks/useI18n';
 import { translate } from '../../shared/i18n';
@@ -12,6 +11,7 @@ import { $activeProject, $activeProjectName, $hasMultipleProjects, $noProjectMod
 import { setProjectSelectionDialogOpen } from '../../shared/dialogs/dialogs.store';
 import { ProjectIcon } from '../../shared/ui/icons/ProjectIcon';
 import { $issuesStats } from '../../entities/issue';
+import { openIssueDialog, setIssueDialogListFilter } from '../../features/issues/model/issueDialog.store';
 import {
     $activeWidget,
     isContentBrowseWidget,
@@ -177,7 +177,8 @@ export const BrowseAppBar = (): ReactElement => {
                             startIcon={stats?.open > 0 ? BellDotIcon : BellIcon}
                             startIconClassName="shrink-0 max-sm:size-5"
                             onClick={() => {
-                                new ShowIssuesDialogEvent().fire();
+                                openIssueDialog();
+                                setIssueDialogListFilter('assignedToMe');
                             }}
                             aria-label={`${issuesStatsLabel}, ${issuesAriaLabel}`}
                         >

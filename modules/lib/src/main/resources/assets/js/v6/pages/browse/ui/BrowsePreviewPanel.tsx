@@ -1,4 +1,3 @@
-import { ResponsiveManager } from '@enonic/lib-admin-ui/ui/responsive/ResponsiveManager';
 import { createHostBus, type HostBus } from '@enonic/page-editor/protocol';
 import { cn, IdProvider } from '@enonic/ui';
 import { subscribeResolvedTheme } from '@enonic/ui-utils';
@@ -57,11 +56,6 @@ export const BrowsePreviewPanel = (): ReactElement => {
     useEffect(() => EmulatedDeviceEvent.listen(setDevice), []);
 
     useEffect(() => () => busRef.current?.destroy(), []);
-
-    // Hosted legacy content re-measures only on ResponsiveManager events.
-    useEffect(() => {
-        if (item != null) ResponsiveManager.fireResizeEvent();
-    }, [item]);
 
     // ! One frame for the whole life of the panel, loaded again for every request.
     // The url is set in the store listener, not after a render: a late load of the previous

@@ -1,14 +1,14 @@
 import { PreviewActionHelper } from '../../../../app/action/PreviewActionHelper';
-import { CreateIssuePromptEvent } from '../../../../app/browse/CreateIssuePromptEvent';
-import { RequestContentPublishPromptEvent } from '../../../../app/browse/RequestContentPublishPromptEvent';
-import { SortContentEvent } from '../../../../app/browse/sort/SortContentEvent';
 import { EditContentEvent } from '../../../../app/event/EditContentEvent';
-import { getCurrentItems, getCurrentItemsAsCSCS } from '../../../entities/content';
+import { getCurrentItems } from '../../../entities/content';
 import { openDeleteDialog } from '../../../features/delete/model/deleteDialog.store';
 import { openDuplicateDialog } from '../../../features/duplicate/model/duplicateDialog.store';
+import { openNewIssueDialog } from '../../../features/issues/model/newIssueDialog.store';
 import { openMoveDialog } from '../../../features/move/model/moveDialog.store';
 import { openNewContentDialog } from '../../../features/new-content/model/newContentDialog.store';
 import { openPublishDialog } from '../../../features/publish/model/publishDialog.commands';
+import { openRequestPublishDialog } from '../../../features/request-publish/model/requestPublishDialog.store';
+import { openSortDialog } from '../../../features/sort/model/sortDialog.store';
 import { openUnpublishDialog } from '../../../features/unpublish/model/unpublishDialog.store';
 import { i18n } from '../../../shared/i18n';
 import { notifyWarning } from '../../../shared/notifications';
@@ -26,13 +26,19 @@ const MAX_ITEMS_TO_PREVIEW = 10;
 let previewHelper: PreviewActionHelper | undefined;
 
 function editCurrentItems(): void {
-    const contents = [...getCurrentItemsAsCSCS()];
+    const contents = [...getCurrentItems()];
 
     if (contents.length > MAX_ITEMS_TO_EDIT) {
         notifyWarning(i18n('notify.edit.tooMuch'));
     } else if (contents.length > 0) {
         new EditContentEvent(contents).fire();
     }
+}
+
+function sortCurrentItem(): void {
+    const item = getCurrentItems().at(0);
+
+    if (item != null) openSortDialog(item);
 }
 
 function previewCurrentItems(): void {
@@ -53,13 +59,13 @@ const COMMANDS: Record<BrowseActionId, () => void> = {
     archive: () => openDeleteDialog([...getCurrentItems()]),
     duplicate: () => openDuplicateDialog([...getCurrentItems()]),
     move: () => openMoveDialog([...getCurrentItems()]),
-    sort: () => new SortContentEvent([...getCurrentItemsAsCSCS()]).fire(),
+    sort: sortCurrentItem,
     preview: previewCurrentItems,
     publish: () => openPublishDialog([...getCurrentItems()], false),
     publishTree: () => openPublishDialog([...getCurrentItems()], true),
     unpublish: () => openUnpublishDialog([...getCurrentItems()]),
-    requestPublish: () => new RequestContentPublishPromptEvent([...getCurrentItemsAsCSCS()]).fire(),
-    createIssue: () => new CreateIssuePromptEvent([...getCurrentItemsAsCSCS()]).fire(),
+    requestPublish: () => openRequestPublishDialog([...getCurrentItems()]),
+    createIssue: () => openNewIssueDialog([...getCurrentItems()]),
     search: toggleBrowseSearch,
 };
 

@@ -1,4 +1,3 @@
-import { ResponsiveManager } from '@enonic/lib-admin-ui/ui/responsive/ResponsiveManager';
 import { cn } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
 import { createPortal, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
@@ -23,7 +22,6 @@ import { BrowsePreviewPanel } from '../BrowsePreviewPanel';
 import { GRID_PANEL_ID, resolveBrowsePanelLayout } from './resolveBrowsePanelLayout';
 
 const CONTEXT_MIN_WIDTH = LayoutTokens.contextPanel.minWidth;
-const RESIZE_NOTIFY_DELAY_MS = 200;
 // An opening filter comes out of the preview, a docking context out of the
 // grid, so the panel in between keeps its width. Every hosted panel keeps a
 // usable minimum.
@@ -124,18 +122,6 @@ export const BrowseLayout = (): ReactElement => {
         return () => observer.disconnect();
     }, [publishMetrics]);
 
-    // The preview panel and its toolbar measure again only on ResponsiveManager events.
-    // ? The timer is owned here instead of AppHelper.debounce, which returns
-    // no handle to cancel a pending fire before unmount.
-    const resizeTimerRef = useRef<number>(undefined);
-
-    useEffect(() => () => window.clearTimeout(resizeTimerRef.current), []);
-
-    const handlePanelResize = useCallback(() => {
-        window.clearTimeout(resizeTimerRef.current);
-        resizeTimerRef.current = window.setTimeout(() => ResponsiveManager.fireResizeEvent(), RESIZE_NOTIFY_DELAY_MS);
-    }, []);
-
     const handleResolveLayout = useCallback(
         (previous: Layout, next: Layout): Layout | undefined =>
             resolveBrowsePanelLayout(previous, next, {
@@ -183,7 +169,6 @@ export const BrowseLayout = (): ReactElement => {
                             defaultSize={FILTER_DEFAULT_WIDTH}
                             minSize={FILTER_DEFAULT_WIDTH}
                             groupResizeBehavior="preserve-pixel-size"
-                            onResize={handlePanelResize}
                         >
                             <BrowseFilterSlot node={filterNode} />
                         </SplitView.Panel>
@@ -202,7 +187,6 @@ export const BrowseLayout = (): ReactElement => {
                     minSize={isMobile ? undefined : PANEL_MIN_WIDTH}
                     collapsible={isMobile}
                     collapsed={gridCollapsed}
-                    onResize={handlePanelResize}
                 >
                     <BrowseGridPanel />
                 </SplitView.Panel>
@@ -212,7 +196,6 @@ export const BrowseLayout = (): ReactElement => {
                     minSize={isMobile ? undefined : PANEL_MIN_WIDTH}
                     collapsible={isMobile}
                     collapsed={previewCollapsed}
-                    onResize={handlePanelResize}
                 >
                     <BrowsePreviewPanel />
                 </SplitView.Panel>
@@ -224,7 +207,6 @@ export const BrowseLayout = (): ReactElement => {
                             defaultSize={`${CONTEXT_MIN_WIDTH}px`}
                             minSize={`${CONTEXT_MIN_WIDTH}px`}
                             groupResizeBehavior="preserve-pixel-size"
-                            onResize={handlePanelResize}
                         >
                             <ContextPanelView />
                         </SplitView.Panel>
@@ -233,7 +215,7 @@ export const BrowseLayout = (): ReactElement => {
             </SplitView>
             {createPortal(<BrowseFilterPanel />, filterNode)}
             {showFloatingContext && (
-                <FloatingContextPanel boundsSelector='[data-component="BrowseLayout"]' onResized={handlePanelResize}>
+                <FloatingContextPanel boundsSelector='[data-component="BrowseLayout"]'>
                     <ContextPanelView className="min-w-0 grow" />
                 </FloatingContextPanel>
             )}
