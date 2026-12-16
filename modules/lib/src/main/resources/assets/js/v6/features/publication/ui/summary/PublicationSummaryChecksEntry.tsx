@@ -22,9 +22,9 @@ export const PublicationSummaryChecksEntry = (): ReactElement => {
     const ready = useStore($publicationReadyCount);
 
     const label = useI18n('dialog.publication.summary.checks');
-    const passedText = useI18n('dialog.publication.summary.checks.passed', ready, total);
+    const passedText = useI18n(PASSED_KEYS[total === 1 ? 'single' : 'multiple'], ready, total);
     // Of the items to publish, the ones that are not ready.
-    const failedText = useI18n('dialog.publication.summary.checks.failed', total - ready, total);
+    const failedText = useI18n(FAILED_KEYS[total === 1 ? 'single' : 'multiple'], total - ready, total);
 
     const isPassed = inProgress === 0 && invalid === 0 && notPublishable === 0;
     const failedStatus = invalid > 0 || notPublishable > 0 ? 'invalid' : 'in-progress';
@@ -43,3 +43,17 @@ export const PublicationSummaryChecksEntry = (): ReactElement => {
 };
 
 PublicationSummaryChecksEntry.displayName = PUBLICATION_SUMMARY_CHECKS_ENTRY_NAME;
+
+// *
+// * Internal
+// *
+
+const PASSED_KEYS = {
+    single: 'dialog.publication.summary.checks.passed.single',
+    multiple: 'dialog.publication.summary.checks.passed',
+};
+
+const FAILED_KEYS = {
+    single: 'dialog.publication.summary.checks.failed.single',
+    multiple: 'dialog.publication.summary.checks.failed',
+};
