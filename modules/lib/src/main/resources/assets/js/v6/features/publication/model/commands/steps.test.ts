@@ -111,6 +111,15 @@ describe('publication dialog step commands', () => {
             expect($publicationDialog.get().step).toBe('publishing');
         });
 
+        it('should stay on the summary while the dialog is being submitted', () => {
+            setPublicationDialogStep('summary');
+            $publicationDialog.setKey('submitting', 'request');
+
+            setPublicationDialogStep('publishing');
+
+            expect($publicationDialog.get().step).toBe('summary');
+        });
+
         it('should keep the dialog open', () => {
             setPublicationDialogStep('publishing');
 
