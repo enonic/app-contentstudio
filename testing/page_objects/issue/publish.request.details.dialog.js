@@ -1,7 +1,6 @@
 const BaseDetailsDialog = require('./base.details.dialog');
 const { BUTTONS, DIALOG_ITEMS } = require('../../libs/elements');
 const appConst = require('../../libs/app_const');
-const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
 const ContentSelectorDropdown = require('../components/selectors/content.selector.dropdown');
 
 const xpath = {
@@ -42,21 +41,6 @@ class PublishRequestDetailsDialog extends BaseDetailsDialog {
             await this.handleError(
                 `Request Publish dialog Requests Tab - 'Add schedule' button is not displayed`,
                 'err_schedule_button',
-                err,
-            );
-        }
-    }
-
-    // clicks on Publish... button and  opens 'Publishing Wizard'
-    async clickOnPublishAndOpenPublishWizard() {
-        try {
-            await this.clickOnElement(this.publishButton);
-            let publishContentDialog = new ContentPublishDialog();
-            await publishContentDialog.waitForDialogOpened();
-        } catch (err) {
-            await this.handleError(
-                `Error during clicking on Publish button to open Publishing Wizard`,
-                'err_publish_button',
                 err,
             );
         }

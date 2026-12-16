@@ -1,5 +1,5 @@
 /**
- * Created on 17.05.2018. updated on 12.05.2026
+ * Created on 17.05.2018. updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../libs/WebDriverHelper');
@@ -7,7 +7,7 @@ const ContentWizard = require('../page_objects/wizardpanel/content.wizard.panel'
 const studioUtils = require('../libs/studio.utils.js');
 const contentBuilder = require('../libs/content.builder');
 const DeleteContentDialog = require('../page_objects/delete.content.dialog');
-const ContentPublishDialog = require('../page_objects/content.publish.dialog');
+const ItemsPublicationStep = require('../page_objects/publication-wizard/items.publication.step');
 const ContentBrowsePanel = require('../page_objects/browsepanel/content.browse.panel');
 const appConst = require('../libs/app_const');
 
@@ -46,13 +46,13 @@ describe('wizard.toolbar.shortcut.spec Wizard toolbar - tests for shortcuts for 
     // verifies:https://github.com/enonic/app-contentstudio/issues/127
     it(`GIVEN folder-wizard is opened WHEN 'Ctrl+Alt+p' have been pressed THEN 'Publish Dialog' should appear`, async () => {
         let contentWizard = new ContentWizard();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         // 1. Open existing folder:
         await studioUtils.selectAndOpenContentInWizard(DISPLAY_NAME);
         // 2. Press 'Ctrl+Alt+p'
         await contentWizard.hotKeyPublish();
         // 3. Verify that Publish Content dialog loaded:
-        await contentPublishDialog.waitForDialogOpened();
+        await itemsPublicationStep.waitForLoaded();
     });
 
     it.skip(`GIVEN folder-wizard is opened WHEN 'Alt+w' have been pressed THEN wizard should be closed and grid is loaded`, async () => {

@@ -5,7 +5,6 @@ const ContentDuplicateDialog = require('../content.duplicate.dialog');
 const CreateIssueDialog = require('../issue/create.issue.dialog');
 const { BUTTONS, TREE_GRID, COMMON, DROPDOWN, LIVE_VIEW, WIZARD } = require('../../libs/elements');
 const appConst = require('../../libs/app_const');
-const CreateRequestPublishDialog = require('../issue/create.request.publish.dialog');
 const BrowseContextWindowPanel = require('./detailspanel/browse.context.window.panel');
 const BaseBrowsePanel = require('../base.browse.panel');
 const ProjectSelectionDialog = require('../../page_objects/project/project.selection.dialog');
@@ -140,10 +139,6 @@ class ContentBrowsePanel extends BaseBrowsePanel {
 
     get publishButton() {
         return toolbarButton('Publish');
-    }
-
-    get requestPublishingButton() {
-        return toolbarButton('Request publishing');
     }
 
     get unpublishButton() {
@@ -877,15 +872,6 @@ class ContentBrowsePanel extends BaseBrowsePanel {
         }
     }
 
-    async waitForRequestPublishingButtonDisplayed() {
-        return await this.waitForElementDisplayed(this.requestPublishingButton);
-    }
-
-    async clickOnRequestPublishingButton() {
-        await this.waitForRequestPublishingButtonDisplayed();
-        await this.clickOnElement(this.requestPublishingButton);
-    }
-
     async openPublishMenu() {
         await this.waitForAnimationFrames();
         await this.clickOnElement(this.showPublishMenuButton);
@@ -924,12 +910,6 @@ class ContentBrowsePanel extends BaseBrowsePanel {
         await this.openPublishMenuSelectItem(appConst.PUBLISH_MENU.CREATE_ISSUE);
         let createIssueDialog = new CreateIssueDialog();
         return await createIssueDialog.waitForDialogLoaded();
-    }
-
-    async openPublishMenuAndClickOnRequestPublish() {
-        await this.openPublishMenuSelectItem(appConst.PUBLISH_MENU.REQUEST_PUBLISH);
-        let createRequestPublishDialog = new CreateRequestPublishDialog();
-        return await createRequestPublishDialog.waitForDialogLoaded();
     }
 
     // Returns the workflow state ('In progress' or 'Ready for publishing') shown by the status icon in the row:

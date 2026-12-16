@@ -1,10 +1,10 @@
 /**
- * Created on 31.03.2023 updated on 01.07.2026
+ * Created on 31.03.2023. updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
 const studioUtils = require('../../libs/studio.utils.js');
-const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
+const ItemsPublicationStep = require('../../page_objects/publication-wizard/items.publication.step');
 const appConst = require('../../libs/app_const');
 const ContentWizardPanel = require('../../page_objects/wizardpanel/content.wizard.panel');
 const ContentWizard = require('../../page_objects/wizardpanel/content.wizard.panel');
@@ -19,46 +19,44 @@ describe('publish.wizard.invalid.parent.spec - test for dependent required items
     const SITE_NAME = appConst.generateRandomName('site');
     const X_DATA_NAME = 'Html Area x-data';
 
-    it("Precondition: new invalid site should be added",
-        async () => {
-            let contentWizard = new ContentWizardPanel();
-            let siteFormPanel = new SiteFormPanel();
-            await studioUtils.openContentWizard(appConst.contentTypes.SITE);
-            await contentWizard.typeDisplayName(SITE_NAME);
-            await siteFormPanel.filterOptionsAndSelectApplication(appConst.TEST_APPS_NAME.APP_CONTENT_TYPES);
+    it('Precondition: new invalid site should be added', async () => {
+        let contentWizard = new ContentWizardPanel();
+        let siteFormPanel = new SiteFormPanel();
+        await studioUtils.openContentWizard(appConst.contentTypes.SITE);
+        await contentWizard.typeDisplayName(SITE_NAME);
+        await siteFormPanel.filterOptionsAndSelectApplication(appConst.TEST_APPS_NAME.APP_CONTENT_TYPES);
 
-            await contentWizard.clickOnXdataMenuTrigger();
-            await contentWizard.clickOnXdataMenuItemCheckbox(X_DATA_NAME);
-            await contentWizard.clickOnConfirmXdataButton();
-            await contentWizard.waitAndClickOnSave();
-            await contentWizard.pause(500);
-            //await contentWizard.waitForNotificationMessage();
-            await studioUtils.doCloseWizardAndSwitchToGrid();
-        });
+        await contentWizard.clickOnXdataMenuTrigger();
+        await contentWizard.clickOnXdataMenuItemCheckbox(X_DATA_NAME);
+        await contentWizard.clickOnConfirmXdataButton();
+        await contentWizard.waitAndClickOnSave();
+        await contentWizard.pause(500);
+        //await contentWizard.waitForNotificationMessage();
+        await studioUtils.doCloseWizardAndSwitchToGrid();
+    });
 
-    it("GIVEN 'Publish wizard' is opened in folder-wizard WHEN the folder's parent content is invalid THEN 'Exclude invalid items' button should not be displayed in the dialog",
-        async () => {
-            let contentWizard = new ContentWizard();
-            let contentPublishDialog = new ContentPublishDialog();
-            // 1. Select the site and open wizard for new folder:
-            await studioUtils.selectSiteAndOpenNewWizard(SITE_NAME, appConst.contentTypes.FOLDER);
-            await contentWizard.typeDisplayName(appConst.generateRandomName('folder'));
-            // 2. Click on Mark as ready button in the wizard toolbar:
-            await contentWizard.clickOnMarkAsReadyButton();
-            // 3. Verify that 'Publish Wizard' is loaded:
-            await contentPublishDialog.waitForDialogOpened();
-            // 4. Verify that 'Mark as ready' button is not displayed in the modal dialog:
-            await contentPublishDialog.waitForMarkAsReadyButtonNotDisplayed();
-            // 5. 'Publish now' button should be disabled:
-            await contentPublishDialog.waitForPublishNowButtonDisabled();
-            // 6. 'Exclude invalid items' button  should not be displayed because the parent invalid site is required for publishing:
-            await contentPublishDialog.waitForExcludeInvalidItemsButtonNotDisplayed();
-            // 7. 'All' checkbox should be disabled:
-            await contentPublishDialog.waitForAllDependantsCheckboxDisabled();
-            // 8. Verify that only one invalid item is displayed in the Dialog State Bar:
-            let result = await contentPublishDialog.getNumberOfInvalidItems();
-            assert.equal(result, '(1)', 'One invalid item should be present in the state baer');
-        });
+    it("GIVEN 'Publish wizard' is opened in folder-wizard WHEN the folder's parent content is invalid THEN 'Exclude invalid items' button should not be displayed in the dialog", async () => {
+        let contentWizard = new ContentWizard();
+        let itemsPublicationStep = new ItemsPublicationStep();
+        // 1. Select the site and open wizard for new folder:
+        await studioUtils.selectSiteAndOpenNewWizard(SITE_NAME, appConst.contentTypes.FOLDER);
+        await contentWizard.typeDisplayName(appConst.generateRandomName('folder'));
+        // 2. Click on Mark as ready button in the wizard toolbar:
+        await contentWizard.clickOnMarkAsReadyButton();
+        // 3. Verify that 'Publish Wizard' is loaded:
+        await itemsPublicationStep.waitForLoaded();
+        // 4. Verify that 'Mark as ready' button is not displayed in the modal dialog:
+        await itemsPublicationStep.waitForMarkAsReadyButtonNotDisplayed();
+        // 5. 'Publish now' button should not be displayed:
+        await itemsPublicationStep.waitForPublishNowButtonNotDisplayed();
+        // 6. 'Exclude invalid items' button  should not be displayed because the parent invalid site is required for publishing:
+        await itemsPublicationStep.waitForExcludeInvalidItemsButtonNotDisplayed();
+        // 7. 'All' checkbox should be disabled:
+        await itemsPublicationStep.dependantsControls.waitForAllDependantsCheckboxDisabled();
+        // 8. Verify that only one invalid item is displayed in the Dialog State Bar:
+        let result = await itemsPublicationStep.getNumberOfInvalidItems();
+        assert.equal(result, '(1)', 'One invalid item should be present in the state baer');
+    });
 
     beforeEach(() => studioUtils.navigateToContentStudioApp());
     afterEach(() => studioUtils.doCloseAllWindowTabsAndNavigateToHome());

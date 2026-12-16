@@ -1,5 +1,5 @@
 /**
- * Created on 16.11.2020. updated on 06.08.2026
+ * Created on 16.11.2020. updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
@@ -9,7 +9,7 @@ const SettingsBrowsePanel = require('../../page_objects/project/settings.browse.
 const contentBuilder = require('../../libs/content.builder');
 const ContentWizard = require('../../page_objects/wizardpanel/content.wizard.panel');
 const appConst = require('../../libs/app_const');
-const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
+const ItemsPublicationStep = require('../../page_objects/publication-wizard/items.publication.step');
 const PageInspectionPanel = require('../../page_objects/wizardpanel/liveform/inspection/page.inspection.panel');
 const LiveFormPanel = require('../../page_objects/wizardpanel/liveform/live.form.panel');
 
@@ -119,15 +119,15 @@ describe('layer.inheritance.reset.spec - tests for Reset button in wizard toolba
     // "Reset inheritance" action won't reset workflow state #8547
     it("GIVEN not localized site has been marked as ready WHEN 'Reset' button has been clicked THEN the site's workflow state should be reverted to Work in progress", async () => {
         let contentWizard = new ContentWizard();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         //layer's context should be loaded automatically.
         // 1. Open the inherited site(not localized):
         await studioUtils.selectContentAndOpenWizard(SITE_NAME);
         // 2. Press 'Mark as Ready' button:
         await contentWizard.clickOnMarkAsReadyButton();
-        await contentPublishDialog.waitForDialogOpened();
-        await contentPublishDialog.clickOnCloseButton();
-        await contentPublishDialog.waitForDialogClosed();
+        await itemsPublicationStep.waitForLoaded();
+        await itemsPublicationStep.clickOnCloseButton();
+        await itemsPublicationStep.waitForDialogClosed();
         // 3. Click on 'Reset' button:
         let confirmationDialog = await contentWizard.clickOnResetAndWaitForConfirmationDialog();
         // 4. Click on 'Yes' button in confirmation dialog:

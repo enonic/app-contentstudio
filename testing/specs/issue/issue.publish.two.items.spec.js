@@ -1,5 +1,5 @@
 /**
- * Created on 10.07.2018.
+ * Created on 10.07.2018. updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
@@ -9,7 +9,7 @@ const IssueDetailsDialog = require('../../page_objects/issue/issue.details.dialo
 const ContentBrowsePanel = require('../../page_objects/browsepanel/content.browse.panel');
 const contentBuilder = require('../../libs/content.builder');
 const ContentItemPreviewPanel = require('../../page_objects/browsepanel/contentItem.preview.panel');
-const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
+const ItemsPublicationStep = require('../../page_objects/publication-wizard/items.publication.step');
 const ConfirmValueDialog = require('../../page_objects/confirm.content.delete.dialog');
 const appConst = require('../../libs/app_const');
 const IssueDetailsDialogItemsTab = require('../../page_objects/issue/issue.details.items.tab');
@@ -39,16 +39,16 @@ describe('issue.publish.two.items.spec: 2 folders have been added and published'
         let createIssueDialog = new CreateIssueDialog();
         let contentBrowsePanel = new ContentBrowsePanel();
         let issueDetailsDialogItemsTab = new IssueDetailsDialogItemsTab();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         // 1. Select 2 folders then click on 'Publish...' and do 'Mark as ready' in the Publish dialog:
         await studioUtils.findContentAndClickCheckBox(folder1.displayName);
         await contentBrowsePanel.pause(500);
         await studioUtils.findContentAndClickCheckBox(folder2.displayName);
         await studioUtils.openPublishDialogAndMarkAsReady();
         // Close the Publish wizard:
-        await contentPublishDialog.waitForDialogOpened();
-        await contentPublishDialog.clickOnCloseButton();
-        await contentPublishDialog.waitForDialogClosed();
+        await itemsPublicationStep.waitForLoaded();
+        await itemsPublicationStep.clickOnCloseButton();
+        await itemsPublicationStep.waitForDialogClosed();
         // Verify that 'Publish' button is default action now:
         await contentBrowsePanel.waitForPublishButtonVisible();
         // 2. Open 'Create Issue' dialog and create new task:

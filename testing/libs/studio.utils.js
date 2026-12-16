@@ -14,11 +14,12 @@ const IssueListDialog = require('../page_objects/issue/issue.list.dialog');
 const CreateIssueDialog = require('../page_objects/issue/create.issue.dialog');
 const DeleteContentDialog = require('../page_objects/delete.content.dialog');
 const InsertLinkDialog = require('../page_objects/wizardpanel/html-area/insert.link.modal.dialog.cke');
-const ContentPublishDialog = require('../page_objects/content.publish.dialog');
+const ItemsPublicationStep = require('../page_objects/publication-wizard/items.publication.step');
+const PublishingPublicationStep = require('../page_objects/publication-wizard/publishing.publication.step');
+const SummaryPublicationStep = require('../page_objects/publication-wizard/summary.publication.step');
 const BrowseContextWindowPanel = require('../page_objects/browsepanel/detailspanel/browse.context.window.panel');
 const BrowseDependenciesWidget = require('../page_objects/browsepanel/detailspanel/browse.dependencies.widget');
 const ContentUnpublishDialog = require('../page_objects/content.unpublish.dialog');
-const CreateRequestPublishDialog = require('../page_objects/issue/create.request.publish.dialog');
 const ProjectSelectionDialog = require('../page_objects/project/project.selection.dialog');
 const SettingsBrowsePanel = require('../page_objects/project/settings.browse.panel');
 const ConfirmationDialog = require('../page_objects/confirmation.dialog');
@@ -204,15 +205,35 @@ module.exports = {
             throw new Error("Error when opening 'Create Issue Dialog' " + err);
         }
     },
-    async createPublishRequest(text) {
+    // Content should be selected in the grid: clicks on 'Publish...' button in the browse toolbar,
+    // then creates a publish request in the Publication Wizard
+    async createPublishRequest(title, assigneeDisplayName) {
+        let browsePanel = new BrowsePanel();
+        await browsePanel.clickOnPublishButton();
+        return await this.doRequestPublishing(title, assigneeDisplayName);
+    },
+    // The Publication Wizard should be opened in the first step: goes through all the steps and
+    // clicks on 'Request publishing' button. An assignee and a title are required for a request.
+    async doRequestPublishing(title, assigneeDisplayName) {
         try {
-            let browsePanel = new BrowsePanel();
-            let createRequestPublishDialog = new CreateRequestPublishDialog();
-            await browsePanel.openPublishMenuSelectItem(appConst.PUBLISH_MENU.REQUEST_PUBLISH);
-            await createRequestPublishDialog.waitForDialogLoaded();
-            await createRequestPublishDialog.pause(300);
-            await createRequestPublishDialog.typeInTitleInput(text);
-            return await createRequestPublishDialog.clickOnCreateRequestButton();
+            let itemsPublicationStep = new ItemsPublicationStep();
+            let publishingPublicationStep = new PublishingPublicationStep();
+            let summaryPublicationStep = new SummaryPublicationStep();
+            // 1. Go to the 'Publishing' step:
+            await itemsPublicationStep.waitForLoaded();
+            await itemsPublicationStep.clickOnNextButton();
+            await publishingPublicationStep.waitForLoaded();
+            // 2. The checkbox is not displayed when assigning is required, e.g. for users without publish permission:
+            if (await publishingPublicationStep.isAssignToCheckboxDisplayed()) {
+                await publishingPublicationStep.clickOnAssignToCheckbox();
+            }
+            await publishingPublicationStep.selectUserInAssignees(assigneeDisplayName);
+            await publishingPublicationStep.typeTextInTitleInput(title);
+            // 3. Go to the 'Summary' step and create the request:
+            await publishingPublicationStep.clickOnNextButton();
+            await summaryPublicationStep.waitForLoaded();
+            await summaryPublicationStep.clickOnRequestPublishingButton();
+            return await summaryPublicationStep.waitForDialogClosed();
         } catch (err) {
             throw new Error("Error when create 'Publish Request' " + err);
         }
@@ -288,21 +309,21 @@ module.exports = {
         await this.openContentWizard(appConst.contentTypes.SHORTCUT);
         await contentWizardPanel.typeData(shortcut);
         await contentWizardPanel.clickOnMarkAsReadyButton();
-        let contentPublishDialog = new ContentPublishDialog();
-        await contentPublishDialog.waitForDialogOpened();
-        await contentPublishDialog.clickOnPublishNowButton();
-        await contentPublishDialog.waitForDialogClosed();
+        let itemsPublicationStep = new ItemsPublicationStep();
+        await itemsPublicationStep.waitForLoaded();
+        await itemsPublicationStep.clickOnPublishNowButton();
+        await itemsPublicationStep.waitForDialogClosed();
         await contentWizardPanel.waitForNotificationMessage();
         return await this.doCloseWizardAndSwitchToGrid();
     },
     async doAddReadyFolder(folder) {
         let contentWizardPanel = new ContentWizardPanel();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         await this.openContentWizard(appConst.contentTypes.FOLDER);
         await contentWizardPanel.typeData(folder);
         await contentWizardPanel.clickOnMarkAsReadyButton();
         await contentWizardPanel.waitForNotificationMessage();
-        await contentPublishDialog.waitForDialogOpened();
+        await itemsPublicationStep.waitForLoaded();
         await this.doCloseWizardAndSwitchToGrid();
         return await this.getBrowser().pause(1000);
     },
@@ -311,10 +332,10 @@ module.exports = {
         await this.openContentWizard(appConst.contentTypes.FOLDER);
         await contentWizardPanel.typeData(folder);
         await contentWizardPanel.clickOnMarkAsReadyButton();
-        let contentPublishDialog = new ContentPublishDialog();
-        await contentPublishDialog.waitForDialogOpened();
-        await contentPublishDialog.clickOnPublishNowButton();
-        await contentPublishDialog.waitForDialogClosed();
+        let itemsPublicationStep = new ItemsPublicationStep();
+        await itemsPublicationStep.waitForLoaded();
+        await itemsPublicationStep.clickOnPublishNowButton();
+        await itemsPublicationStep.waitForDialogClosed();
         await contentWizardPanel.waitForNotificationMessage();
         await this.doCloseWizardAndSwitchToGrid();
         return await this.getBrowser().pause(1000);
@@ -415,50 +436,54 @@ module.exports = {
         return await browsePanel.pause(1000);
     },
     async doPublish() {
-        let contentPublishDialog = new ContentPublishDialog();
-        await contentPublishDialog.waitForDialogOpened();
-        await contentPublishDialog.clickOnPublishNowButton();
-        await contentPublishDialog.waitForDialogClosed();
+        let itemsPublicationStep = new ItemsPublicationStep();
+        await itemsPublicationStep.waitForLoaded();
+        await itemsPublicationStep.clickOnPublishNowButton();
+        await itemsPublicationStep.waitForDialogClosed();
     },
     // 'Work in progress' content should be selected: clicks on 'Publish...' button in the browse toolbar,
-    // then clicks on 'Mark as ready' button in the Publish dialog. The dialog remains opened.
+    // then clicks on 'Mark as ready' button in the Publication Wizard. The wizard remains opened.
     // ('Mark as ready' is no longer offered in the browse toolbar)
     async openPublishDialogAndMarkAsReady() {
         let browsePanel = new BrowsePanel();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         await browsePanel.clickOnPublishButton();
-        await contentPublishDialog.waitForDialogOpened();
-        await contentPublishDialog.clickOnMarkAsReadyButton();
-        await contentPublishDialog.waitForMarkAsReadyButtonNotDisplayed();
+        await itemsPublicationStep.waitForLoaded();
+        await itemsPublicationStep.clickOnMarkAsReadyButton();
+        // The items are resolved again, the buttons are not displayed meanwhile:
+        await itemsPublicationStep.waitForItemsResolved();
+        await itemsPublicationStep.waitForMarkAsReadyButtonNotDisplayed();
     },
     async doPublishTree() {
         let browsePanel = new BrowsePanel();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         await browsePanel.clickOnPublishTreeButton();
-        await contentPublishDialog.waitForDialogOpened();
-        await contentPublishDialog.clickOnPublishNowButton();
-        return await contentPublishDialog.waitForDialogClosed();
+        await itemsPublicationStep.waitForLoaded();
+        await itemsPublicationStep.clickOnPublishNowButton();
+        return await itemsPublicationStep.waitForDialogClosed();
     },
     // Parent content(work in progress) should be selected, clicks on 'Publish Tree menu item', then clicks on 'Mark as ready' button:
     async doMarkAsReadyAndPublishTree() {
         let browsePanel = new BrowsePanel();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         await browsePanel.openPublishMenuSelectItem(appConst.PUBLISH_MENU.PUBLISH_TREE);
-        await contentPublishDialog.waitForDialogOpened();
+        await itemsPublicationStep.waitForLoaded();
         // Click on 'Mark as ready; button in the modal dialog:
-        await contentPublishDialog.clickOnMarkAsReadyButton();
-        await contentPublishDialog.clickOnPublishNowButton();
-        return await contentPublishDialog.waitForDialogClosed();
+        await itemsPublicationStep.clickOnMarkAsReadyButton();
+        // The items are resolved again, the buttons are not displayed meanwhile:
+        await itemsPublicationStep.waitForItemsResolved();
+        await itemsPublicationStep.clickOnPublishNowButton();
+        return await itemsPublicationStep.waitForDialogClosed();
     },
     async doPublishInWizard() {
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         let contentWizardPanel = new ContentWizardPanel();
         // 1. Open Publish Content Dialog:
         await contentWizardPanel.clickOnPublishButton();
-        await contentPublishDialog.waitForDialogOpened();
+        await itemsPublicationStep.waitForLoaded();
         //2. Click on Publish Now button:
-        await contentPublishDialog.clickOnPublishNowButton();
-        return await contentPublishDialog.waitForDialogClosed();
+        await itemsPublicationStep.clickOnPublishNowButton();
+        return await itemsPublicationStep.waitForDialogClosed();
     },
     async doUnPublishInWizard() {
         let contentUnpublishDialog = new ContentUnpublishDialog();
