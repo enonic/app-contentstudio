@@ -78,6 +78,8 @@ export const PrincipalTagSelector = ({
     // Null until this instance has searched, as the options can be older than the selector, and
     // again once the list closes, as that drops a search that was waiting.
     const lastQueryRef = useRef<string | null>(null);
+    // Once this instance has searched, an answer to an older search may still be on its way.
+    const hasSearchedRef = useRef(false);
     // Every option seen, so a tag keeps its name once a new search no longer holds its principal.
     const knownOptionsRef = useRef(new Map<string, PrincipalOption>());
 
@@ -108,11 +110,14 @@ export const PrincipalTagSelector = ({
         }
         if (lastQueryRef.current === text) return;
 
-        // On opening, the options on hand may answer the text already: nothing to ask then.
-        const isAnswered = lastQueryRef.current == null && optionsQuery === text;
+        // Until the first search, the options on hand may answer the text already: nothing to ask then.
+        const isAnswered = !hasSearchedRef.current && optionsQuery === text;
 
         lastQueryRef.current = text;
-        if (!isAnswered) debouncedSearch?.(text);
+        if (isAnswered) return;
+
+        hasSearchedRef.current = true;
+        debouncedSearch?.(text);
     }, [open, debouncedSearch, text]);
 
     useEffect(() => {
