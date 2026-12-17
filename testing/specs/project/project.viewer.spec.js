@@ -1,6 +1,7 @@
 /**
- * Created on 19.06.2020. updated on 16.12.2026
+ * Created on 19.06.2020. updated on 17.12.2026
  */
+const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
 const contentBuilder = require('../../libs/content.builder');
 const studioUtils = require('../../libs/studio.utils.js');
@@ -37,7 +38,7 @@ describe('project.viewer.spec - ui-tests for user with Viewer role', function ()
         await studioUtils.createSystemUserViaApi(USER);
     });
 
-    it('GIVEN SU is logged in AND new project wizard is opened WHEN existing user has been added as Viewer THEN expected user should be selected in Custom Access form', async () => {
+    it("GIVEN SU is logged in AND new project wizard is opened WHEN existing user has been added in 'Custom' access mode THEN expected user should be selected in the access mode step AND new project should be created", async () => {
         let settingsBrowsePanel = new SettingsBrowsePanel();
         let applicationsStep = new ProjectWizardDialogApplicationsStep();
         // 1. Do Log in with 'SU':
@@ -54,16 +55,17 @@ describe('project.viewer.spec - ui-tests for user with Viewer role', function ()
         await nameAndIdStep.clickOnNextButton();
         let accessModeStep = new ProjectWizardDialogAccessModeStep();
         await accessModeStep.waitForLoaded();
-        // 4. Select 'Private' access mode in the fours step:
-        await accessModeStep.clickOnAccessModeRadio('Private');
+        // 3. Select 'Custom' access mode and add the user, users with custom read access get 'Viewer' role in the project:
+        await accessModeStep.clickOnAccessModeRadio('Custom');
+        await accessModeStep.selectUserInCustomReadAccessSelector(USER.displayName);
+        // 4. Verify that the user is selected in the step:
+        let users = await accessModeStep.getSelectedUsersInCustomReadAccessSelector();
+        await studioUtils.saveScreenshot('project_viewer_custom_access');
+        assert.deepEqual(users, [USER.displayName], 'Expected user should be selected in the Custom access mode');
         await accessModeStep.clickOnNextButton();
         let permissionsStep = new ProjectWizardDialogPermissionsStep();
         await permissionsStep.waitForLoaded();
-        // 6. Select the user with default role:
-        await permissionsStep.selectProjectAccessRole(USER.displayName);
-        // 7. Update the default role('Contributor') to 'Viewer':
-        await permissionsStep.updateUserAccessRole(USER.displayName, appConst.PROJECT_ROLES.VIEWER);
-        // 8. Click on Next button
+        // 5. 'Viewer' is not available in this step, skip it:
         await permissionsStep.clickOnNextButton();
         if (await applicationsStep.isLoaded()) {
             await applicationsStep.clickOnNextButton();
