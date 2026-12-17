@@ -42,7 +42,7 @@ import {
 } from '../../../../rich-text-inserts/ui/htmlarea-macro/HtmlAreaMacroDialog';
 import type { OpenHtmlAreaMacroDialogParams } from '../../../../rich-text-inserts/ui/htmlarea-macro/HtmlAreaMacroDialogContext';
 import type { HtmlAreaConfig } from './HtmlAreaConfig';
-import { dispatchSyntheticTabKey, focusAdjacentDocumentTabStop } from './editorIframeNavigation';
+import { bindEditorTabNavigation } from './editorIframeNavigation';
 import { useFormScope } from '../../FormScopeContext';
 import { useHtmlAreaContext } from './HtmlAreaContext';
 import {
@@ -388,8 +388,12 @@ const CKEditorWrapper = ({
         }
 
         const wrapper = wrapperRef.current;
+        if (!wrapper) {
+            return;
+        }
+
         let iframe: HTMLIFrameElement | null = null;
-        let editableBody: HTMLElement | null = null;
+        let unbindEditableBody: (() => void) | undefined;
 
         const syncIframe = () => {
             const nextIframe =
@@ -406,24 +410,10 @@ const CKEditorWrapper = ({
             }
         };
 
-        const handleEditableKeyDown = (event: KeyboardEvent) => {
-            if (event.key !== 'Tab' || !wrapper) {
-                return;
-            }
-
-            event.preventDefault();
-
-            const handledByRowNavigation = dispatchSyntheticTabKey(wrapper, event.shiftKey);
-
-            if (!handledByRowNavigation) {
-                focusAdjacentDocumentTabStop(wrapper, event.shiftKey);
-            }
-        };
-
         const syncEditableBody = () => {
-            editableBody?.removeEventListener('keydown', handleEditableKeyDown);
-            editableBody = editor.document?.getBody()?.$ as HTMLElement | null;
-            editableBody?.addEventListener('keydown', handleEditableKeyDown);
+            unbindEditableBody?.();
+            const editableBody = editor.document?.getBody()?.$ as HTMLElement | null;
+            unbindEditableBody = editableBody ? bindEditorTabNavigation(editableBody, wrapper) : undefined;
         };
 
         const handleContentDom = () => {
@@ -436,7 +426,7 @@ const CKEditorWrapper = ({
         editor.on('contentDom', handleContentDom);
 
         return () => {
-            editableBody?.removeEventListener('keydown', handleEditableKeyDown);
+            unbindEditableBody?.();
             editor.removeListener('contentDom', handleContentDom);
         };
     }, [enabled, status, editor, editorLabel]);

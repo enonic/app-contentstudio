@@ -115,6 +115,12 @@ export function getConfig(locales: string[], aiEnabled: boolean, browseMode: boo
             extension: 'menu-loader',
         }),
         user,
+        sessionTimeoutMs: (
+            __.newBean('com.enonic.app.contentstudio.session.SessionInfoBean') as {
+                getTimeoutMillis(): number;
+            }
+        ).getTimeoutMillis(),
+        sessionUrl: apiUrl({ api: `${app.name}:session` }),
         principals: getMemberships(user.key, true),
         aiEnabled,
         browseMode,

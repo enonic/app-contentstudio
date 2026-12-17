@@ -3,7 +3,13 @@ import type { NotificationOptions } from '@enonic/ui-utils';
 import { createNotifications } from '@enonic/ui-utils';
 
 /** The one v6 toast stack: the app roots render it, commands and models raise on it. */
-export const notifications = createNotifications();
+const stack = createNotifications();
+export const notifications = {
+    ...stack,
+    notify(tone: ToastTone, message: string, options?: NotificationOptions): () => void {
+        return stack.notify(tone, message, options?.actions?.length ? { ...options, autoHide: false } : options);
+    },
+};
 
 export function notify(tone: ToastTone, message: string, options?: NotificationOptions): () => void {
     return notifications.notify(tone, message, options);

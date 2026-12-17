@@ -56,4 +56,15 @@ describe('notifications', () => {
             expect(notifications.notifications.get()).toMatchObject([{ tone: 'error', message: 'Not allowed' }]);
         });
     });
+
+    it('keeps actionable toasts until explicitly dismissed', () => {
+        const dismiss = notifications.notify('info', 'Read release notes', {
+            autoHide: true,
+            actions: [{ label: 'Read', onClick: vi.fn() }],
+        });
+        vi.advanceTimersByTime(300_000);
+        expect(notifications.notifications.get()).toMatchObject([{ autoHide: false }]);
+        dismiss();
+        expect(notifications.notifications.get()).toEqual([]);
+    });
 });
