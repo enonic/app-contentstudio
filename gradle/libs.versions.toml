@@ -14,7 +14,7 @@ libTextEncoding = "3.1.0"
 libMustache = "3.1.0"
 libHttpClient = "4.0.1"
 libRouter = "4.1.0"
-libStatic = "3.0.0"
+libStatic = "3.1.0"
 
 # Rest
 jacksonJrObjects = "2.23.1"
