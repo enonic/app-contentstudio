@@ -1,8 +1,8 @@
 import { getActiveProjectName } from '../../../entities/project/activeProject.store';
 import { $config } from '../../../shared/config/config.store';
+import { openConfirmDialog } from '../../../shared/dialogs/confirmDialog.store';
 import { i18n } from '../../../shared/i18n';
 import { appendUrlParams } from '../../../shared/lib/url/params';
-import { DialogPresetConfirmElement } from '../../../shared/ui/dialogs/DialogPreset';
 import { type BucketSelection } from '../../shared/buckets/BucketSelection';
 import { type ContentFilterInput, formatDateRangeStart, LAST_MODIFIED_AGGREGATION } from './contentFilterQuery';
 
@@ -62,21 +62,13 @@ function download(url: string, fileName: string): void {
 }
 
 /** Asks to confirm, then downloads the search results as a CSV report. */
-export function exportContentFilterResults(state: ContentFilterExport): void {
-    const dialog = new DialogPresetConfirmElement({
-        open: true,
+export async function exportContentFilterResults(state: ContentFilterExport): Promise<void> {
+    const confirmed = await openConfirmDialog({
         title: i18n('dialog.confirm.title'),
         description: i18n('dialog.confirm.export', state.total, i18n(`dialog.export.type.${EXPORT_TYPE}`)),
-        onConfirm: () => {
-            dialog.close();
-
-            download(
-                createContentFilterExportUrl(state),
-                `${getActiveProjectName()}-${formatTimestamp(new Date())}.csv`,
-            );
-        },
-        onCancel: () => dialog.close(),
     });
 
-    dialog.open();
+    if (!confirmed) return;
+
+    download(createContentFilterExportUrl(state), `${getActiveProjectName()}-${formatTimestamp(new Date())}.csv`);
 }

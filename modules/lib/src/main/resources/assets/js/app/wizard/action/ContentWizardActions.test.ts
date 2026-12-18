@@ -43,10 +43,6 @@ vi.mock('./ShowLiveEditAction', () => fakeAction('ShowLiveEditAction', 'showLive
 vi.mock('./ShowFormAction', () => fakeAction('ShowFormAction', 'showForm'));
 vi.mock('@enonic/lib-admin-ui/app/wizard/CloseAction', () => fakeAction('CloseAction', 'close'));
 
-vi.mock('../../../v6/shared/ui/dialogs/DialogPreset', () => ({
-    DialogPresetConfirmElement: class {},
-}));
-
 vi.mock('../../../v6/features/publish/model/publishDialog.commands', () => ({
     openPublishDialog: mocks.openPublishDialog,
 }));

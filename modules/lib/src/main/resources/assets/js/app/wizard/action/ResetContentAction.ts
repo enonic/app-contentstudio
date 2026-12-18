@@ -7,7 +7,7 @@ import { type ContentWizardPanel } from '../ContentWizardPanel';
 import { DefaultErrorHandler } from '@enonic/lib-admin-ui/DefaultErrorHandler';
 import { ContentInheritType } from '../../content/ContentInheritType';
 import { showFeedback } from '@enonic/lib-admin-ui/notify/MessageBus';
-import { DialogPresetConfirmElement } from '../../../v6/shared/ui/dialogs/DialogPreset';
+import { openConfirmDialog } from '../../../v6/shared/dialogs/confirmDialog.store';
 import { setWizardReadOnly } from '../../../v6/pages/wizard/model/wizardContent.store';
 
 export class ResetContentAction extends Action {
@@ -15,17 +15,12 @@ export class ResetContentAction extends Action {
         super(i18n('action.reset'));
 
         this.onExecuted(() => {
-            const dialog = new DialogPresetConfirmElement({
-                open: true,
+            void openConfirmDialog({
                 title: i18n('dialog.confirm.title'),
                 description: i18n('dialog.confirm.resetInheritance'),
-                onConfirm: () => {
-                    dialog.close();
-                    this.restoreContentInheritance(wizardPanel);
-                },
-                onCancel: () => dialog.close(),
+            }).then((confirmed) => {
+                if (confirmed) this.restoreContentInheritance(wizardPanel);
             });
-            dialog.open();
         });
     }
 

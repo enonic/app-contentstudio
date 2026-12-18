@@ -455,5 +455,5 @@ export function cancelContentFilterDependency(): void {
 export function exportContentFilterSearch(): void {
     if (exportState == null) return;
 
-    exportContentFilterResults(exportState);
+    void exportContentFilterResults(exportState);
 }
