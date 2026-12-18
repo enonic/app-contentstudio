@@ -1,5 +1,5 @@
 import { type ReactElement, useEffect, useMemo, useState } from 'react';
-import { type SelfManagedComponentProps } from '@enonic/input-types';
+import { getInputAccessibleName, type SelfManagedComponentProps } from '@enonic/input-types';
 import { type CustomSelectorConfig } from './CustomSelectorConfig';
 import { Combobox } from '@enonic/ui';
 import { useI18n } from '../../../../../shared/lib/hooks/useI18n';
@@ -27,6 +27,7 @@ export type CustomSelectorItem = {
 const CUSTOM_SELECTOR_INPUT_NAME = 'CustomSelectorInput';
 
 export const CustomSelectorInput = ({
+    labelId,
     onAdd,
     onMove,
     onRemove,
@@ -122,7 +123,11 @@ export const CustomSelectorInput = ({
                         <Combobox.Control>
                             <Combobox.Search>
                                 <Combobox.SearchIcon />
-                                <Combobox.Input placeholder={placeholder} />
+                                <Combobox.Input
+                                    placeholder={placeholder}
+                                    aria-labelledby={labelId}
+                                    aria-label={labelId ? undefined : getInputAccessibleName(input)}
+                                />
                                 {resolvedSelectionMode === 'staged' && <Combobox.Apply label={applyLabel} />}
                                 <Combobox.Toggle />
                             </Combobox.Search>

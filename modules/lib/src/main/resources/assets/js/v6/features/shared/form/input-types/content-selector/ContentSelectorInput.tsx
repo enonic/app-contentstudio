@@ -1,4 +1,4 @@
-import type { SelfManagedComponentProps } from '@enonic/input-types';
+import { getInputAccessibleName, type SelfManagedComponentProps } from '@enonic/input-types';
 import type { ReactElement } from 'react';
 import { useFormScope, useFormScopeRequirement } from '../../FormScopeContext';
 import { useFormApplicationKey, useSelectorInput } from '../hooks';
@@ -42,6 +42,8 @@ export const ContentSelectorInput = (props: SelfManagedComponentProps<ContentSel
             {canAdd && (
                 <div className="flex items-center">
                     <ContentCombobox
+                        aria-labelledby={props.labelId}
+                        aria-label={getInputAccessibleName(props.input)}
                         selection={selection}
                         onSelectionChange={handleSelectionChange}
                         selectionMode={selectionMode}

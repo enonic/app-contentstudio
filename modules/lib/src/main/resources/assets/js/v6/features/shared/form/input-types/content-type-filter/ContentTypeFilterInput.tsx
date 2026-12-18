@@ -1,4 +1,4 @@
-import type { SelfManagedComponentProps } from '@enonic/input-types';
+import { getInputAccessibleName, type SelfManagedComponentProps } from '@enonic/input-types';
 import { SortableGridList } from '@enonic/input-types';
 import { Combobox } from '@enonic/ui';
 import { type ReactElement, useMemo, useState } from 'react';
@@ -14,6 +14,7 @@ import { CONTENT_TYPE_FILTER_SCOPE_REQUIREMENT } from './ContentTypeFilterDescri
 const COMPONENT_NAME = 'ContentTypeFilterInput';
 
 export const ContentTypeFilterInput = ({
+    labelId,
     values,
     onAdd,
     onRemove,
@@ -82,7 +83,11 @@ export const ContentTypeFilterInput = ({
                         <Combobox.Control>
                             <Combobox.Search>
                                 <Combobox.SearchIcon />
-                                <Combobox.Input placeholder={placeholder} />
+                                <Combobox.Input
+                                    placeholder={placeholder}
+                                    aria-labelledby={labelId}
+                                    aria-label={labelId ? undefined : getInputAccessibleName(input)}
+                                />
                                 {resolvedSelectionMode === 'staged' && <Combobox.Apply label={applyLabel} />}
                                 <Combobox.Toggle />
                             </Combobox.Search>

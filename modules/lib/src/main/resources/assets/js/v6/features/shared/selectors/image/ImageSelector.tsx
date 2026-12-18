@@ -40,6 +40,8 @@ export type ImageSelectorProps = {
     error?: boolean;
     /** Aria label for accessibility */
     'aria-label'?: string;
+    /** ID of the field label for accessibility */
+    'aria-labelledby'?: string;
     /** Whether to show the upload button */
     withUpload?: boolean;
 } & ImageSelectorFilterOptions;
@@ -62,6 +64,7 @@ export const ImageSelector = ({
     error = false,
     hideToggleIcon = false,
     'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
     withUpload = false,
     allowedContentPaths,
     contextContent,
@@ -105,6 +108,7 @@ export const ImageSelector = ({
                         placeholder={placeholder}
                         emptyLabel={emptyLabel}
                         aria-label={ariaLabel}
+                        aria-labelledby={ariaLabelledBy}
                         error={error}
                         hideToggleIcon={hideToggleIcon}
                         projectName={projectName}

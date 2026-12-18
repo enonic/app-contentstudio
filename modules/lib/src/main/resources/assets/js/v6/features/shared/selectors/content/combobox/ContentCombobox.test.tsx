@@ -389,13 +389,36 @@ describe('ContentCombobox', () => {
             expect(labelElement.tagName).toBe('LABEL');
         });
 
-        it('associates label with input via htmlFor', () => {
+        it('names the input from its visible label', () => {
             render(<ContentCombobox {...defaultProps} label="Select content" />);
 
             const labelElement = screen.getByText('Select content');
-            const inputElement = screen.getByRole('combobox');
+            const inputElement = screen.getByRole('combobox', { name: 'Select content' });
 
-            expect(labelElement.getAttribute('for')).toBe(inputElement.getAttribute('id'));
+            expect(inputElement.getAttribute('aria-labelledby')).toBe(labelElement.id);
+        });
+
+        it('prefers an external field label over its internal label and fallback name', () => {
+            render(
+                <>
+                    <span id="field-label">Featured image</span>
+                    <ContentCombobox
+                        {...defaultProps}
+                        label="Picker"
+                        aria-label="Fallback"
+                        aria-labelledby="field-label"
+                    />
+                </>,
+            );
+
+            const input = screen.getByRole('combobox', { name: 'Featured image' });
+            expect(input.getAttribute('aria-labelledby')).toBe('field-label');
+            expect(input.hasAttribute('aria-label')).toBe(false);
+        });
+
+        it('retains the default accessible name for standalone selectors', () => {
+            render(<ContentCombobox {...defaultProps} />);
+            expect(screen.getByRole('combobox', { name: 'Content selector' })).toBeTruthy();
         });
 
         it('renders with custom placeholder', () => {
