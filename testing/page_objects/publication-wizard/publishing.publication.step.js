@@ -344,9 +344,13 @@ class PublishingPublicationStep extends BasePublicationStep {
     }
 
     async getSelectedAssignees() {
-        let locator = this.container + XPATH.assignField + XPATH.assigneeTagLabel;
-        await this.waitForElementDisplayed(locator);
-        return await this.getTextInDisplayedElements(locator);
+        try {
+            let locator = this.container + XPATH.assignField + XPATH.assigneeTagLabel;
+            await this.waitForElementDisplayed(locator);
+            return await this.getTextInDisplayedElements(locator);
+        } catch (err) {
+            await this.handleError('Publishing step, get the selected assignees', 'err_publishing_step', err);
+        }
     }
 
     async clickOnRemoveAssigneeIcon(userDisplayName) {

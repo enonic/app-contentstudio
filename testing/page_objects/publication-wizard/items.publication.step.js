@@ -20,6 +20,7 @@ const XPATH = {
     allDependenciesExcludedMessage:
         DIALOG_ITEMS.SECONDARY_DATA_COMPONENT_DIV + "[contains(.,'All dependencies are excluded and hidden.')]",
     itemStatusText: "//span[@data-component='PublicationItemStatus']//span[contains(@class,'truncate')]",
+    itemStatusIcon: "//span[@data-component='PublicationItemStatus']//*[name()='svg' and @data-component='StatusIcon']",
 };
 
 // The first step in the Publication Wizard: '1. Items'
@@ -389,6 +390,26 @@ class ItemsPublicationStep extends BasePublicationStep {
         let locator = this.mainItemRow(displayName) + XPATH.itemStatusText;
         await this.waitForElementDisplayed(locator);
         return await this.getText(locator);
+    }
+
+    // Returns statuses of the icons in the 'SplitList.Primary' row: e.g. ['invalid'], ['ready'] or ['invalid', 'in-progress']
+    async getItemStatusIcons(displayName) {
+        try {
+            let locator = this.mainItemRow(displayName) + XPATH.itemStatusIcon;
+            await this.waitForElementDisplayed(locator);
+            let icons = await this.getDisplayedElements(locator);
+            let statuses = [];
+            for (let icon of icons) {
+                statuses.push(await icon.getAttribute('data-status'));
+            }
+            return statuses;
+        } catch (err) {
+            await this.handleError(
+                `Items step, get status icons of the item '${displayName}'`,
+                'err_items_step_status_icons',
+                err,
+            );
+        }
     }
 
     async isIncludeChildrenCheckboxDisplayed() {
