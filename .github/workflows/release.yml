@@ -40,6 +40,10 @@ jobs:
 
     needs: release_notes
 
+    permissions:
+      contents: write
+      id-token: write  # npm trusted publishing (OIDC)
+
     steps:
       - uses: actions/checkout@v7
 
@@ -64,6 +68,17 @@ jobs:
 
       - name: Publish
         run: ./gradlew publish -Pcom.enonic.xp.app.production=true -PrepoKey=${{ steps.publish_vars.outputs.repo }} -PrepoUser=ci -PrepoPassword=${{ secrets.ARTIFACTORY_PASSWORD }}
+
+      - name: Assemble types
+        run: ./gradlew :types:check :types:assembleTypes
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.x
+
+      - name: Publish types to npm
+        working-directory: modules/types/build/types
+        run: npx -y npm@latest publish --tag "${{ steps.publish_vars.outputs.prerelease == 'true' && 'beta' || 'latest' }}" --ignore-scripts
 
       - name: Download changelog
         uses: actions/download-artifact@v8

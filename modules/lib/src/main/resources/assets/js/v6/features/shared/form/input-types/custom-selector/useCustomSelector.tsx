@@ -13,23 +13,17 @@ import { formatError } from '../../../../../shared/lib/format/error';
 import { parseNumber } from '../../../../../shared/lib/format/values';
 import { $config } from '../../../../../shared/config/config.store';
 import { joinPath } from '../../../../../shared/lib/url/cms';
+import {
+    type CustomSelectorContextParams,
+    type CustomSelectorQueryParams,
+    type CustomSelectorResponseBody,
+} from '@enonic-types/contentstudio';
 
 const PRELOAD_KEY = 'CUSTOM_SELECTOR_PRELOAD_KEY';
 const DEFAULT_SIZE = 10;
 const DEFAULT_DEBOUNCE = 300;
 
-type RequestParams = {
-    ids?: string;
-    query?: string;
-    start?: number;
-    count?: number;
-};
-
-type ServiceResponse = {
-    total: number;
-    count: number;
-    hits: CustomSelectorItem[];
-};
+type RequestParams = { [K in keyof CustomSelectorQueryParams]?: string | number | null };
 
 type useCustomSelectorOptions = {
     /** The config of the custom selector input type */
@@ -121,7 +115,7 @@ export const useCustomSelector = ({
                         );
                     }
 
-                    return okAsync(data as ServiceResponse);
+                    return okAsync(data as CustomSelectorResponseBody);
                 })
                 .mapErr((error) => {
                     return error;
@@ -131,7 +125,7 @@ export const useCustomSelector = ({
     );
 
     const processResponse = useCallback(
-        (data: ServiceResponse | undefined, customKey?: string): void => {
+        (data: CustomSelectorResponseBody | undefined, customKey?: string): void => {
             if (!data) return;
 
             const resolvedTotal = data?.total || 0;
@@ -342,12 +336,12 @@ function buildRequestUrl({
     if (extension) {
         const extensionBaseUrl = $config.get().extensionApiUrl.replace(/\/+$/, '');
         const extensionPrefix = `${extensionBaseUrl}/${extension}/`;
-        url = appendUrlParams(extensionPrefix, {
-            ...params,
+        const contextParams: CustomSelectorContextParams = {
             contentId,
             repository: `${RepositoryId.CONTENT_REPO_PREFIX}${projectId}`,
             branch: Branch.DRAFT,
-        });
+        };
+        url = appendUrlParams(extensionPrefix, { ...params, ...contextParams });
     } else if (service) {
         const servicePrefix = getServiceBaseUrl(projectId, contentId);
         url = `${servicePrefix}/${appendUrlParams(service, params)}`;

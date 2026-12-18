@@ -1,0 +1,33 @@
+tasks.register( 'pnpmCheck', PnpmTask ) {
+    dependsOn tasks.named( 'pnpmInstall' )
+    group 'verification'
+    args = ['run', 'check']
+    outputs.cacheIf { false }
+}
+
+tasks.named( 'check' ).configure {
+    dependsOn tasks.named( 'pnpmCheck' )
+}
+
+tasks.register( 'assembleTypes', Copy ) {
+    description = 'Assemble the @enonic-types/contentstudio npm package in build/types'
+    from projectDir
+    include '*.d.ts', 'package.json', 'README.md'
+    into layout.buildDirectory.dir( 'types' )
+    filesMatching( 'package.json' ) {
+        filter { line -> line.replaceAll( /"version":\s*"[^"]*"/, "\"version\": \"${project.version}\"" ) }
+    }
+}
+
+tasks.named( 'assemble' ).configure {
+    dependsOn tasks.named( 'assembleTypes' )
+}
+
+tasks.named( 'jar' ).configure {
+    enabled = false
+}
+
+tasks.register( 'yolo' ) {
+    description = 'Assemble the types package without running install or check tasks'
+    dependsOn tasks.named( 'assembleTypes' )
+}
