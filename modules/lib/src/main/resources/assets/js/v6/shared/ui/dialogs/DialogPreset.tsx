@@ -1,65 +1,20 @@
-import { Body } from '@enonic/lib-admin-ui/dom/Body';
 import { ReactElement, RefObject, useEffect, useRef } from 'react';
-import { LegacyElement } from '../LegacyElement';
 import { ConfirmationDialog, useConfirmationDialog } from './ConfirmationDialog';
 import { Gate } from './Gate';
-
-//
-// * DialogPresetConfirm
-//
-
-type DialogPresetConfirmProps = {
-    open?: boolean;
-    title: string;
-    description?: string;
-    defaultConfirmEnabled?: boolean;
-    onConfirm?: () => void;
-    onCancel?: () => void;
-};
-
-const DIALOG_PRESET_CONFIRM_NAME = 'DialogPresetConfirm';
-
-const DialogPresetConfirm = ({
-    open = false,
-    title,
-    description,
-    defaultConfirmEnabled,
-    onConfirm,
-    onCancel,
-}: DialogPresetConfirmProps): ReactElement => {
-    return (
-        <ConfirmationDialog.Root
-            open={open}
-            onOpenChange={(next) => {
-                if (!next) onCancel?.();
-            }}
-        >
-            <ConfirmationDialog.Portal>
-                <ConfirmationDialog.Overlay />
-                <ConfirmationDialog.Content
-                    data-component={DIALOG_PRESET_CONFIRM_NAME}
-                    defaultConfirmEnabled={defaultConfirmEnabled}
-                >
-                    <ConfirmationDialog.DefaultHeader title={title} />
-                    <ConfirmationDialog.Body>{description}</ConfirmationDialog.Body>
-                    <ConfirmationDialog.Footer onConfirm={onConfirm} onCancel={onCancel} />
-                </ConfirmationDialog.Content>
-            </ConfirmationDialog.Portal>
-        </ConfirmationDialog.Root>
-    );
-};
-
-DialogPresetConfirm.displayName = DIALOG_PRESET_CONFIRM_NAME;
 
 //
 // * DialogPresetGatedConfirmContent
 //
 
 type DialogPresetGatedConfirmContentProps = {
+    title: string;
+    description?: string;
     expected: string | number;
     validate?: (value: string) => boolean;
+    onConfirm?: () => void;
+    onCancel?: () => void;
     className?: string;
-} & Omit<DialogPresetConfirmProps, 'defaultSubmitEnabled' | 'open'>;
+};
 
 const DIALOG_PRESET_GATED_CONFIRM_CONTENT_NAME = 'DialogPresetGatedConfirmContent';
 
@@ -141,27 +96,3 @@ const DialogPresetGatedConfirmContentParts = ({
         </>
     );
 };
-
-//
-// * Legacy elements
-//
-
-export const DialogPreset = {
-    Confirm: DialogPresetConfirm,
-};
-
-export class DialogPresetConfirmElement extends LegacyElement<typeof DialogPresetConfirm, DialogPresetConfirmProps> {
-    constructor(props: DialogPresetConfirmProps) {
-        super({ ...props }, DialogPresetConfirm);
-    }
-
-    open(): void {
-        Body.get().appendChild(this);
-        this.setProps({ open: true });
-    }
-
-    close(): void {
-        this.setProps({ open: false });
-        Body.get().removeChild(this);
-    }
-}
