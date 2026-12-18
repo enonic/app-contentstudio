@@ -1,5 +1,7 @@
 import { Toast } from '@enonic/ui';
-import { cleanup, fireEvent, render, within } from '@testing-library/preact';
+import { NotificationList } from '@enonic/ui-kit';
+import { createNotifications } from '@enonic/ui-utils';
+import { act, cleanup, fireEvent, render, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bindEditorTabNavigation } from '../features/shared/form/input-types/html-area/editorIframeNavigation';
 import { start, stop } from './notificationFocus.service';
@@ -26,7 +28,17 @@ function showNotification({ legacy = false, link = false, action = false } = {})
         { container },
     );
     const { getByRole } = within(container);
+    const toast = container.querySelector<HTMLElement>('[data-toast-root]')!;
+    if (legacy) {
+        // Model a notification from the older UI, whose controls participated in native Tab order.
+        toast.removeAttribute('data-toast-root');
+        toast.tabIndex = -1;
+        toast.querySelectorAll<HTMLElement>('a, button').forEach((element) => {
+            element.tabIndex = 0;
+        });
+    }
     return {
+        toast,
         container,
         close: getByRole('button', { name: 'Close notification' }),
         link: link ? getByRole('link', { name: 'Details' }) : undefined,
@@ -59,6 +71,8 @@ function focusEditor() {
 }
 
 beforeEach(() => {
+    // Happy DOM cannot model WAAPI cancellation reliably; browser stories exercise the real perimeter animation.
+    vi.spyOn(Element.prototype, 'animate').mockReturnValue({ cancel: vi.fn() } as unknown as Animation);
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 30));
     vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([
         new DOMRect(0, 0, 100, 30),
@@ -75,53 +89,61 @@ afterEach(() => {
     disposers.splice(0).forEach((dispose) => dispose());
     origin.remove();
     vi.restoreAllMocks();
+    vi.useRealTimers();
 });
 
 describe('notification focus', () => {
-    it.each([false, true])('visits action then Close and returns to the page (legacy: %s)', (legacy) => {
-        const notification = showNotification({ legacy, action: true });
+    it('enters a modern toast body, enters its action with Right and returns to the page on Tab', () => {
+        const notification = showNotification({ action: true });
         expect(document.activeElement).toBe(origin);
-        pressTab();
+        expect(pressTab()).toBe(false);
+        expect(document.activeElement).toBe(notification.toast);
+        fireEvent.keyDown(notification.toast, { key: 'ArrowRight' });
         expect(document.activeElement).toBe(notification.action);
-        pressTab();
-        expect(document.activeElement).toBe(notification.close);
+        expect(pressTab()).toBe(false);
+        expect(document.activeElement).toBe(origin);
+        expect(pressTab()).toBe(true);
+    });
+
+    it('preserves legacy action-first navigation until its component is upgraded', () => {
+        const notification = showNotification({ legacy: true, action: true });
+        for (const target of [notification.action, notification.close]) {
+            pressTab();
+            expect(document.activeElement).toBe(target);
+        }
         pressTab({ shiftKey: true });
         expect(document.activeElement).toBe(notification.action);
         pressTab();
         pressTab();
         expect(document.activeElement).toBe(origin);
-        expect(pressTab()).toBe(true);
     });
 
-    it('prioritizes a link before other actions and Close', () => {
+    it('enters the body before a link and other actions', () => {
         const notification = showNotification({ link: true, action: true });
-        for (const target of [notification.link, notification.action, notification.close]) {
-            expect(pressTab()).toBe(false);
-            expect(document.activeElement).toBe(target);
-        }
+        pressTab();
+        expect(document.activeElement).toBe(notification.toast);
+        fireEvent.keyDown(notification.toast, { key: 'ArrowRight' });
+        expect(document.activeElement).toBe(notification.link);
     });
 
-    it('allows native navigation out of a persistent toast after its next-Tab detour', () => {
+    it('leaves later native visits to the component after the next-Tab detour', () => {
         const notification = showNotification({ action: true });
         pressTab();
         pressTab();
-        pressTab();
         expect(document.activeElement).toBe(origin);
-
-        // Happy DOM does not implement native Tab navigation; enter the toast as the browser would.
         notification.action.focus();
         expect(pressTab()).toBe(true);
+        expect(document.activeElement).toBe(notification.toast);
         notification.close.focus();
-        expect(pressTab()).toBe(true);
-        expect(document.activeElement).toBe(notification.close);
-
-        notification.action.focus();
         expect(pressTab({ shiftKey: true })).toBe(true);
+        expect(document.activeElement).toBe(notification.toast);
     });
 
-    it('goes straight to Close without an action', () => {
+    it('enters the body before Close when no action is provided', () => {
         const notification = showNotification();
         pressTab();
+        expect(document.activeElement).toBe(notification.toast);
+        fireEvent.keyDown(notification.toast, { key: 'ArrowRight' });
         expect(document.activeElement).toBe(notification.close);
     });
 
@@ -132,38 +154,151 @@ describe('notification focus', () => {
         expect(document.activeElement).toBe(origin);
     });
 
-    it('falls back to Close when its link is unavailable', () => {
+    it('skips an unavailable link when entering controls', () => {
         const notification = showNotification({ link: true });
         notification.link.hidden = true;
         pressTab();
+        fireEvent.keyDown(notification.toast, { key: 'ArrowRight' });
         expect(document.activeElement).toBe(notification.close);
     });
 
-    it('visits the latest notification first and each notification only once', () => {
+    it('enters the latest toast and allows native Tab across separate stacks while preserving the page origin', () => {
         const first = showNotification();
         const second = showNotification({ link: true });
-        for (const target of [second.link, second.close, origin, first.close, origin]) {
-            expect(pressTab()).toBe(false);
-            expect(document.activeElement).toBe(target);
-        }
+        pressTab();
+        expect(document.activeElement).toBe(second.toast);
+        expect(pressTab({ shiftKey: true })).toBe(true);
+        // Happy DOM has no native Tab default action; reproduce the browser's focus transition.
+        first.toast.focus();
+        expect(document.activeElement).toBe(first.toast);
+        fireEvent.keyDown(first.toast, { key: 'ArrowRight' });
         expect(pressTab()).toBe(true);
+        second.toast.focus();
+        expect(document.activeElement).toBe(second.toast);
+        pressTab();
+        expect(document.activeElement).toBe(origin);
+        expect(pressTab()).toBe(true);
+    });
+
+    it('returns to the page from the first toast on Shift+Tab', () => {
+        const notification = showNotification({ action: true });
+        pressTab();
+        fireEvent.keyDown(notification.toast, { key: 'ArrowRight' });
+        pressTab({ shiftKey: true });
+        expect(document.activeElement).toBe(origin);
+    });
+
+    it('preserves action-first entry when a modern toast is followed by a legacy notification', () => {
+        const modern = showNotification();
+        const legacy = showNotification({ legacy: true, action: true });
+        // Mark the older component visited so the next-Tab detour starts on the modern toast.
+        legacy.action.focus();
+        origin.focus();
+        pressTab();
+        expect(document.activeElement).toBe(modern.toast);
+        pressTab();
+        expect(document.activeElement).toBe(legacy.action);
+        pressTab();
+        expect(document.activeElement).toBe(legacy.close);
+        pressTab();
+        expect(document.activeElement).toBe(origin);
+    });
+
+    it('delegates Tab within the toolkit stack and preserves the page entry across toast bodies', async () => {
+        const store = createNotifications();
+        store.notify('info', 'First', { autoHide: false });
+        store.notify('info', 'Second', {
+            autoHide: false,
+            actions: [
+                {
+                    label: 'Undo',
+                    onClick: () => {},
+                },
+            ],
+        });
+        const view = render(<NotificationList notifications={store} />);
+        const [first, second] = view.getAllByRole('status');
+
+        pressTab();
+        expect(document.activeElement).toBe(second);
+        fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
+        expect(document.activeElement).toBe(view.getByRole('button', { name: 'Undo' }));
+        expect(pressTab({ shiftKey: true })).toBe(true);
+        first.focus();
+        expect(document.activeElement).toBe(first);
+        fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
+        expect(pressTab()).toBe(true);
+        second.focus();
+        expect(document.activeElement).toBe(second);
+        pressTab();
+        expect(document.activeElement).toBe(origin);
+        // Both were visited during the same detour; neither is injected a second time.
+        expect(pressTab()).toBe(true);
+        store.clear();
+    });
+
+    it('hands toolkit keyboard dismissal to the neighboring body and finally the page entry', async () => {
+        const store = createNotifications();
+        store.notify('info', 'First', { autoHide: false });
+        store.notify('info', 'Second', { autoHide: false });
+        const view = render(<NotificationList notifications={store} />);
+        const [first, second] = view.getAllByRole('status');
+
+        pressTab();
+        expect(document.activeElement).toBe(second);
+        fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
+        fireEvent.click(document.activeElement!, { detail: 0 });
+        expect(document.activeElement).toBe(first);
+        fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
+        fireEvent.click(document.activeElement!, { detail: 0 });
+        expect(view.queryAllByRole('status')).toHaveLength(0);
+        expect(document.activeElement).toBe(origin);
+    });
+
+    it('pauses the store-owned countdown on body focus and keeps a Space pause after returning to the page', async () => {
+        vi.useFakeTimers();
+        const store = createNotifications();
+        store.notify('info', 'Saved', { lifetimeMs: 5000 });
+        const view = render(<NotificationList notifications={store} />);
+        await act(() => {
+            vi.advanceTimersByTime(1000);
+        });
+
+        pressTab();
+        const toast = view.getByRole('status');
+        expect(document.activeElement).toBe(toast);
+        expect(store.getCountdown(1)?.remainingMs).toBe(4000);
+        expect(toast.querySelector('[data-component="Toast.Progress"]')?.getAttribute('data-paused')).toBe('true');
+        fireEvent.keyDown(document.activeElement!, { key: ' ' });
+        pressTab();
+        expect(document.activeElement).toBe(origin);
+        await act(() => {
+            vi.advanceTimersByTime(10000);
+        });
+        expect(store.notifications.get()).toHaveLength(1);
+        toast.focus();
+        fireEvent.keyDown(document.activeElement!, { key: ' ' });
+        await act(() => {
+            vi.advanceTimersByTime(4000);
+        });
+        expect(store.notifications.get()).toHaveLength(0);
     });
 
     it('leaves Tab handling to a focus trap that rejects the toast', () => {
         const notification = showNotification();
-        vi.spyOn(notification.close, 'focus').mockImplementation(() => {});
+        vi.spyOn(notification.toast, 'focus').mockImplementation(() => {});
         expect(pressTab()).toBe(true);
         expect(document.activeElement).toBe(origin);
     });
 
-    it('captures HTMLArea Tab before editor handlers and visits action then Close', () => {
+    it('captures HTMLArea Tab before editor handlers and enters the toast body', () => {
         const { editable } = focusEditor();
         editable.addEventListener('keydown', (event) => event.stopPropagation());
         const notification = showNotification({ action: true });
         expect(fireEvent.keyDown(editable, { key: 'Tab' })).toBe(false);
+        expect(document.activeElement).toBe(notification.toast);
+        fireEvent.keyDown(notification.toast, { key: 'ArrowRight' });
         expect(document.activeElement).toBe(notification.action);
-        pressTab();
-        expect(document.activeElement).toBe(notification.close);
         expect(editable.textContent).toBe('Unsaved text');
     });
 
@@ -186,6 +321,6 @@ describe('notification focus', () => {
         const notification = showNotification({ action: true });
         unbind();
         expect(fireEvent.keyDown(editable, { key: 'Tab' })).toBe(true);
-        expect(document.activeElement).not.toBe(notification.action);
+        expect(document.activeElement).not.toBe(notification.toast);
     });
 });

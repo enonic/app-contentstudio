@@ -29,6 +29,7 @@ export default defineConfig({
                 inline: [
                     /@dnd-kit\//,
                     '@enonic/ui',
+                    '@enonic/ui-kit',
                     '@enonic/input-types',
                     '@enonic/ui-utils',
                     '@radix-ui/react-slot',
@@ -40,6 +41,8 @@ export default defineConfig({
         },
     },
     resolve: {
+        // Linked UI/toolkit checkouts must use the application's Preact instance too.
+        dedupe: ['preact', 'preact/compat', 'preact/hooks', 'preact/jsx-runtime'],
         alias: {
             '@': path.resolve(import.meta.dirname, './src/main/resources/assets/js'),
             // Force ESM builds so React imports follow the Preact aliases instead of requiring real React.
