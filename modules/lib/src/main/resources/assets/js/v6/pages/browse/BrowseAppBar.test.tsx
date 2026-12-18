@@ -17,7 +17,8 @@ const mocks = vi.hoisted(() => ({
     projectLanguage: undefined as string | undefined,
     projectIsLayer: false,
     sm: false,
-    showIssues: vi.fn(),
+    openIssueDialog: vi.fn(),
+    setIssueDialogListFilter: vi.fn(),
     stats: undefined as { open: number; openAssignedToMe: number } | undefined,
     phrases: {} as Record<string, string>,
 }));
@@ -39,12 +40,9 @@ vi.mock('nanostores', () => ({
     }),
 }));
 
-vi.mock('../../../app/browse/ShowIssuesDialogEvent', () => ({
-    ShowIssuesDialogEvent: class {
-        fire(): void {
-            mocks.showIssues();
-        }
-    },
+vi.mock('../../features/issues/model/issueDialog.store', () => ({
+    openIssueDialog: mocks.openIssueDialog,
+    setIssueDialogListFilter: mocks.setIssueDialogListFilter,
 }));
 
 vi.mock('../../shared/lib/hooks/useBreakpoints', () => ({
@@ -142,7 +140,8 @@ describe('BrowseAppBar', () => {
         mocks.projectLanguage = undefined;
         mocks.projectIsLayer = false;
         mocks.sm = false;
-        mocks.showIssues.mockClear();
+        mocks.openIssueDialog.mockClear();
+        mocks.setIssueDialogListFilter.mockClear();
         mocks.stats = undefined;
         mocks.phrases = {
             'wcag.appbar.project.label': 'Switch project',
@@ -283,7 +282,8 @@ describe('BrowseAppBar', () => {
         expect(issuesButton.getAttribute('title')).toBeNull();
         expect(issuesButton.getAttribute('aria-describedby')).toBeNull();
         fireEvent.click(issuesButton);
-        expect(mocks.showIssues).toHaveBeenCalledOnce();
+        expect(mocks.openIssueDialog).toHaveBeenCalledOnce();
+        expect(mocks.setIssueDialogListFilter).toHaveBeenCalledExactlyOnceWith('assignedToMe');
 
         mocks.stats = { open: 3, openAssignedToMe: 0 };
         rerender(<BrowseAppBar />);

@@ -17,7 +17,7 @@ export type FloatingContextPanelProps = {
     // Selector of the layout root that bounds the resize.
     boundsSelector: string;
     defaultWidth?: number;
-    onResized: () => void;
+    onResized?: () => void;
     children?: ReactNode;
 };
 
@@ -75,7 +75,7 @@ export const FloatingContextPanel = ({
             handle.removeEventListener('pointermove', handleMove);
             handle.removeEventListener('pointerup', stopDragging);
             handle.removeEventListener('pointercancel', stopDragging);
-            onResized();
+            onResized?.();
         };
 
         handle.addEventListener('pointermove', handleMove);
@@ -91,7 +91,7 @@ export const FloatingContextPanel = ({
         event.preventDefault();
         const delta = event.key === 'ArrowLeft' ? KEYBOARD_STEP : -KEYBOARD_STEP;
         setFloatingContextWidth(clampWidth(width + delta, getMaxWidth(handle)));
-        onResized();
+        onResized?.();
     };
 
     return (

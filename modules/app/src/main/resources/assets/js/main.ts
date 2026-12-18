@@ -22,10 +22,6 @@ import { i18n, Messages } from '@enonic/lib-admin-ui/util/Messages';
 import { setPhrases } from '@enonic/lib-contentstudio/v6/shared/i18n';
 import { mountAdminMenu } from '@enonic/lib-contentstudio/v6/shared/menu';
 import type { Phrases } from '@enonic/ui-utils';
-import { CreateIssuePromptEvent } from '@enonic/lib-contentstudio/app/browse/CreateIssuePromptEvent';
-import { RequestContentPublishPromptEvent } from '@enonic/lib-contentstudio/app/browse/RequestContentPublishPromptEvent';
-import { ShowDependenciesEvent } from '@enonic/lib-contentstudio/app/browse/ShowDependenciesEvent';
-import { ShowIssuesDialogEvent } from '@enonic/lib-contentstudio/app/browse/ShowIssuesDialogEvent';
 import { Content } from '@enonic/lib-contentstudio/app/content/Content';
 import { ContentIconUrlResolver } from '@enonic/lib-contentstudio/app/content/ContentIconUrlResolver';
 import { ContentSummary } from '@enonic/lib-contentstudio/app/content/ContentSummary';
@@ -51,12 +47,6 @@ import { ContentWizardPanelParams } from '@enonic/lib-contentstudio/app/wizard/C
 import { mountApp } from '@enonic/lib-contentstudio/v6/app/App';
 import { mountNotifications } from '@enonic/lib-contentstudio/v6/app/notificationsRoot';
 import { initAiHost } from '@enonic/lib-contentstudio/v6/features/ai';
-import {
-    openIssueDialog,
-    setIssueDialogListFilter,
-} from '@enonic/lib-contentstudio/v6/features/issues/model/issueDialog.store';
-import { openNewIssueDialog } from '@enonic/lib-contentstudio/v6/features/issues/model/newIssueDialog.store';
-import { openRequestPublishDialog } from '@enonic/lib-contentstudio/v6/features/request-publish/model/requestPublishDialog.store';
 import { $isBrowseSidebarOpen } from '@enonic/lib-contentstudio/v6/pages/browse/model/browseSidebar.store';
 import { initTheme, setPage } from '@enonic/lib-contentstudio/v6/shared/app-state/app.store';
 import { initConfig } from '@enonic/lib-contentstudio/v6/shared/config/config.store';
@@ -348,24 +338,6 @@ async function startApplication() {
     startResolvedContentView();
 
     AppHelper.preventDragRedirect();
-
-    RequestContentPublishPromptEvent.on((event) =>
-        openRequestPublishDialog(
-            event.getModels()?.map((item) => item.getContentSummary()),
-            event.isIncludeChildItems(),
-        ),
-    );
-
-    CreateIssuePromptEvent.on((event) =>
-        openNewIssueDialog(event.getModels()?.map((item) => item.getContentSummary())),
-    );
-
-    ShowIssuesDialogEvent.on(() => {
-        openIssueDialog();
-        setIssueDialogListFilter('assignedToMe');
-    });
-
-    ShowDependenciesEvent.on(ContentEventsProcessor.handleShowDependencies);
 
     const { openPermissionsDialog } =
         await import('@enonic/lib-contentstudio/v6/features/permissions/model/permissionsDialog.store');
