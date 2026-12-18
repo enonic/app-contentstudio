@@ -47,9 +47,10 @@ export const HtmlAreaLinkDialogContent = (): ReactElement => {
             {linkTextEditable && (
                 <Input
                     ref={linkTextInputRef}
-                    label={`${textLabel} *`}
+                    label={textLabel}
                     value={linkText}
                     required
+                    aria-required={true}
                     error={errors.linkText}
                     onChange={(e) => setLinkText((e.target as HTMLInputElement).value)}
                 />

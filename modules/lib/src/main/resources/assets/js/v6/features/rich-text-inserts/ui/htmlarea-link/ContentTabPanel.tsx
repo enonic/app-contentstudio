@@ -1,4 +1,4 @@
-import { Button, Checkbox, IconButton, Input, RadioGroup } from '@enonic/ui';
+import { Button, Checkbox, IconButton, Input, RadioGroup, RequiredFieldIndicator } from '@enonic/ui';
 import { notifyError } from '../../../../shared/notifications';
 import { UploadIcon, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
@@ -127,9 +127,16 @@ export const ContentTabPanel = (): ReactElement => {
     return (
         <div data-component={COMPONENT_NAME} className="flex flex-col gap-4 pt-4">
             <div className="flex flex-col gap-2.5">
-                {contentLabel && <label className="text-md font-semibold">{contentLabel} *</label>}
+                {contentLabel && (
+                    <div className="text-md font-semibold [overflow-wrap:anywhere]">
+                        {contentLabel}
+                        <RequiredFieldIndicator />
+                    </div>
+                )}
                 <div className="flex items-center">
                     <ContentSelector
+                        aria-label={contentLabel}
+                        aria-required={true}
                         selection={selection}
                         onSelectionChange={handleSelectionChange}
                         selectionMode="single"
