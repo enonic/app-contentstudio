@@ -1,4 +1,4 @@
-import type { SelfManagedComponentProps } from '@enonic/input-types';
+import { getInputAccessibleName, type SelfManagedComponentProps } from '@enonic/input-types';
 import type { MediaSelectorConfig } from './MediaSelectorConfig';
 import type { ReactElement } from 'react';
 import { MediaSelector } from '../../../selectors/media';
@@ -29,6 +29,8 @@ export const MediaSelectorInput = (props: SelfManagedComponentProps<MediaSelecto
 
     return (
         <MediaSelector
+            aria-labelledby={props.labelId}
+            aria-label={getInputAccessibleName(props.input)}
             selection={selection}
             onSelectionChange={handleSelectionChange}
             canAdd={canAdd}

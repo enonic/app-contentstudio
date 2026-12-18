@@ -1,4 +1,4 @@
-import type { SelfManagedComponentProps } from '@enonic/input-types';
+import { getInputAccessibleName, type SelfManagedComponentProps } from '@enonic/input-types';
 import type { ImageSelectorConfig } from './ImageSelectorConfig';
 import type { ReactElement } from 'react';
 import { ImageSelector } from '../../../selectors/image';
@@ -28,6 +28,8 @@ export const ImageSelectorInput = (props: SelfManagedComponentProps<ImageSelecto
 
     return (
         <ImageSelector
+            aria-labelledby={props.labelId}
+            aria-label={getInputAccessibleName(props.input)}
             selection={selection}
             onSelectionChange={handleSelectionChange}
             canAdd={canAdd}

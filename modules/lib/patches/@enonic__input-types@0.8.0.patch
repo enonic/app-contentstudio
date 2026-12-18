@@ -1,0 +1,145 @@
+diff --git a/dist/components/combo-box-input.js b/dist/components/combo-box-input.js
+index e818f5202d1ac2c4f6da8bbcfe9a6de246481e1d..223ed484485610eed156c9d2431b4185a1abf82a 100644
+--- a/dist/components/combo-box-input.js
++++ b/dist/components/combo-box-input.js
+@@ -5,12 +5,13 @@ import { useValidationVisibility } from "../context/validation-visibility.js";
+ import { FieldError } from "./field-error.js";
+ import { SortableGridList } from "./sortable-grid-list.js";
+ import { Combobox, FilledSquareCheck, IconButton, Listbox, cn } from "@enonic/ui";
++import { getInputAccessibleName } from "../utils/accessibility.js";
+ import { Fragment, jsx, jsxs } from "react/jsx-runtime";
+ import { Square, X } from "lucide-react";
+ import { useCallback, useMemo, useState } from "react";
+ //#region src/components/combo-box-input.tsx
+ const COMBO_BOX_INPUT_NAME = "ComboBoxInput";
+-const ComboBoxInput = ({ occurrenceIds, values, onAdd, onRemove, onMove, occurrences, config, enabled, errors }) => {
++const ComboBoxInput = ({ labelId, input, occurrenceIds, values, onAdd, onRemove, onMove, occurrences, config, enabled, errors }) => {
+ 	const t = useInputTypesPhrases();
+ 	const visibility = useValidationVisibility();
+ 	const [searchValue, setSearchValue] = useState();
+@@ -66,7 +67,11 @@ const ComboBoxInput = ({ occurrenceIds, values, onAdd, onRemove, onMove, occurre
+ 					className: "relative",
+ 					children: [/* @__PURE__ */ jsx(Combobox.Control, { children: /* @__PURE__ */ jsxs(Combobox.Search, { children: [
+ 						/* @__PURE__ */ jsx(Combobox.SearchIcon, {}),
+-						/* @__PURE__ */ jsx(Combobox.Input, { placeholder: t("enonic.inputTypes.field.optionPlaceholder") }),
++						/* @__PURE__ */ jsx(Combobox.Input, {
++							placeholder: t("enonic.inputTypes.field.optionPlaceholder"),
++							"aria-labelledby": labelId,
++							"aria-label": labelId ? void 0 : getInputAccessibleName(input)
++						}),
+ 						isMultiSelect && /* @__PURE__ */ jsx(Combobox.Apply, { label: t("enonic.inputTypes.action.apply") }),
+ 						/* @__PURE__ */ jsx(Combobox.Toggle, {})
+ 					] }) }), /* @__PURE__ */ jsx(Combobox.Popup, { children: /* @__PURE__ */ jsx(Listbox.Content, {
+diff --git a/dist/components/input-field.js b/dist/components/input-field.js
+index 399c3852990394c32d72448f49d600466eb757bc..1f36cbd60f97c647938a3be97725623a9d2d8235 100644
+--- a/dist/components/input-field.js
++++ b/dist/components/input-field.js
+@@ -22,6 +22,8 @@ import { jsx, jsxs } from "react/jsx-runtime";
+ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+ //#region src/components/input-field.tsx
+ const INPUT_FIELD_NAME = "InputField";
++// Preact useId is scoped to a render root; Content Studio mounts several roots.
++let nextInputLabelId = 0;
+ function hasComponent(definition) {
+ 	return definition?.component != null;
+ }
+@@ -100,6 +102,8 @@ function stripLeadingDot(path) {
+ * occurrence, and registers with the `FieldRegistry` so code outside the form can reach it.
+ */
+ const InputFieldResolved = ({ input, propertySet, enabled, definition }) => {
++	const [generatedLabelId] = useState(() => `enonic-input-label-${nextInputLabelId++}`);
++	const labelId = input.getLabel() ? generatedLabelId : void 0;
+ 	const inputName = input.getName();
+ 	const descriptor = definition.descriptor;
+ 	const config = useMemo(() => descriptor.readConfig(input.getInputTypeConfig() ?? {}), [descriptor, input]);
+@@ -422,9 +426,11 @@ const InputFieldResolved = ({ input, propertySet, enabled, definition }) => {
+ 				children: [
+ 					/* @__PURE__ */ jsx(InputLabel, {
+ 						className: "mb-2",
++						labelId,
+ 						input
+ 					}),
+ 					/* @__PURE__ */ jsx(Component, {
++						labelId,
+ 						occurrenceIds: state.ids,
+ 						values: state.values,
+ 						onChange: handleChange,
+diff --git a/dist/components/input-label.d.ts b/dist/components/input-label.d.ts
+index 201d3b5438b01232c4624d013bb2a7d642f88ec9..cb73013478497a6faa9dc91c77593d0740be78f9 100644
+--- a/dist/components/input-label.d.ts
++++ b/dist/components/input-label.d.ts
+@@ -11,11 +11,13 @@ declare const InputLabelAction: {
+ };
+ type InputLabelRootProps = {
+   input: Input$1;
++  /** ID of the label text, excluding help text and actions. */
++  labelId?: string;
+   children?: ReactNode;
+ } & ComponentPropsWithoutRef<'div'>;
+ /** The input's label with a required mark, its help text, and room for actions on the right. */
+ declare const InputLabelRoot: {
+-  ({ input, children, className, ...props }: InputLabelRootProps): ReactElement | null;
++  ({ input, labelId, children, className, ...props }: InputLabelRootProps): ReactElement | null;
+   displayName: string;
+ };
+ declare const InputLabel: typeof InputLabelRoot & {
+diff --git a/dist/components/input-label.js b/dist/components/input-label.js
+index 073dc1e96ff9a74a5a840de7be9536a8db168cd3..0056b1266763a3f5d7328847adfd8b2e7509aee7 100644
+--- a/dist/components/input-label.js
++++ b/dist/components/input-label.js
+@@ -11,7 +11,7 @@ const InputLabelAction = ({ className, ...props }) => /* @__PURE__ */ jsx(Button
+ });
+ InputLabelAction.displayName = "InputLabelAction";
+ /** The input's label with a required mark, its help text, and room for actions on the right. */
+-const InputLabelRoot = ({ input, children, className, ...props }) => {
++const InputLabelRoot = ({ input, labelId, children, className, ...props }) => {
+ 	const label = input.getLabel();
+ 	const description = input.getHelpText();
+ 	if (!label && !description) return null;
+@@ -23,6 +23,7 @@ const InputLabelRoot = ({ input, children, className, ...props }) => {
+ 		...props,
+ 		children: [
+ 			label && /* @__PURE__ */ jsxs("div", {
++				id: labelId,
+ 				className: cn("text-base font-semibold text-main", hasChildren && description && "col-span-full"),
+ 				children: [label, required && " *"]
+ 			}),
+diff --git a/dist/form/field-set-view.js b/dist/form/field-set-view.js
+index a70cfde3bba6171914a71148055a20cae64da180..a61615bac5d73c4652aa2c35192b87da66fc33c6 100644
+--- a/dist/form/field-set-view.js
++++ b/dist/form/field-set-view.js
+@@ -10,7 +10,7 @@ const FieldSetView = ({ fieldSet, propertySet }) => {
+ 		"data-component": "FieldSetView",
+ 		children: [label && /* @__PURE__ */ jsx("legend", {
+ 			className: "mb-7.5 p-0 text-base font-normal uppercase leading-3.5 tracking-[0.96px]",
+-			children: label
++			children: /* @__PURE__ */ jsx("h3", { children: label })
+ 		}), formItems.length > 0 && /* @__PURE__ */ jsx("div", {
+ 			className: "flex flex-col gap-7.5 border-l border-l-bdr-soft pl-5",
+ 			children: formItems.map((item, index) => /* @__PURE__ */ jsx(FormItemRenderer, {
+diff --git a/dist/form/set-header.js b/dist/form/set-header.js
+index 45ae8773735aec2b4ccd6766dfd948417e1583ab..29358841e022134c2155a5109314f1553d3a58b7 100644
+--- a/dist/form/set-header.js
++++ b/dist/form/set-header.js
+@@ -25,7 +25,7 @@ const SetHeader = ({ label, description, isAllExpanded, showToggle, onExpandAll,
+ 				className: "flex items-center justify-between gap-2.5",
+ 				children: [/* @__PURE__ */ jsxs("div", {
+ 					className: "flex items-baseline gap-1",
+-					children: [/* @__PURE__ */ jsx("span", {
++					children: [/* @__PURE__ */ jsx("h3", {
+ 						className: "text-base font-semibold",
+ 						children: label
+ 					}), isRequired && /* @__PURE__ */ jsx("span", {
+diff --git a/dist/types.d.ts b/dist/types.d.ts
+index 75cdd8faedb0e9261ef71130becfebd00155f5f7..c2b70eaa36cfbdb1aa6dfc24901e646578c73667 100644
+--- a/dist/types.d.ts
++++ b/dist/types.d.ts
+@@ -54,6 +54,8 @@ type InputTypeComponentProps<C extends InputTypeConfig = InputTypeConfig> = {
+ type InputTypeComponent<C extends InputTypeConfig = InputTypeConfig> = ComponentType<InputTypeComponentProps<C>>;
+ /** What an `internal`-mode component receives: the whole array and the means to change it. */
+ type SelfManagedComponentProps<C extends InputTypeConfig = InputTypeConfig> = {
++  /** ID of the visible field label, when the input has a label. */
++  labelId?: string;
+   occurrenceIds: string[];
+   values: Value[];
+   onChange: (index: number, value: Value, rawValue?: string) => void;

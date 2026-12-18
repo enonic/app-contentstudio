@@ -37,6 +37,7 @@ export type ContentComboboxProps = {
     hideToggleIcon?: boolean;
     error?: boolean;
     'aria-label'?: string;
+    'aria-labelledby'?: string;
 
     /** Row renderer */
     rowRenderer?: (props: ContentRowProps) => ReactElement;
@@ -88,6 +89,7 @@ export const ContentCombobox = ({
     error = false,
     hideToggleIcon = false,
     'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
     rowRenderer,
     rowTreeHeight,
     rowFlatHeight,
@@ -229,8 +231,8 @@ export const ContentCombobox = ({
                             <Combobox.Input
                                 ref={inputRef}
                                 placeholder={resolvedSearchPlaceholder}
-                                aria-labelledby={label ? labelId : undefined}
-                                aria-label={!label ? resolvedAriaLabel : undefined}
+                                aria-labelledby={ariaLabelledBy ?? (label ? labelId : undefined)}
+                                aria-label={!ariaLabelledBy && !label ? resolvedAriaLabel : undefined}
                             />
                             {selectionMode === 'multiple' && <Combobox.Apply label={applyLabel} />}
                             <Combobox.Toggle />

@@ -40,6 +40,8 @@ export type MediaSelectorProps = {
     error?: boolean;
     /** Aria label for accessibility */
     'aria-label'?: string;
+    /** ID of the field label for accessibility */
+    'aria-labelledby'?: string;
     /** Whether to show the upload button */
     withUpload?: boolean;
 } & MediaSelectorFilterOptions;
@@ -77,6 +79,7 @@ export const MediaSelector = ({
     error = false,
     hideToggleIcon = false,
     'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
     withUpload = false,
     contentTypeNames,
     allowedContentPaths,
@@ -122,6 +125,7 @@ export const MediaSelector = ({
                         placeholder={placeholder}
                         emptyLabel={emptyLabel}
                         aria-label={ariaLabel}
+                        aria-labelledby={ariaLabelledBy}
                         error={error}
                         hideToggleIcon={hideToggleIcon}
                         projectName={projectName}
