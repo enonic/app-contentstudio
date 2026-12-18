@@ -21,9 +21,6 @@ function isAvailable(element: HTMLElement): boolean {
 }
 
 function getFocusTargets(notification: HTMLElement): HTMLElement[] {
-    if (notification.hasAttribute('data-toast-root') && isAvailable(notification)) {
-        return [notification];
-    }
     return [
         ...new Set(
             TARGET_SELECTORS.flatMap((selector) => Array.from(notification.querySelectorAll<HTMLElement>(selector))),
@@ -52,7 +49,7 @@ function returnToPage(event: KeyboardEvent, notification: HTMLElement): void {
         document.querySelectorAll<HTMLElement>(
             'a[href], button, input, select, textarea, [tabindex], [contenteditable="true"]',
         ),
-    ).filter((element) => !element.closest(NOTIFICATION_SELECTOR) && isAvailable(element));
+    ).filter((element) => !notification.contains(element) && isAvailable(element));
     if (event.shiftKey) {
         candidates.reverse();
     }
@@ -68,14 +65,7 @@ function handleFocusIn(event: FocusEvent): void {
         const notification = event.target.closest<HTMLElement>(NOTIFICATION_SELECTOR);
         if (notification) {
             visited.add(notification);
-            const previous =
-                event.relatedTarget instanceof HTMLElement
-                    ? event.relatedTarget.closest<HTMLElement>(NOTIFICATION_SELECTOR)
-                    : null;
-            if (previous && previous !== notification && enteredFrom.has(previous)) {
-                enteredFrom.set(notification, enteredFrom.get(previous));
-                enteredFrom.delete(previous);
-            } else if (!(event.relatedTarget instanceof HTMLElement) || !notification.contains(event.relatedTarget)) {
+            if (!(event.relatedTarget instanceof HTMLElement) || !notification.contains(event.relatedTarget)) {
                 enteredFrom.delete(notification);
             }
         }
@@ -99,23 +89,6 @@ function handleKeyDown(event: KeyboardEvent): void {
     if (current) {
         // Only reorder the injected detour; native visits keep the browser's tab order.
         if (!enteredFrom.has(current)) {
-            return;
-        }
-        if (current.hasAttribute('data-toast-root')) {
-            const notifications = Array.from(document.querySelectorAll<HTMLElement>(NOTIFICATION_SELECTOR)).filter(
-                (notification) => getFocusTargets(notification).length > 0,
-            );
-            const index = notifications.indexOf(current);
-            const next = notifications[index + (event.shiftKey ? -1 : 1)];
-            if (next) {
-                // Modern toast bodies follow native Tab order, including across separately mounted stacks.
-                // Keep the older notification's action-first detour until that component is upgraded.
-                if (!next.hasAttribute('data-toast-root')) {
-                    focus(event, getFocusTargets(next)[0]);
-                }
-                return;
-            }
-            returnToPage(event, current);
             return;
         }
         const targets = getFocusTargets(current);
