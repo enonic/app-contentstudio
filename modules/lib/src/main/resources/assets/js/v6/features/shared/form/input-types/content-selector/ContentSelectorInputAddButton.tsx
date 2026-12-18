@@ -2,7 +2,7 @@ import { Button, cn } from '@enonic/ui';
 import { Loader2, Plus } from 'lucide-react';
 import { type ReactElement, useEffect, useRef, useState } from 'react';
 import { listenKeys } from 'nanostores';
-import { NewContentEvent } from '../../../../../../app/create/NewContentEvent';
+import { openNewContentTab } from '../../../../../shared/lib/url/navigation';
 import { useI18n } from '../../../../../shared/lib/hooks/useI18n';
 import { $newContentDialog, openNewContentDialog } from '../../../../new-content/model/newContentDialog.store';
 import { useFormScope } from '../../FormScopeContext';
@@ -130,7 +130,7 @@ export const ContentSelectorInputAddButton = ({
 
     // Handlers
     // ? Root mode: a project without a content, as in the project dialog. The settings page has
-    // ? no socket events or `NewContentEvent` listener, so nothing waits for a created event here.
+    // ? no socket events, so nothing waits for a created event here.
     const handleRootTypeSelected = async (contentType: ContentTypeSummary) => {
         isWaitingForContentCreationRef.current = false;
         if (!project) return;
@@ -198,7 +198,7 @@ export const ContentSelectorInputAddButton = ({
         isWaitingForContentCreationRef.current = true;
 
         if (types?.length === 1 && !isDescendantOfMedia(types[0].name)) {
-            new NewContentEvent(types[0].name, contextContent).fire();
+            openNewContentTab(types[0].name, { parentId: contextContent.getId() });
             return;
         }
 

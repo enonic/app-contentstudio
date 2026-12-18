@@ -5,7 +5,7 @@ import { getLanguageAttributes } from '../../../../../shared/lib/dom/getLanguage
 import { useI18n } from '../../../../../shared/lib/hooks/useI18n';
 import { type ContentSummary } from '../../../../../../app/content/ContentSummary';
 import { PenIcon, XIcon } from 'lucide-react';
-import { EditContentEvent } from '../../../../../../app/event/EditContentEvent';
+import { openEditContentTab } from '../../../../../shared/lib/url/navigation';
 import { type Project } from '../../../../../../app/settings/data/project/Project';
 import type { ContentState } from '../../../../../shared/lib/cms/content/ContentState';
 import { i18n } from '../../../../../shared/i18n';
@@ -56,7 +56,7 @@ export const SelectorSelectionItem = ({
     const editLabel = useI18n('action.edit');
 
     const handleEdit = useCallback(() => {
-        new EditContentEvent([content], project?.getName()).fire();
+        openEditContentTab(content.getId(), { project: project?.getName() });
     }, [content, project]);
 
     const handleRemove = useCallback(() => {

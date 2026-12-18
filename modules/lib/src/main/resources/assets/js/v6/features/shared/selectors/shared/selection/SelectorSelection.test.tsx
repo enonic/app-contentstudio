@@ -12,7 +12,7 @@ vi.unmock('@enonic/ui');
 vi.mock('../../../../../entities/content', () => ({ fetchContentByIds: vi.fn() }));
 vi.mock('../../../../../shared/notifications', () => ({ handleError: vi.fn() }));
 vi.mock('../../../../../shared/lib/hooks/useI18n', () => ({ useI18n: (key: string) => key }));
-vi.mock('../../../../../../app/event/EditContentEvent', () => ({ EditContentEvent: vi.fn() }));
+vi.mock('../../../../../shared/lib/url/navigation', () => ({ openEditContentTab: vi.fn() }));
 vi.mock('../../../../../shared/socket/socket.store', () => {
     const event = { listen: () => () => {} };
     return {

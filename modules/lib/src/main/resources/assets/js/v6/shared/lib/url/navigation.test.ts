@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { $config } from '../../config/config.store';
 import { setActiveProjectResolver } from './cms';
-import { getEditContentUrl, getInboundReferencesUrl, openEditContentTab } from './navigation';
+import {
+    getEditContentUrl,
+    getInboundReferencesUrl,
+    getNewContentUrl,
+    openEditContentTab,
+    openNewContentTab,
+} from './navigation';
 
 const mockShowWarning = vi.fn();
 
@@ -40,6 +46,16 @@ describe('getEditContentUrl', () => {
     it('should fall back to an empty project segment when none is active', () => {
         setActiveProjectResolver(() => undefined);
         expect(getEditContentUrl('abc')).toBe('/admin/tool//edit/abc');
+    });
+});
+
+describe('getNewContentUrl', () => {
+    it('should build the new content url in the root of the active project', () => {
+        expect(getNewContentUrl('base:folder')).toBe('/admin/tool/my-project/new/base:folder');
+    });
+
+    it('should append the parent and use the explicit project', () => {
+        expect(getNewContentUrl('base:folder', 'parent-1', 'other')).toBe('/admin/tool/other/new/base:folder/parent-1');
     });
 });
 
@@ -109,5 +125,25 @@ describe('openEditContentTab', () => {
 
         expect(openSpy).toHaveBeenCalledTimes(1);
         expect(fakeWindow.focus).toHaveBeenCalled();
+    });
+});
+
+describe('openNewContentTab', () => {
+    it('should open a new tab with the new content url and not warn when the popup opens', () => {
+        const fakeWindow = { focus: vi.fn(), closed: false, name: '' } as unknown as Window;
+        const openSpy = vi.spyOn(window, 'open').mockReturnValue(fakeWindow);
+
+        openNewContentTab('base:folder', { parentId: 'parent-1' });
+
+        expect(openSpy).toHaveBeenCalledWith('/admin/tool/my-project/new/base:folder/parent-1');
+        expect(mockShowWarning).not.toHaveBeenCalled();
+    });
+
+    it('should warn when the popup is blocked', () => {
+        vi.spyOn(window, 'open').mockReturnValue(null);
+
+        openNewContentTab('base:folder');
+
+        expect(mockShowWarning).toHaveBeenCalledWith('notify.popupBlocker.admin', { autoHide: false });
     });
 });

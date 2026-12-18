@@ -3,7 +3,6 @@ import { type PageUnlockedEvent } from '../../page-editor/event/outgoing/manipul
 import { type LiveEditPageViewReadyEvent } from '../../page-editor/event/LiveEditPageViewReadyEvent';
 import { type LiveEditPageInitializationErrorEvent } from '../../page-editor/event/LiveEditPageInitializationErrorEvent';
 import { type ShowWarningLiveEditEvent } from '../../page-editor/event/ShowWarningLiveEditEvent';
-import { type EditContentEvent } from '../event/EditContentEvent';
 import { type CreateHtmlAreaDialogEvent } from '../inputtype/ui/text/CreateHtmlAreaDialogEvent';
 import { type ComponentPath } from '../page/region/ComponentPath';
 import { type ComponentType } from '../page/region/ComponentType';
@@ -58,8 +57,6 @@ export class PageEventsManager {
     private fragmentLoadErrorListeners: ((path: ComponentPath) => void)[] = [];
 
     private showWarningListeners: ((event: ShowWarningLiveEditEvent) => void)[] = [];
-
-    private editContentListeners: ((event: EditContentEvent) => void)[] = [];
 
     private createHtmlAreaDialogListeners: ((event: CreateHtmlAreaDialogEvent) => void)[] = [];
 
@@ -306,18 +303,6 @@ export class PageEventsManager {
 
     notifyShowWarning(event: ShowWarningLiveEditEvent) {
         this.showWarningListeners.forEach((listener) => listener(event));
-    }
-
-    onEditContent(listener: (event: EditContentEvent) => void): void {
-        this.editContentListeners.push(listener);
-    }
-
-    unEditContent(listener: (event: EditContentEvent) => void): void {
-        this.editContentListeners = this.editContentListeners.filter((curr) => curr !== listener);
-    }
-
-    notifyEditContent(event: EditContentEvent) {
-        this.editContentListeners.forEach((listener) => listener(event));
     }
 
     onRenderableChanged(listener: (renderable: boolean) => void): void {

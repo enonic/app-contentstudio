@@ -8,6 +8,7 @@ import { resolveActiveProjectName } from './cms';
 //
 
 const EDIT_ACTION = 'edit';
+const NEW_ACTION = 'new';
 const INBOUND_ACTION = 'inbound';
 // Read by the legacy ContentAppHelper from the wizard's location.
 const DISPLAY_AS_NEW_PARAM = 'displayAsNew';
@@ -36,6 +37,19 @@ export function getEditContentUrl(contentId: string, project?: string, displayAs
     const projectName = project ?? resolveActiveProjectName() ?? '';
     const query = displayAsNew ? `?${DISPLAY_AS_NEW_PARAM}=true` : '';
     return `${getToolUri()}/${projectName}/${EDIT_ACTION}/${contentId}${query}`;
+}
+
+/**
+ * Build the client-side URL that opens the wizard for a new content.
+ *
+ * @param contentType - Name of the content type to create.
+ * @param parentId - Parent content identifier; the content is created in the root without it.
+ * @param project - Optional project override; defaults to the active project.
+ */
+export function getNewContentUrl(contentType: string, parentId?: string, project?: string): string {
+    const projectName = project ?? resolveActiveProjectName() ?? '';
+    const parentPostfix = parentId ? `/${parentId}` : '';
+    return `${getToolUri()}/${projectName}/${NEW_ACTION}/${contentType}${parentPostfix}`;
 }
 
 /**
@@ -116,6 +130,27 @@ export function openEditContentTab(contentId: string, { project, displayAsNew }:
     const tabName = `${EDIT_ACTION}:${projectName}:${contentId}`;
 
     const win = openTabOrFocusExisting(url, tabName);
+
+    if (isPopupBlocked(win)) {
+        notifyWarning(i18n(POPUP_BLOCKED_KEY), { autoHide: false });
+    }
+}
+
+export type OpenNewContentTabOptions = {
+    /** Parent of the new content; the content is created in the root without it. */
+    parentId?: string;
+    /** Project to create the content in; defaults to the active project. */
+    project?: string;
+};
+
+/**
+ * Open a browser tab with the wizard for a new content. Warns via the message bus
+ * when the browser's popup blocker prevents opening the tab.
+ *
+ * @param contentType - Name of the content type to create.
+ */
+export function openNewContentTab(contentType: string, { parentId, project }: OpenNewContentTabOptions = {}): void {
+    const win = openNewTab(getNewContentUrl(contentType, parentId, project));
 
     if (isPopupBlocked(win)) {
         notifyWarning(i18n(POPUP_BLOCKED_KEY), { autoHide: false });

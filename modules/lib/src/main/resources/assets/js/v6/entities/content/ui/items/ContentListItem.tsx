@@ -1,7 +1,7 @@
 import { Button, cn, ListItem, type ButtonProps, type ListItemProps } from '@enonic/ui';
 import React, { type ReactNode, type Ref } from 'react';
 import type { ContentSummary } from '../../../../../app/content/ContentSummary';
-import { EditContentEvent } from '../../../../../app/event/EditContentEvent';
+import { openEditContentTab } from '../../../../shared/lib/url/navigation';
 import { ContentLabel, type ContentLabelVariant } from '../content/ContentLabel';
 import { DiffStatusBadge } from '../../../../features/shared/status/DiffStatusBadge';
 
@@ -49,7 +49,7 @@ export const ContentListItem = ({
         if (event.defaultPrevented) {
             return;
         }
-        new EditContentEvent([content]).fire();
+        openEditContentTab(content.getId());
     };
 
     const actions = children ? (

@@ -4,7 +4,7 @@ import { AlertCircle, LoaderCircle } from 'lucide-react';
 import { type ComponentType, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ListRange, VirtuosoHandle } from 'react-virtuoso';
 import { Virtuoso } from 'react-virtuoso';
-import { EditContentEvent } from '../../../app/event/EditContentEvent';
+import { openEditContentTab } from '../../shared/lib/url/navigation';
 import {
     clearChildrenIdsRetryCooldown,
     clearFilterChildrenIdsRetryCooldown,
@@ -411,7 +411,7 @@ export const ContentTreeList = ({
         (id: string) => {
             const node = flatNodes.find((n) => n.id === id);
             if (node && hasDisplayNameData(node.data) && node.data.item) {
-                new EditContentEvent([node.data.item]).fire();
+                openEditContentTab(node.data.item.getId());
             }
         },
         [flatNodes],

@@ -1,5 +1,4 @@
 import { PreviewActionHelper } from '../../../../app/action/PreviewActionHelper';
-import { EditContentEvent } from '../../../../app/event/EditContentEvent';
 import { getCurrentItems } from '../../../entities/content';
 import { openDeleteDialog } from '../../../features/delete/model/deleteDialog.store';
 import { openDuplicateDialog } from '../../../features/duplicate/model/duplicateDialog.store';
@@ -11,6 +10,7 @@ import { openRequestPublishDialog } from '../../../features/request-publish/mode
 import { openSortDialog } from '../../../features/sort/model/sortDialog.store';
 import { openUnpublishDialog } from '../../../features/unpublish/model/unpublishDialog.store';
 import { i18n } from '../../../shared/i18n';
+import { openEditContentTab } from '../../../shared/lib/url/navigation';
 import { notifyWarning } from '../../../shared/notifications';
 import { $activeWidget } from '../../../widgets/inspectors/model/liveViewWidgets.store';
 import { getResolvedPreviewExtension } from '../../../widgets/preview-panel/model/previewResolution.store';
@@ -30,8 +30,8 @@ function editCurrentItems(): void {
 
     if (contents.length > MAX_ITEMS_TO_EDIT) {
         notifyWarning(i18n('notify.edit.tooMuch'));
-    } else if (contents.length > 0) {
-        new EditContentEvent(contents).fire();
+    } else {
+        contents.forEach((content) => openEditContentTab(content.getId()));
     }
 }
 

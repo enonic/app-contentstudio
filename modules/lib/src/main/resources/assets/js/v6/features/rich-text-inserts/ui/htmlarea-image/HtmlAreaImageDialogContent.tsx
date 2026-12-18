@@ -1,7 +1,7 @@
 import { IconButton, Input, Tooltip } from '@enonic/ui';
 import { PenIcon, XIcon } from 'lucide-react';
 import { type ReactElement, useCallback, useMemo } from 'react';
-import { EditContentEvent } from '../../../../../app/event/EditContentEvent';
+import { openEditContentTab } from '../../../../shared/lib/url/navigation';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
 import { ImageSelector } from '../../../shared/selectors/image';
 import { useHtmlAreaImageDialogContext } from './HtmlAreaImageDialogContext';
@@ -39,7 +39,7 @@ export const HtmlAreaImageDialogContent = (): ReactElement => {
 
     const handleEdit = useCallback(() => {
         if (selectedImageContent) {
-            new EditContentEvent([selectedImageContent], project?.getName()).fire();
+            openEditContentTab(selectedImageContent.getId(), { project: project?.getName() });
         }
     }, [selectedImageContent, project]);
 

@@ -1,8 +1,7 @@
 import { Button } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
 import { useCallback, type ReactElement } from 'react';
-import { ContentSummaryAndCompareStatus } from '../../../../../../../app/content/ContentSummaryAndCompareStatus';
-import { EditContentEvent } from '../../../../../../../app/event/EditContentEvent';
+import { openEditContentTab } from '../../../../../../shared/lib/url/navigation';
 import { FragmentComponent } from '../../../../../../../app/page/region/FragmentComponent';
 import { useI18n } from '../../../../../../shared/lib/hooks/useI18n';
 import { $inspectedItem, $isPageLocked } from '../../../../model/page-editor';
@@ -28,7 +27,7 @@ export const FragmentInspectionPanel = (): ReactElement | null => {
     const handleEditFragment = useCallback((): void => {
         const contentId = fragment?.getFragment();
         if (!contentId) return;
-        new EditContentEvent([ContentSummaryAndCompareStatus.fromId(contentId)]).fire();
+        openEditContentTab(contentId.toString());
     }, [fragment]);
 
     if (!fragment) return null;
