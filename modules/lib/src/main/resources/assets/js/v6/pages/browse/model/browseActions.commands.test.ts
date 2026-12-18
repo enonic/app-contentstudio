@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-    items: [] as unknown[],
+    items: [] as { getId: () => string }[],
     enabled: true,
-    editEvents: [] as unknown[][],
+    openEditContentTab: vi.fn(),
     openNewIssueDialog: vi.fn(),
     openRequestPublishDialog: vi.fn(),
     openSortDialog: vi.fn(),
@@ -11,16 +11,6 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('../../../../app/action/PreviewActionHelper', () => ({ PreviewActionHelper: class {} }));
-
-vi.mock('../../../../app/event/EditContentEvent', () => ({
-    EditContentEvent: class {
-        constructor(private readonly model: unknown[]) {}
-
-        fire(): void {
-            mocks.editEvents.push(this.model);
-        }
-    },
-}));
 
 vi.mock('../../../entities/content', () => ({ getCurrentItems: () => mocks.items }));
 vi.mock('../../../features/delete/model/deleteDialog.store', () => ({ openDeleteDialog: vi.fn() }));
@@ -37,6 +27,7 @@ vi.mock('../../../features/request-publish/model/requestPublishDialog.store', ()
 vi.mock('../../../features/sort/model/sortDialog.store', () => ({ openSortDialog: mocks.openSortDialog }));
 vi.mock('../../../features/unpublish/model/unpublishDialog.store', () => ({ openUnpublishDialog: vi.fn() }));
 vi.mock('../../../shared/i18n', () => ({ i18n: (key: string) => key }));
+vi.mock('../../../shared/lib/url/navigation', () => ({ openEditContentTab: mocks.openEditContentTab }));
 vi.mock('../../../shared/notifications', () => ({ notifyWarning: mocks.notifyWarning }));
 vi.mock('../../../widgets/inspectors/model/liveViewWidgets.store', () => ({ $activeWidget: { get: () => undefined } }));
 vi.mock('../../../widgets/preview-panel/model/previewResolution.store', () => ({
@@ -51,9 +42,8 @@ import { executeBrowseAction } from './browseActions.commands';
 
 describe('executeBrowseAction', () => {
     beforeEach(() => {
-        mocks.items = [{ id: 'a' }, { id: 'b' }];
+        mocks.items = [{ getId: () => 'a' }, { getId: () => 'b' }];
         mocks.enabled = true;
-        mocks.editEvents = [];
         vi.clearAllMocks();
     });
 
@@ -83,18 +73,18 @@ describe('executeBrowseAction', () => {
         expect(mocks.openSortDialog).not.toHaveBeenCalled();
     });
 
-    it('fires the edit event with the current items', () => {
+    it('opens an edit tab for every current item', () => {
         executeBrowseAction('edit');
 
-        expect(mocks.editEvents).toEqual([mocks.items]);
+        expect(mocks.openEditContentTab.mock.calls).toEqual([['a'], ['b']]);
     });
 
     it('warns instead of editing more than 50 items', () => {
-        mocks.items = Array.from({ length: 51 }, (_, index) => ({ id: String(index) }));
+        mocks.items = Array.from({ length: 51 }, (_, index) => ({ getId: () => String(index) }));
 
         executeBrowseAction('edit');
 
-        expect(mocks.editEvents).toEqual([]);
+        expect(mocks.openEditContentTab).not.toHaveBeenCalled();
         expect(mocks.notifyWarning).toHaveBeenCalledExactlyOnceWith('notify.edit.tooMuch');
     });
 

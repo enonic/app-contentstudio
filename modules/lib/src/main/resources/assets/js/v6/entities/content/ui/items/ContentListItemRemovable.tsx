@@ -2,7 +2,7 @@ import { Button, cn, IconButton, ListItem } from '@enonic/ui';
 import { X } from 'lucide-react';
 import { type ComponentPropsWithoutRef, type ReactElement } from 'react';
 import { type ContentSummary } from '../../../../../app/content/ContentSummary';
-import { EditContentEvent } from '../../../../../app/event/EditContentEvent';
+import { openEditContentTab } from '../../../../shared/lib/url/navigation';
 import { ContentLabel } from '../content/ContentLabel';
 import { DiffStatusBadge } from '../../../../features/shared/status/DiffStatusBadge';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
@@ -33,7 +33,7 @@ export const ContentListItemRemovable = ({
 }: ContentListItemRemovableProps): ReactElement => {
     const removeLabel = useI18n('action.remove');
     const handleClick = () => {
-        new EditContentEvent([content]).fire();
+        openEditContentTab(content.getId());
     };
 
     const handleRemove = (e: React.MouseEvent<HTMLButtonElement>) => {

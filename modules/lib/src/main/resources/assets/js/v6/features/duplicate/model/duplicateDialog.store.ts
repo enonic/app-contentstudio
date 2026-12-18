@@ -3,7 +3,7 @@ import { atom, computed, map } from 'nanostores';
 import { i18n } from '../../../shared/i18n';
 import { type ContentId } from '../../../../app/content/ContentId';
 import type { ContentSummary } from '../../../../app/content/ContentSummary';
-import { EditContentEvent } from '../../../../app/event/EditContentEvent';
+import { openEditContentTab } from '../../../shared/lib/url/navigation';
 import { duplicateContent, type DuplicateContentParams } from '../api/duplicate.api';
 import { cleanupTask, trackTask } from '../../../entities/task';
 import { hasContentIdInIds, isIdsEqual } from '../../../shared/lib/cms/content/ids';
@@ -233,7 +233,7 @@ const setupOpenTabListener = (parentPath: string | undefined): (() => void) => {
         const matchedItem = event.data.find((item) => item.getPath()?.getParentPath()?.toString() === parentPath);
 
         if (matchedItem) {
-            new EditContentEvent([matchedItem]).fire();
+            openEditContentTab(matchedItem.getId());
             cleanup();
         }
     });

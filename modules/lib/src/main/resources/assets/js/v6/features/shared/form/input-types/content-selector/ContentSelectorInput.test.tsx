@@ -20,7 +20,7 @@ const originalHtmlLanguage = document.documentElement.getAttribute('lang');
 vi.unmock('@enonic/ui');
 vi.mock('../../../../../entities/content', () => ({ fetchContentByIds: vi.fn() }));
 vi.mock('../../../../../shared/notifications', () => ({ handleError: vi.fn() }));
-vi.mock('../../../../../../app/event/EditContentEvent', () => ({ EditContentEvent: vi.fn() }));
+vi.mock('../../../../../shared/lib/url/navigation', () => ({ openEditContentTab: vi.fn() }));
 vi.mock('../../FormScopeContext', () => ({
     useFormScope: () => ({
         project: projectLanguage.value

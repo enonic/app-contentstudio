@@ -4,7 +4,7 @@ import { Button } from '@enonic/ui';
 import { Loader2 } from 'lucide-react';
 import { type KeyboardEvent, type ReactElement, useRef, useState } from 'react';
 import type { ContentSummary } from '../../../../app/content/ContentSummary';
-import { NewContentEvent } from '../../../../app/create/NewContentEvent';
+import { openNewContentTab } from '../../../shared/lib/url/navigation';
 import { useI18n } from '../../../shared/lib/hooks/useI18n';
 import { closeNewContentDialog } from '../model/newContentDialog.store';
 import { ItemLabel } from '../../../shared/ui/ItemLabel';
@@ -18,7 +18,7 @@ type NewContentDialogContentTypesTabProps = {
     contentTypes: ContentTypeSummary[];
     parentContent: ContentSummary;
     loading: boolean;
-    /** Handles the picked type instead of firing `NewContentEvent`. */
+    /** Handles the picked type instead of opening the wizard for it. */
     onTypeSelected?: (contentType: ContentTypeSummary) => void;
 };
 
@@ -43,7 +43,7 @@ export const NewContentDialogContentTypesTab = ({
         if (onTypeSelected) {
             onTypeSelected(contentType);
         } else {
-            new NewContentEvent(contentType.name, parentContent).fire();
+            openNewContentTab(contentType.name, { parentId: parentContent?.getId() });
         }
         closeNewContentDialog();
     };

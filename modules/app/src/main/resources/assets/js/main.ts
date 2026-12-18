@@ -25,13 +25,9 @@ import type { Phrases } from '@enonic/ui-utils';
 import { Content } from '@enonic/lib-contentstudio/app/content/Content';
 import { ContentIconUrlResolver } from '@enonic/lib-contentstudio/app/content/ContentIconUrlResolver';
 import { ContentSummary } from '@enonic/lib-contentstudio/app/content/ContentSummary';
-import { ContentEventsListener } from '@enonic/lib-contentstudio/app/ContentEventsListener';
-import { ContentEventsProcessor } from '@enonic/lib-contentstudio/app/ContentEventsProcessor';
-import { NewContentEvent } from '@enonic/lib-contentstudio/app/create/NewContentEvent';
 import { AggregatedServerEventsListener } from '@enonic/lib-contentstudio/app/event/AggregatedServerEventsListener';
 import { ContentServerEventsHandler } from '@enonic/lib-contentstudio/app/event/ContentServerEventsHandler';
 import { ContentUpdatedEvent } from '@enonic/lib-contentstudio/app/event/ContentUpdatedEvent';
-import { EditContentEvent } from '@enonic/lib-contentstudio/app/event/EditContentEvent';
 import { OpenEditPermissionsDialogEvent } from '@enonic/lib-contentstudio/app/event/OpenEditPermissionsDialogEvent';
 import { IssueServerEventsHandler } from '@enonic/lib-contentstudio/app/issue/event/IssueServerEventsHandler';
 import { GetContentByIdRequest } from '@enonic/lib-contentstudio/app/resource/GetContentByIdRequest';
@@ -408,9 +404,6 @@ async function startContentWizard() {
 
     wizard.onClosed(() => window.close());
 
-    EditContentEvent.on(ContentEventsProcessor.handleEdit);
-    NewContentEvent.on(ContentEventsProcessor.handleNew);
-
     Body.get().addClass('wizard-page').appendChild(wizard);
 }
 
@@ -453,8 +446,6 @@ async function startContentBrowser() {
         showError(i18n('text.content.not.found'));
         invalidEditUrlNotificationPending = false;
     }
-
-    new ContentEventsListener().start();
 }
 
 (() => {

@@ -3,9 +3,8 @@ import { DefaultErrorHandler } from '@enonic/lib-admin-ui/DefaultErrorHandler';
 import { Action } from '@enonic/lib-admin-ui/ui/Action';
 import { GetPermittedActionsRequest } from '../../resource/GetPermittedActionsRequest';
 import { CreatePageTemplateRequest } from '../CreatePageTemplateRequest';
-import { EditContentEvent } from '../../event/EditContentEvent';
+import { openEditContentTab } from '../../../v6/shared/lib/url/navigation';
 import { type Site } from '../../content/Site';
-import { ContentSummaryAndCompareStatus } from '../../content/ContentSummaryAndCompareStatus';
 import { Permission } from '../../../v6/shared/lib/cms/permissions/Permission';
 import { type ContentSummary } from '../../content/ContentSummary';
 import { PageState } from '../page/PageState';
@@ -37,7 +36,7 @@ export class SaveAsTemplateAction extends Action {
                 .setName(this.contentSummary.getName())
                 .sendAndParse()
                 .then((createdTemplate) => {
-                    new EditContentEvent([ContentSummaryAndCompareStatus.fromContentSummary(createdTemplate)]).fire();
+                    openEditContentTab(createdTemplate.getId());
                 })
                 .catch((reason) => {
                     DefaultErrorHandler.handle(reason);

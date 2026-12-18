@@ -44,7 +44,7 @@ type OpenNewContentDialogOptions = {
     contentTypes?: ContentTypeSummary[];
     /** Project to load the types in; defaults to the active project. */
     project?: Readonly<Project>;
-    /** Handles a picked type instead of firing `NewContentEvent`, for a host without the content app's listeners. */
+    /** Handles a picked type instead of opening the wizard for it. */
     onTypeSelected?: (contentType: ContentTypeSummary) => void;
     /** Receives what the Media tab uploaded instead of the browse tree revealing it. */
     onUploaded?: (contents: Content[]) => void;

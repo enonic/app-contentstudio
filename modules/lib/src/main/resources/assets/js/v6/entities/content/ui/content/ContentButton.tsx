@@ -1,7 +1,7 @@
 import { Button, type ButtonProps, cn } from '@enonic/ui';
 import type { ReactElement } from 'react';
 import type { ContentSummary } from '../../../../../app/content/ContentSummary';
-import { EditContentEvent } from '../../../../../app/event/EditContentEvent';
+import { openEditContentTab } from '../../../../shared/lib/url/navigation';
 import { ContentLabel, type ContentLabelProps, type ContentLabelVariant } from './ContentLabel';
 
 const CONTENT_BUTTON_NAME = 'ContentButton';
@@ -23,7 +23,7 @@ export const ContentButton = ({
     const isCompact = variant === 'compact';
 
     const handleClick = () => {
-        new EditContentEvent([content]).fire();
+        openEditContentTab(content.getId());
     };
 
     return (

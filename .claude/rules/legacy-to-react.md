@@ -24,7 +24,7 @@ only portaled dialogs.
 State crosses the boundary only through:
 1. **Shared nanostores** — the real backbone; both sides read/write `entities/*`,
    `widgets/context-panel/model/*`, etc.
-2. **lib-admin-ui events** fired from React handlers (`new EditContentEvent(...).fire()`).
+2. **lib-admin-ui events** fired from React handlers (`new ContentRequiresSaveEvent(...).fire()`).
 3. **Callbacks passed as props** closing over legacy atoms.
 
 ## Unwrapping an Island

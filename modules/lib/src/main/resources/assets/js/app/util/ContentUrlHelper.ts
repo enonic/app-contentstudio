@@ -6,7 +6,6 @@ import { i18n } from '@enonic/lib-admin-ui/util/Messages';
 import { type ContentId } from '../content/ContentId';
 import { type DependencyParams } from '../browse/DependencyParams';
 import { ContentEditParams } from '../wizard/ContentEditParams';
-import { type ContentCreateParams } from '../wizard/ContentCreateParams';
 import { openNewTab, openTabOrFocusExisting } from '../../v6/shared/lib/url/navigation';
 
 export class ContentUrlHelper {
@@ -84,22 +83,5 @@ export class ContentUrlHelper {
         }
 
         return paramsList;
-    }
-
-    static openNewContentTab(params: ContentCreateParams): void {
-        const url: string = ContentUrlHelper.generateCreateContentUrl(params);
-
-        const win: Window = ContentUrlHelper.openNewTab(url);
-
-        if (ContentUrlHelper.popupBlocked(win)) {
-            showWarning(i18n('notify.popupBlocker.admin'), false);
-        }
-    }
-
-    static generateCreateContentUrl(params: ContentCreateParams): string {
-        const parentPostfix: string = params.getParentContentId() ? `/${params.getParentContentId().toString()}` : '';
-        const relativeUrl: string = `${params.getProjectName()}/${UrlAction.NEW}/${params.getContentTypeName().toString()}${parentPostfix}`;
-
-        return UrlHelper.getPrefixedUrl(relativeUrl, '');
     }
 }

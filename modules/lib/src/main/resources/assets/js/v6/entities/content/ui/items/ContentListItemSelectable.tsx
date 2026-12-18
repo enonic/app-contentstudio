@@ -1,7 +1,7 @@
 import { Button, Checkbox, type CheckboxProps, cn, ListItem } from '@enonic/ui';
 import { type ComponentPropsWithoutRef } from 'react';
 import { type ContentSummary } from '../../../../../app/content/ContentSummary';
-import { EditContentEvent } from '../../../../../app/event/EditContentEvent';
+import { openEditContentTab } from '../../../../shared/lib/url/navigation';
 import { ContentLabel } from '../content/ContentLabel';
 import { DiffStatusBadge } from '../../../../features/shared/status/DiffStatusBadge';
 
@@ -39,7 +39,7 @@ export const ContentListItemSelectable = ({
     const checkboxId = `${CONTENT_LIST_ITEM_SELECTABLE_NAME}-${id || content.getId()}-checkbox`;
 
     const handleClick = () => {
-        new EditContentEvent([content]).fire();
+        openEditContentTab(content.getId());
     };
 
     return (

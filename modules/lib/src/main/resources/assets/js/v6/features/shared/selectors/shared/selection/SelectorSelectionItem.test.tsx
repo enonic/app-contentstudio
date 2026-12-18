@@ -15,7 +15,7 @@ import { getMediaSelectorStatus } from '../../media/media-selector.utils';
 import { SelectorSelectionItem } from './SelectorSelectionItem';
 
 vi.unmock('@enonic/ui');
-vi.mock('../../../../../../app/event/EditContentEvent', () => ({ EditContentEvent: vi.fn() }));
+vi.mock('../../../../../shared/lib/url/navigation', () => ({ openEditContentTab: vi.fn() }));
 vi.mock('../../../form/FormScopeContext', () => ({ useFormScope: () => ({ project: undefined }) }));
 
 const contents = ['first', 'second'].map((id) =>

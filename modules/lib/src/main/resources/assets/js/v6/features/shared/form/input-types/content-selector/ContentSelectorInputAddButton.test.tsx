@@ -12,18 +12,15 @@ const {
     mockGetAvailableContentTypes,
     mockOpenNewContentDialog,
     mockAddContentInProjectRoot,
-    mockFire,
-    newContentEvents,
+    mockOpenNewContentTab,
     $activeProject,
 } = await vi.hoisted(async () => {
     const { atom } = await import('nanostores');
-    const newContentEvents: unknown[][] = [];
     return {
         mockGetAvailableContentTypes: vi.fn(),
         mockOpenNewContentDialog: vi.fn(),
         mockAddContentInProjectRoot: vi.fn(),
-        mockFire: vi.fn(),
-        newContentEvents,
+        mockOpenNewContentTab: vi.fn(),
         $activeProject: atom<Readonly<Project> | undefined>(undefined),
     };
 });
@@ -34,15 +31,7 @@ vi.mock('@enonic/ui', () => ({
     ),
     cn: (...args: unknown[]) => args.filter(Boolean).join(' '),
 }));
-vi.mock('../../../../../../app/create/NewContentEvent', () => ({
-    NewContentEvent: class {
-        constructor(...args: unknown[]) {
-            newContentEvents.push(args);
-        }
-
-        fire = mockFire;
-    },
-}));
+vi.mock('../../../../../shared/lib/url/navigation', () => ({ openNewContentTab: mockOpenNewContentTab }));
 vi.mock('../../../../new-content/model/creatableContentTypes', () => ({
     loadCreatableContentTypes: mockGetAvailableContentTypes,
 }));
@@ -116,7 +105,6 @@ describe('ContentSelectorInputAddButton', () => {
         clearUploads();
         $newContentDialog.setKey('open', false);
         vi.clearAllMocks();
-        newContentEvents.length = 0;
     });
 
     it('should load the available types for the scope project, the parent and the allowed names', async () => {
@@ -139,8 +127,7 @@ describe('ContentSelectorInputAddButton', () => {
         renderButton();
         await clickAdd();
 
-        expect(newContentEvents).toEqual([[person.name, parent]]);
-        expect(mockFire).toHaveBeenCalledOnce();
+        expect(mockOpenNewContentTab).toHaveBeenCalledExactlyOnceWith(person.name, { parentId: parent.getId() });
         expect(mockOpenNewContentDialog).not.toHaveBeenCalled();
     });
 
@@ -150,7 +137,7 @@ describe('ContentSelectorInputAddButton', () => {
         renderButton();
         await clickAdd();
 
-        expect(mockFire).not.toHaveBeenCalled();
+        expect(mockOpenNewContentTab).not.toHaveBeenCalled();
         expect(mockOpenNewContentDialog).toHaveBeenCalledOnce();
         expect(mockOpenNewContentDialog).toHaveBeenCalledWith(parent, {
             allowedContentTypes,
@@ -164,7 +151,7 @@ describe('ContentSelectorInputAddButton', () => {
         renderButton();
         await clickAdd();
 
-        expect(mockFire).not.toHaveBeenCalled();
+        expect(mockOpenNewContentTab).not.toHaveBeenCalled();
         expect(mockOpenNewContentDialog).toHaveBeenCalledWith(parent, { allowedContentTypes, contentTypes: [image] });
     });
 
@@ -176,7 +163,7 @@ describe('ContentSelectorInputAddButton', () => {
         await clickAdd();
 
         expect(error).toHaveBeenCalledOnce();
-        expect(mockFire).not.toHaveBeenCalled();
+        expect(mockOpenNewContentTab).not.toHaveBeenCalled();
         expect(mockOpenNewContentDialog).toHaveBeenCalledWith(parent, { allowedContentTypes, contentTypes: undefined });
     });
 
@@ -238,7 +225,7 @@ describe('ContentSelectorInputAddButton', () => {
             expect(mockAddContentInProjectRoot).toHaveBeenCalledWith(person.name, scopeProject);
             expect(onSelectionChange).toHaveBeenCalledWith(['old-1', 'new-1']);
             expect(mockOpenNewContentDialog).not.toHaveBeenCalled();
-            expect(newContentEvents).toEqual([]);
+            expect(mockOpenNewContentTab).not.toHaveBeenCalled();
         });
 
         it('should still open the dialog when the single type is a media type', async () => {
@@ -260,7 +247,7 @@ describe('ContentSelectorInputAddButton', () => {
             renderRoot();
             await clickAdd();
 
-            expect(newContentEvents).toEqual([]);
+            expect(mockOpenNewContentTab).not.toHaveBeenCalled();
             expect(mockOpenNewContentDialog).toHaveBeenCalledWith(undefined, {
                 allowedContentTypes,
                 applicationKey,
