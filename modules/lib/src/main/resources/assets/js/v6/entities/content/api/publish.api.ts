@@ -2,7 +2,6 @@ import { ResultAsync, errAsync, okAsync } from 'neverthrow';
 import { requestJson, requestOptionalJson } from '@enonic/ui-utils/request';
 import { AppError } from '@enonic/ui-utils';
 import { ContentId } from '../../../../app/content/ContentId';
-import { type ContentIdBaseItemJson } from './ContentIdBaseItemJson';
 import { type ResolvePublishContentResultJson } from '../../../../app/resource/json/ResolvePublishContentResultJson';
 import { ResolvePublishDependenciesResult } from '../../../../app/resource/ResolvePublishDependenciesResult';
 import { getCmsApiUrl } from '../../../shared/lib/url/cms';
@@ -44,13 +43,17 @@ export type ResolvePublishParams = {
     excludeChildrenIds?: ContentId[];
 };
 
+type FindIdsByParentsJson = {
+    idsByParent?: Record<string, string[]>;
+};
+
 /**
- * Find all child content IDs for given parent content IDs.
+ * Find all descendant content IDs of the given parents, keyed by the parent ID.
  * Used by: features/publish/model/publishDialog.commands.
  */
-export function findIdsByParents(contentIds: ContentId[]): ResultAsync<ContentId[], AppError> {
+export function findIdsByParents(contentIds: ContentId[]): ResultAsync<Map<string, ContentId[]>, AppError> {
     if (contentIds.length === 0) {
-        return okAsync([]);
+        return okAsync(new Map());
     }
 
     const url = getCmsApiUrl('findIdsByParents');
@@ -59,15 +62,20 @@ export function findIdsByParents(contentIds: ContentId[]): ResultAsync<ContentId
         contentIds: contentIds.map((id) => id.toString()),
     };
 
-    return requestJson<{ ids: ContentIdBaseItemJson[] }>(url, { method: 'POST', body: payload }).map(
-        (json) => json.ids?.map((item) => new ContentId(item.id)) ?? [],
+    return requestJson<FindIdsByParentsJson>(url, { method: 'POST', body: payload }).map(
+        (json) =>
+            new Map(
+                Object.entries(json.idsByParent ?? {}).map(([parentId, ids]) => [
+                    parentId,
+                    ids.map((id) => new ContentId(id)),
+                ]),
+            ),
     );
 }
 
 /**
  * Mark content items as ready for publishing.
- * Used by: features/publish/model/publishDialog.commands,
- * features/request-publish/model/requestPublishDialog.store.
+ * Used by: features/publish/model/publishDialog.commands.
  */
 export function markAsReady(contentIds: ContentId[]): ResultAsync<void, AppError> {
     if (contentIds.length === 0) {
@@ -119,8 +127,7 @@ export function publishContent(params: PublishContentParams): ResultAsync<string
  * Resolve publish dependencies for content items.
  * Returns dependants, required items, invalid items, and other publish-related info.
  * Used by: features/publish/model/publishDialog.commands,
- * features/issues/model/issueDialogDetails.store, features/issues/model/newIssueDialog.store,
- * features/request-publish/model/requestPublishDialog.store.
+ * features/issues/model/issueDialogDetails.store, features/issues/model/newIssueDialog.store.
  */
 export function resolvePublishDependencies(
     params: ResolvePublishParams,

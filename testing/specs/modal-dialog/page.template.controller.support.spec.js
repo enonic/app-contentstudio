@@ -1,5 +1,5 @@
 /**
- * Created on 18.01.2023  updated on 11.06.2026
+ * Created on 18.01.2023. updated on 16.12.2026
  */
 const webDriverHelper = require('../../libs/WebDriverHelper');
 const studioUtils = require('../../libs/studio.utils.js');
@@ -7,7 +7,7 @@ const appConst = require('../../libs/app_const');
 const PageTemplateForm = require('../../page_objects/wizardpanel/page.template.form.panel');
 const ContentWizard = require('../../page_objects/wizardpanel/content.wizard.panel');
 const contentBuilder = require('../../libs/content.builder');
-const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
+const ItemsPublicationStep = require('../../page_objects/publication-wizard/items.publication.step');
 const PageInspectionPanel = require('../../page_objects/wizardpanel/liveform/inspection/page.inspection.panel');
 
 describe('page.template.controller.support.spec tests for page template wizard', function () {
@@ -50,18 +50,19 @@ describe('page.template.controller.support.spec tests for page template wizard',
     // Verifies the bug https://github.com/enonic/app-contentstudio/issues/10782
     it("GIVEN existing template is opened WHEN 'Mark as ready' menu item has been pressed THEN 'Content is ready for publishing' appears in the modal dialog", async () => {
         let contentWizard = new ContentWizard();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         // 1. Open existing page template
         await studioUtils.selectAndOpenContentInWizard(TEMPLATE_NAME);
         // 2. Clicking on 'Mark as Ready' button in the wizard toolbar
         await contentWizard.clickOnMarkAsReadyButton();
-        await contentPublishDialog.waitForDialogOpened();
+        await itemsPublicationStep.waitForLoaded();
         // 3. The site should be valid, so Click on 'Mark as ready' button in the modal dialog:
-        await contentPublishDialog.clickOnMarkAsReadyButton();
+        await itemsPublicationStep.clickOnMarkAsReadyButton();
+        await itemsPublicationStep.waitForItemsResolved();
         await studioUtils.saveScreenshot('page_template_mark_as_ready');
         // 4. Verify 'Content is ready for publishing' appears in the dialog:
-        await contentPublishDialog.waitForReadyForPublishingTextDisplayed();
-        await contentPublishDialog.waitForExcludeItemsInProgressButtonNotDisplayed();
+        await itemsPublicationStep.waitForReadyForPublishingTextDisplayed();
+        await itemsPublicationStep.waitForExcludeItemsInProgressButtonNotDisplayed();
     });
 
     beforeEach(() => studioUtils.navigateToContentStudioApp());

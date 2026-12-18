@@ -42,6 +42,7 @@ import com.enonic.app.contentstudio.rest.resource.issue.json.ListIssueCommentsJs
 import com.enonic.app.contentstudio.rest.resource.issue.json.ListIssuesJson;
 import com.enonic.app.contentstudio.rest.resource.issue.json.UpdateIssueCommentJson;
 import com.enonic.app.contentstudio.rest.resource.issue.json.UpdateIssueJson;
+import com.enonic.app.contentstudio.rest.resource.security.json.FindPrincipalsResultJson;
 import com.enonic.xp.content.ContentService;
 import com.enonic.xp.context.ContextAccessor;
 import com.enonic.xp.i18n.LocaleService;
@@ -66,13 +67,16 @@ import com.enonic.xp.issue.UpdateIssueParams;
 import com.enonic.xp.jaxrs.JaxRsComponent;
 import com.enonic.xp.project.ProjectConstants;
 import com.enonic.xp.project.ProjectName;
-import com.enonic.xp.project.ProjectPermissions;
 import com.enonic.xp.project.ProjectRole;
 import com.enonic.xp.project.ProjectService;
 import com.enonic.xp.schema.content.ContentTypeService;
+import com.enonic.xp.security.Principal;
 import com.enonic.xp.security.PrincipalKey;
 import com.enonic.xp.security.PrincipalKeys;
 import com.enonic.xp.security.PrincipalNotFoundException;
+import com.enonic.xp.security.PrincipalQuery;
+import com.enonic.xp.security.PrincipalType;
+import com.enonic.xp.security.Principals;
 import com.enonic.xp.security.RoleKeys;
 import com.enonic.xp.security.SecurityService;
 import com.enonic.xp.security.User;
@@ -88,6 +92,10 @@ import static com.google.common.base.Strings.isNullOrEmpty;
 public final class IssueResource
     implements JaxRsComponent
 {
+    private static final int ASSIGNEES_DEFAULT_SIZE = 20;
+
+    private static final int ASSIGNEES_SCAN_LIMIT = 200;
+
     private IssueService issueService;
 
     private IssueNotificationsSender issueNotificationsSender;
@@ -234,6 +242,31 @@ public final class IssueResource
         }
 
         return new IssueJson( issue );
+    }
+
+    @GET
+    @Path("assignees")
+    public FindPrincipalsResultJson findAssignees( @QueryParam("query") final String query, @QueryParam("size") final Integer size )
+    {
+        checkProjectAccess();
+
+        final PrincipalKeys issuePublisherRoles = getIssuePublisherRoles();
+        final int limit = size == null || size < 0 ? ASSIGNEES_DEFAULT_SIZE : size;
+
+        final PrincipalQuery principalQuery = PrincipalQuery.create()
+            .includeTypes( List.of( PrincipalType.USER ) )
+            .searchText( query )
+            .size( ASSIGNEES_SCAN_LIMIT )
+            .build();
+
+        final List<Principal> assignees = securityService.query( principalQuery )
+            .getPrincipals()
+            .stream()
+            .filter( user -> this.isValidAssignee( user.getKey(), issuePublisherRoles ) )
+            .limit( limit )
+            .collect( Collectors.toList() );
+
+        return new FindPrincipalsResultJson( Principals.from( assignees ), assignees.size() );
     }
 
     @GET
@@ -501,12 +534,21 @@ public final class IssueResource
         return PrincipalKey.ofRole( roleName );
     }
 
-    private PrincipalKeys filterInvalidAssignees( final List<PrincipalKey> assignees )
+    private static PrincipalKeys getIssuePublisherRoles()
     {
         final ProjectName projectName = ProjectName.from( ContextAccessor.current().getRepositoryId() );
 
-        final PrincipalKeys issuePublisherRoles =
-            PrincipalKeys.from( doCreateRoleKey( projectName, ProjectRole.OWNER ), doCreateRoleKey( projectName, ProjectRole.EDITOR ) );
+        return PrincipalKeys.from( doCreateRoleKey( projectName, ProjectRole.OWNER ), doCreateRoleKey( projectName, ProjectRole.EDITOR ) );
+    }
+
+    private PrincipalKeys filterInvalidAssignees( final List<PrincipalKey> assignees )
+    {
+        if ( !assignees.isEmpty() )
+        {
+            checkProjectAccess();
+        }
+
+        final PrincipalKeys issuePublisherRoles = getIssuePublisherRoles();
 
         return PrincipalKeys.from( assignees.
             stream().
@@ -530,16 +572,19 @@ public final class IssueResource
     {
         if ( principalKey.isUser() )
         {
-            final ProjectName projectName = ProjectName.from( ContextAccessor.current().getRepositoryId() );
             final PrincipalKeys membershipKeys = securityService.getAllMemberships( principalKey );
-
-            final ProjectPermissions projectPermissions = projectService.getPermissions( projectName );
 
             return membershipKeys.stream().anyMatch(
                 membershipKey -> this.hasProjectIssuePermissions( membershipKey, issuePublisherRoles ) );
         }
 
         return false;
+    }
+
+    // Refuses a current user with no role in the project. Asked once, not for every assignee.
+    private void checkProjectAccess()
+    {
+        projectService.getPermissions( ProjectName.from( ContextAccessor.current().getRepositoryId() ) );
     }
 
     private boolean hasAdminAccess( final PrincipalKey principalKey )

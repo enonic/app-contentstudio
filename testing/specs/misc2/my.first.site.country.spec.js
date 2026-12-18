@@ -1,5 +1,5 @@
 /**
- * Created on 28.07.2021.
+ * Created on 28.07.2021. updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
@@ -11,7 +11,7 @@ const CountryForm = require('../../page_objects/wizardpanel/country.form.panel')
 const CityForm = require('../../page_objects/wizardpanel/city.form.panel');
 const ContentBrowsePanel = require('../../page_objects/browsepanel/content.browse.panel');
 const appConst = require('../../libs/app_const');
-const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
+const ItemsPublicationStep = require('../../page_objects/publication-wizard/items.publication.step');
 const ContentItemPreviewPanel = require('../../page_objects/browsepanel/contentItem.preview.panel');
 const PageInspectionPanel = require('../../page_objects/wizardpanel/liveform/inspection/page.inspection.panel');
 const PartInspectionPanel = require('../../page_objects/wizardpanel/liveform/inspection/part.inspection.panel');
@@ -184,13 +184,13 @@ describe('my.first.site.country.spec - Create a site with country content', func
         // 1. modified content has been published
         await studioUtils.findAndSelectItem(SF_NAME);
         let contentBrowsePanel = new ContentBrowsePanel();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         await studioUtils.openPublishDialogAndMarkAsReady();
         // The content has been marked as ready in the Publish dialog, the dialog remains opened:
-        await contentPublishDialog.waitForDialogOpened();
-        await contentPublishDialog.clickOnPublishNowButton();
+        await itemsPublicationStep.waitForLoaded();
+        await itemsPublicationStep.clickOnPublishNowButton();
         await studioUtils.saveScreenshot('updated_population_published1');
-        await contentPublishDialog.waitForDialogClosed();
+        await itemsPublicationStep.waitForDialogClosed();
         await studioUtils.saveScreenshot('updated_population_published2');
         await contentBrowsePanel.pause(500);
         // wait for Published status:

@@ -1,5 +1,5 @@
 /**
- * Created on 27.04.2018.  updated 17.03.2026
+ * Created on 27.04.2018.  updated on 18.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
@@ -15,7 +15,7 @@ const InsertLinkDialog = require('../../page_objects/wizardpanel/html-area/inser
 const InsertSpecialDialog = require('../../page_objects/wizardpanel/html-area/insert.special.character.dialog.cke');
 const InsertImageDialog = require('../../page_objects/wizardpanel/html-area/insert.image.dialog.cke');
 
-describe('htmlarea0_1.cke.spec: tests for html area with CKE', function () {
+describe('htmlarea0_1.cke.spec - tests for HtmlArea(0:1) with CKEditor: full screen dialog, toolbar buttons and source code', function () {
     this.timeout(appConst.SUITE_TIMEOUT);
     if (typeof browser === 'undefined') {
         webDriverHelper.setupBrowser();
@@ -27,7 +27,7 @@ describe('htmlarea0_1.cke.spec: tests for html area with CKE', function () {
     const CONTENT_NAME_2 = contentBuilder.generateRandomName('area');
     const IMPORTED_SITE_NAME = appConst.TEST_DATA.IMPORTED_SITE_NAME;
 
-    it("GIVEN 'fullscreen' button has been pressed WHEN 'Insert Image' button has been pressed THEN Insert image modal dialog loads", async () => {
+    it("GIVEN full screen dialog is opened in new 'htmlArea 0:1' wizard WHEN 'Insert Image' button has been pressed THEN 'Insert Image' dialog should be loaded AND it should be closed after clicking on 'Close' button", async () => {
         let htmlAreaForm = new HtmlAreaForm();
         let insertImageDialog = new InsertImageDialog();
         let fullScreenDialog = new FullScreenDialog();
@@ -37,7 +37,7 @@ describe('htmlarea0_1.cke.spec: tests for html area with CKE', function () {
         await fullScreenDialog.waitForDialogLoaded();
         // 2. Click on 'Insert Image' button:
         await fullScreenDialog.clickOnInsertImageButton();
-        // 3. Verify that the dialog  is loaded
+        // 3. Verify that the dialog is loaded:
         await insertImageDialog.waitForDialogVisible();
         await studioUtils.saveScreenshot('fullscreen_mode_insert_image');
         // 4. Click on 'Close' button
@@ -45,7 +45,7 @@ describe('htmlarea0_1.cke.spec: tests for html area with CKE', function () {
         await insertImageDialog.waitForDialogClosed();
     });
 
-    it("GIVEN 'fullscreen' button has been pressed WHEN 'Insert Spec characters' button has been pressed THEN Special characters modal dialog loads", async () => {
+    it("GIVEN full screen dialog is opened in new 'htmlArea 0:1' wizard WHEN 'Insert Special characters' button has been pressed THEN 'Special characters' dialog should be loaded AND it should be closed after clicking on 'Close' button", async () => {
         let htmlAreaForm = new HtmlAreaForm();
         let insertSpecialDialog = new InsertSpecialDialog();
         let fullScreenDialog = new FullScreenDialog();
@@ -55,7 +55,7 @@ describe('htmlarea0_1.cke.spec: tests for html area with CKE', function () {
         await fullScreenDialog.waitForDialogLoaded();
         // 2. Click on 'Insert Special characters' button:
         await fullScreenDialog.clickOnInsertSpecialCharactersButton();
-        // 3. Verify that the dialog  is loaded
+        // 3. Verify that the dialog is loaded:
         await insertSpecialDialog.waitForDialogLoaded();
         await studioUtils.saveScreenshot('fullscreen_mode_spec_char');
         // 4. Click on 'Close' button
@@ -63,7 +63,7 @@ describe('htmlarea0_1.cke.spec: tests for html area with CKE', function () {
         await insertSpecialDialog.waitForClosed();
     });
 
-    it("GIVEN 'fullscreen' button has been pressed WHEN 'Insert Anchor' button has been pressed THEN InsertAnchor modal dialog loads", async () => {
+    it("GIVEN full screen dialog is opened in new 'htmlArea 0:1' wizard WHEN 'Insert Anchor' button has been pressed THEN 'Insert Anchor' dialog should be loaded AND it should be closed after inserting an anchor", async () => {
         let htmlAreaForm = new HtmlAreaForm();
         let insertAnchorDialog = new InsertAnchorDialog();
         let fullScreenDialog = new FullScreenDialog();
@@ -71,18 +71,18 @@ describe('htmlarea0_1.cke.spec: tests for html area with CKE', function () {
         // 1. Open Full Screen dialog:
         await htmlAreaForm.clickOnFullScreenButton();
         await fullScreenDialog.waitForDialogLoaded();
-        // 2. Click on Insert anchor button:
+        // 2. Click on 'Insert Anchor' button:
         await fullScreenDialog.clickOnInsertAnchorButton();
         await insertAnchorDialog.waitForDialogLoaded();
         await studioUtils.saveScreenshot('fullscreen_mode_increased');
-        // 3. enter the text
+        // 3. Type a text in the anchor input:
         await insertAnchorDialog.typeInTextInput('test');
         await studioUtils.saveScreenshot('anchor_text_typed');
         // 4. Click on 'Insert' button and close the dialog:
         await insertAnchorDialog.clickOnInsertButtonAndWaitForClosed();
     });
 
-    it("GIVEN 'fullscreen' button has been pressed WHEN 'Insert Link' button has been pressed THEN Insert Link modal dialog loads", async () => {
+    it("GIVEN full screen dialog is opened in new 'htmlArea 0:1' wizard WHEN 'Insert Link' button has been pressed THEN 'Insert Link' dialog should be loaded AND it should be closed after clicking on 'Close' button", async () => {
         let htmlAreaForm = new HtmlAreaForm();
         let insertLinkDialog = new InsertLinkDialog();
         let fullScreenDialog = new FullScreenDialog();
@@ -90,9 +90,9 @@ describe('htmlarea0_1.cke.spec: tests for html area with CKE', function () {
         // 1. Open Full Screen dialog:
         await htmlAreaForm.clickOnFullScreenButton();
         await fullScreenDialog.waitForDialogLoaded();
-        // 2. Click on Insert Link button:
+        // 2. Click on 'Insert Link' button:
         await fullScreenDialog.clickOnInsertLinkButton();
-        // 3. Verify that thr dialog  is loaded:
+        // 3. Verify that the dialog is loaded:
         await insertLinkDialog.waitForDialogLoaded();
         await studioUtils.saveScreenshot('fullscreen_mode_insert_link');
         // 4. Click on 'Close' button
@@ -100,7 +100,7 @@ describe('htmlarea0_1.cke.spec: tests for html area with CKE', function () {
         await insertLinkDialog.waitForDialogClosed();
     });
 
-    it(`WHEN wizard for 'htmlArea 0:1' is opened THEN single htmlarea should be present by default`, async () => {
+    it(`WHEN wizard for new 'htmlArea 0:1' is opened THEN single html area should be present AND its toolbar should be hidden AND 'Add' button should not be displayed AND 'Mark as ready' button should be displayed`, async () => {
         let htmlAreaForm = new HtmlAreaForm();
         let contentWizard = new ContentWizard();
         // 1. Open new wizard for htmlArea 0:1
@@ -119,7 +119,7 @@ describe('htmlarea0_1.cke.spec: tests for html area with CKE', function () {
         await contentWizard.waitForMarkAsReadyButtonVisible();
     });
 
-    it(`GIVEN wizard for new 'htmlArea 0:1' is opened WHEN content has been saved THEN red icon should not be present, because the input is not required`, async () => {
+    it(`GIVEN wizard for new 'htmlArea 0:1' is opened WHEN the content has been saved THEN red icon should not be present, because the input is not required AND the html area should be empty`, async () => {
         let contentWizard = new ContentWizard();
         let htmlAreaForm = new HtmlAreaForm();
         // 1. Open new wizard for htmlArea 0:1
@@ -144,7 +144,7 @@ describe('htmlarea0_1.cke.spec: tests for html area with CKE', function () {
         assert.equal(result[0], EXPECTED_TEXT_TEXT1, 'expected and actual value should be equals');
     });
 
-    it(`GIVEN wizard for 'htmlArea 0:1' is opened WHEN all data has been typed and saved THEN expected notification message should be displayed`, async () => {
+    it(`GIVEN wizard for 'htmlArea 0:1' is opened WHEN display name and text have been typed AND the content has been saved THEN expected notification message should be displayed`, async () => {
         let contentWizard = new ContentWizard();
         let displayName = contentBuilder.generateRandomName('htmlarea');
         HTML_AREA_CONTENT = contentBuilder.buildHtmlArea(displayName, 'htmlarea0_1', [TEXT_TO_TYPE]);
@@ -156,7 +156,7 @@ describe('htmlarea0_1.cke.spec: tests for html area with CKE', function () {
         await contentWizard.waitForExpectedNotificationMessage(expectedMessage);
     });
 
-    it(`GIVEN existing 'htmlArea 0:1' WHEN it has been reopened THEN expected text should be displayed in the area`, async () => {
+    it(`WHEN existing 'htmlArea 0:1' has been opened THEN expected text should be displayed in the html area`, async () => {
         let htmlAreaForm = new HtmlAreaForm();
         await studioUtils.selectContentAndOpenWizard(HTML_AREA_CONTENT.displayName);
         let result = await htmlAreaForm.getTextFromHtmlArea();
@@ -164,7 +164,7 @@ describe('htmlarea0_1.cke.spec: tests for html area with CKE', function () {
         assert.equal(result[0], EXPECTED_TEXT_TEXT1, 'expected and actual strings should be equal');
     });
 
-    it(`GIVEN existing 'htmlArea 0:1' is opened WHEN 'fullscreen' button has been pressed THEN expected text should be present in the full screen`, async () => {
+    it(`GIVEN existing 'htmlArea 0:1' is opened WHEN 'fullscreen' button has been pressed THEN expected text should be present in the full screen dialog`, async () => {
         let htmlAreaForm = new HtmlAreaForm();
         let fullScreenDialog = new FullScreenDialog();
         await studioUtils.selectContentAndOpenWizard(HTML_AREA_CONTENT.displayName);
@@ -175,7 +175,7 @@ describe('htmlarea0_1.cke.spec: tests for html area with CKE', function () {
         assert.equal(result[0], EXPECTED_TEXT_TEXT1, "expected text should be present in 'full screen' dialog");
     });
 
-    it("'fullscreen' button has been pressed THEN expected buttons should be in the toolbar", async () => {
+    it("GIVEN existing 'htmlArea 0:1' is opened WHEN 'fullscreen' button has been pressed THEN expected buttons should be displayed in the toolbar of the full screen dialog AND 'Decrease indent' button should be disabled", async () => {
         let htmlAreaForm = new HtmlAreaForm();
         let fullScreenDialog = new FullScreenDialog();
         await studioUtils.selectContentAndOpenWizard(HTML_AREA_CONTENT.displayName);
@@ -207,7 +207,7 @@ describe('htmlarea0_1.cke.spec: tests for html area with CKE', function () {
         await fullScreenDialog.waitForSourceButtonDisplayed();
     });
 
-    it(`GIVEN existing 'htmlArea 0:1' is opened WHEN 'Source Code' button has been pressed THEN source dialog should appear with expected text`, async () => {
+    it(`GIVEN existing 'htmlArea 0:1' is opened WHEN 'Source Code' button has been pressed THEN 'Source Code' dialog should be loaded with expected text`, async () => {
         let htmlAreaForm = new HtmlAreaForm();
         let sourceCodeDialog = new SourceCodeDialog();
         await studioUtils.selectContentAndOpenWizard(HTML_AREA_CONTENT.displayName);
@@ -215,26 +215,26 @@ describe('htmlarea0_1.cke.spec: tests for html area with CKE', function () {
         await sourceCodeDialog.waitForDialogLoaded();
         let result = await sourceCodeDialog.getText();
         await studioUtils.saveScreenshot('htmlarea_0_1_source_code_dialog');
-        assert.equal(result.trim(), EXPECTED_TEXT_TEXT1, 'expected text should be present in `full screen` dialog');
+        assert.equal(result.trim(), EXPECTED_TEXT_TEXT1, 'expected text should be present in `Source Code` dialog');
     });
 
-    it("GIVEN 'fullscreen' button has been pressed WHEN 'Increase indent' button has been pressed THEN 'Decrease indent' button gets enabled", async () => {
+    it("GIVEN full screen dialog is opened for existing 'htmlArea 0:1' WHEN 'Increase indent' button has been pressed THEN 'Decrease indent' button gets enabled", async () => {
         let htmlAreaForm = new HtmlAreaForm();
         let fullScreenDialog = new FullScreenDialog();
         await studioUtils.selectContentAndOpenWizard(HTML_AREA_CONTENT.displayName);
         // 1. Open Full Screen dialog:
         await htmlAreaForm.clickOnFullScreenButton();
         await fullScreenDialog.waitForDialogLoaded();
-        // 2. Verify that Decrease Indent button is disabled:
+        // 2. Verify that 'Decrease Indent' button is disabled:
         await fullScreenDialog.waitForDecreaseIndentButtonDisabled();
         // 3. Click on 'Increase Indent' button
         await fullScreenDialog.clickOnIncreaseIndentButton();
         await studioUtils.saveScreenshot('fullscreen_mode_increased');
-        // 4. Verify that Decrease Indent button gets enabled
+        // 4. Verify that 'Decrease Indent' button gets enabled:
         await fullScreenDialog.waitForDecreaseIndentButtonEnabled();
     });
 
-    it(`GIVEN 'Source Code' dialog is opened WHEN text has been cleared THEN htmlArea should be cleared as well`, async () => {
+    it(`GIVEN 'Source Code' dialog is opened for existing 'htmlArea 0:1' WHEN the text has been cleared AND 'OK' button has been pressed THEN the html area should be cleared as well`, async () => {
         let sourceCodeDialog = new SourceCodeDialog();
         let htmlAreaForm = new HtmlAreaForm();
         await studioUtils.selectContentAndOpenWizard(HTML_AREA_CONTENT.displayName);
@@ -247,21 +247,21 @@ describe('htmlarea0_1.cke.spec: tests for html area with CKE', function () {
         assert.equal(result[0], '', 'htmlArea should be cleared as well');
     });
 
-    it(`GIVEN existing 'htmlArea 0:1' in full screen mode is opened WHEN 'Esc' key has been pressed THEN 'fullscreen'-dialog should be closed`, async () => {
+    it(`GIVEN full screen dialog is opened for existing 'htmlArea 0:1' WHEN 'Esc' key has been pressed THEN the full screen dialog should be closed`, async () => {
         let fullScreenDialog = new FullScreenDialog();
         let htmlAreaForm = new HtmlAreaForm();
         await studioUtils.selectContentAndOpenWizard(HTML_AREA_CONTENT.displayName);
         await htmlAreaForm.clickOnFullScreenButton();
         await fullScreenDialog.waitForDialogLoaded();
         await studioUtils.saveScreenshot('htmlarea_full_screen_opened');
-        // click on ESC key:
+        // 1. Press 'Esc' key:
         await fullScreenDialog.pressEscKey();
         await studioUtils.saveScreenshot('htmlarea_full_screen_closed');
-        // 'full screen' dialog should be closed:
+        // 2. Verify that the full screen dialog is closed:
         await fullScreenDialog.waitForDialogClosed();
     });
 
-    it(`GIVEN JustifyLeft JustifyRight | Bold Italic included only WHEN Full screen dialog opened THEN only 6 buttons should be present in the dialog`, async () => {
+    it(`GIVEN html area with 'JustifyLeft JustifyRight | Bold Italic' toolbar config WHEN full screen dialog has been opened THEN only 5 buttons should be present in the toolbar AND 'Underline' button should not be displayed`, async () => {
         let fullScreenDialog = new FullScreenDialog();
         let htmlAreaForm = new HtmlAreaForm();
         await studioUtils.selectSiteAndOpenNewWizard(IMPORTED_SITE_NAME, 'htmlarea_conf');
@@ -269,7 +269,7 @@ describe('htmlarea0_1.cke.spec: tests for html area with CKE', function () {
         await htmlAreaForm.clickOnFullScreenButton();
         await fullScreenDialog.waitForDialogLoaded();
         await studioUtils.saveScreenshot('htmlarea_full_screen_conf');
-        // 2. Verify that only 6 buttons are present in the toolbar - JustifyLeft JustifyRight | Bold Italic + 'Source' + Fullscreen buttons
+        // 2. Verify that only 5 buttons are present in the toolbar - JustifyLeft JustifyRight | Bold Italic + 'Source':
         let numberOfButtons = await fullScreenDialog.getNumberOfToolbarButtons();
         await fullScreenDialog.waitForBoldButtonDisplayed();
         await fullScreenDialog.waitForItalicButtonDisplayed();

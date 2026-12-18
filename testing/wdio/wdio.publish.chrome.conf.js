@@ -6,11 +6,12 @@ const file = path.join(__dirname, '/../browser.properties');
 const properties = propertiesReader({ sourceFile: file });
 
 exports.config = {
-    specs: [path.join(__dirname, '../specs/publish/*.spec.js'), path.join(__dirname, '../specs/issue/*.spec.js')],
-    exclude: [
-        path.join(__dirname, '../specs/publish/request.publish.dialog.validation.spec.js'),
-        path.join(__dirname, '../specs/publish/request.publishing.dialog.mark.as.ready.spec.js'),
+    specs: [
+        path.join(__dirname, '../specs/publish/*.spec.js'),
+        path.join(__dirname, '../specs/publish/publication-wizard/*.spec.js'),
+        path.join(__dirname, '../specs/issue/*.spec.js'),
     ],
+    exclude: [],
 
     maxInstances: 1,
     strictSelectors: false,

@@ -1,6 +1,7 @@
 /**
- * Created on 19.06.2020. updated on 10.08.2026
+ * Created on 19.06.2020. updated on 17.12.2026
  */
+const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
 const contentBuilder = require('../../libs/content.builder');
 const studioUtils = require('../../libs/studio.utils.js');
@@ -37,7 +38,7 @@ describe('project.viewer.spec - ui-tests for user with Viewer role', function ()
         await studioUtils.createSystemUserViaApi(USER);
     });
 
-    it('GIVEN SU is logged in AND new project wizard is opened WHEN existing user has been added as Viewer THEN expected user should be selected in Custom Access form', async () => {
+    it("GIVEN SU is logged in AND new project wizard is opened WHEN existing user has been added in 'Custom' access mode THEN expected user should be selected in the access mode step AND new project should be created", async () => {
         let settingsBrowsePanel = new SettingsBrowsePanel();
         let applicationsStep = new ProjectWizardDialogApplicationsStep();
         // 1. Do Log in with 'SU':
@@ -54,14 +55,17 @@ describe('project.viewer.spec - ui-tests for user with Viewer role', function ()
         await nameAndIdStep.clickOnNextButton();
         let accessModeStep = new ProjectWizardDialogAccessModeStep();
         await accessModeStep.waitForLoaded();
-        // 4. Select 'Private' access mode in the fours step:
-        await accessModeStep.clickOnAccessModeRadio('Private');
+        // 3. Select 'Custom' access mode and add the user, users with custom read access get 'Viewer' role in the project:
+        await accessModeStep.clickOnAccessModeRadio('Custom');
+        await accessModeStep.selectUserInCustomReadAccessSelector(USER.displayName);
+        // 4. Verify that the user is selected in the step:
+        let users = await accessModeStep.getSelectedUsersInCustomReadAccessSelector();
+        await studioUtils.saveScreenshot('project_viewer_custom_access');
+        assert.deepEqual(users, [USER.displayName], 'Expected user should be selected in the Custom access mode');
         await accessModeStep.clickOnNextButton();
         let permissionsStep = new ProjectWizardDialogPermissionsStep();
         await permissionsStep.waitForLoaded();
-        // 6. Select the user with default role:
-        await permissionsStep.selectProjectAccessRole(USER.displayName);
-        // 8. Click on Next button
+        // 5. 'Viewer' is not available in this step, skip it:
         await permissionsStep.clickOnNextButton();
         if (await applicationsStep.isLoaded()) {
             await applicationsStep.clickOnNextButton();
@@ -106,7 +110,7 @@ describe('project.viewer.spec - ui-tests for user with Viewer role', function ()
         await contentBrowsePanel.waitForNewButtonDisabled();
     });
 
-    it("GIVEN user with 'Viewer' role is logged in WHEN existing folder has been selected THEN 'Publish' menu item should be disabled for users with Viewer role", async () => {
+    it("GIVEN user with 'Viewer' role is logged in WHEN existing folder has been selected THEN 'Publish' should not be available AND 'Create issue' should be the default action for users with Viewer role", async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
         // 1. Do log in with the user-viewer and navigate to Content Browse Panel:
         await studioUtils.navigateToContentStudioApp(USER.displayName, PASSWORD);
@@ -118,12 +122,10 @@ describe('project.viewer.spec - ui-tests for user with Viewer role', function ()
         await contentBrowsePanel.waitForDeleteButtonDisabled();
         await contentBrowsePanel.waitForNewButtonDisabled();
         await contentBrowsePanel.waitForDuplicateButtonDisabled();
-        // 5. Open Publish Menu:
-        await contentBrowsePanel.openPublishMenu();
+        // 5. Viewer can neither publish nor request publishing, so 'Create issue' is the default action:
+        await contentBrowsePanel.waitForCreateIssueButtonDisplayed();
         await studioUtils.saveScreenshot('project_viewer_3');
-        //5. Verify that 'Create Task' and 'Request Publishing' menu items are enabled for Viewer role:
-        await contentBrowsePanel.waitForPublishMenuItemEnabled(appConst.PUBLISH_MENU.CREATE_ISSUE);
-        await contentBrowsePanel.waitForRequestPublishingButtonDisplayed();
+        await contentBrowsePanel.waitForPublishButtonNotDisplayed();
     });
 
     afterEach(async () => {

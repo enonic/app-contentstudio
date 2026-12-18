@@ -1,5 +1,5 @@
 /**
- * Created on 05.07.2018. updated 21.03.2026
+ * Created on 05.07.2018. updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../libs/WebDriverHelper');
@@ -8,7 +8,7 @@ const studioUtils = require('../libs/studio.utils.js');
 const contentBuilder = require('../libs/content.builder');
 const ContentBrowsePanel = require('../page_objects/browsepanel/content.browse.panel');
 const BrowseContextWindow = require('../page_objects/browsepanel/detailspanel/browse.context.window.panel');
-const PublishContentDialog = require('../page_objects/content.publish.dialog');
+const ItemsPublicationStep = require('../page_objects/publication-wizard/items.publication.step');
 const ContentBrowseContextWindow = require('../page_objects/browsepanel/detailspanel/browse.context.window.panel');
 const ContentWizard = require('../page_objects/wizardpanel/content.wizard.panel');
 const WizardContextPanel = require('../page_objects/wizardpanel/details/wizard.context.window.panel');
@@ -147,14 +147,14 @@ describe('Browse panel, Details widget spec: content properties, status and widg
     it(`WHEN existing folder has been published THEN 'First Published' date should be displayed in the Details widget`, async () => {
         let detailsWidgetInfoSection = new DetailsWidgetInfoSection();
         let contentBrowsePanel = new ContentBrowsePanel();
-        let publishContentDialog = new PublishContentDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         // 1. Select and publish the folder:
         await studioUtils.findAndSelectItem(TEST_FOLDER.displayName);
         await contentBrowsePanel.openContextWindow();
         await contentBrowsePanel.clickOnPublishButton();
-        await publishContentDialog.waitForDialogOpened();
-        await publishContentDialog.clickOnPublishNowButton();
-        await publishContentDialog.waitForDialogClosed();
+        await itemsPublicationStep.waitForLoaded();
+        await itemsPublicationStep.clickOnPublishNowButton();
+        await itemsPublicationStep.waitForDialogClosed();
         await studioUtils.saveScreenshot('prop_widget_content_published');
         // 2. 'First Published' date gets visible in the widget:
         await detailsWidgetInfoSection.waitForFirstPublishedDateDisplayed();

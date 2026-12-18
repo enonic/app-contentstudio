@@ -1,5 +1,5 @@
 /**
- * Created on 18.06.2020.  updated on 10.08.2026
+ * Created on 18.06.2020. updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
@@ -10,7 +10,6 @@ const ContentBrowsePanel = require('../../page_objects/browsepanel/content.brows
 const NewContentDialog = require('../../page_objects/browsepanel/new.content.dialog');
 const ContentWizard = require('../../page_objects/wizardpanel/content.wizard.panel');
 const PublishRequestDetailsDialog = require('../../page_objects/issue/publish.request.details.dialog');
-const CreateRequestPublishDialog = require('../../page_objects/issue/create.request.publish.dialog');
 const CreateTaskDialog = require('../../page_objects/issue/create.issue.dialog');
 const IssueDetailsDialog = require('../../page_objects/issue/issue.details.dialog');
 const IssueDetailsDialogAssigneesTab = require('../../page_objects/issue/issue.details.dialog.assignees.tab');
@@ -22,7 +21,7 @@ const ProjectWizardDialogPermissionsStep = require('../../page_objects/project/p
 const ProjectWizardDialogSummaryStep = require('../../page_objects/project/project-wizard-dialog/project.wizard.summary.step');
 const ProjectWizardDialogApplicationsStep = require('../../page_objects/project/project-wizard-dialog/project.wizard.applications.step');
 const LanguageAndParentProjectStep = require('../../page_objects/project/project-wizard-dialog/project.wizard.parent.project.step');
-const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
+const ItemsPublicationStep = require('../../page_objects/publication-wizard/items.publication.step');
 const IssueListDialog = require('../../page_objects/issue/issue.list.dialog');
 
 describe(`project.owner.spec - tests for a user with 'Owner' role in a project: issues, Settings toolbar, creating and publishing content`, function () {
@@ -193,24 +192,23 @@ describe(`project.owner.spec - tests for a user with 'Owner' role in a project: 
     });
 
     // Verifies that a user with 'Owner' role can publish content:
-    it(`GIVEN the user with 'Owner' role is logged in WHEN existing folder has been marked as ready in 'Publish' dialog THEN 'Publish' button should be displayed AND 'Create Issue', 'Request Publishing' menu items should be enabled AND 'Publish Tree' should be disabled`, async () => {
+    it(`GIVEN the user with 'Owner' role is logged in WHEN existing folder has been marked as ready in 'Publish' dialog THEN 'Publish' button should be displayed AND 'Create Issue' menu item should be enabled AND 'Publish Tree' should be disabled`, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         // 1. Log in with the user-owner and navigate to Content Browse Panel:
         await studioUtils.navigateToContentStudioApp(USER.displayName, PASSWORD);
         await studioUtils.findAndSelectItem(FOLDER_NAME);
         // 2. Click on 'Publish...' in browse panel, mark the folder as ready in 'Publish' dialog then close the dialog:
         await studioUtils.openPublishDialogAndMarkAsReady();
-        await contentPublishDialog.waitForDialogOpened();
-        await contentPublishDialog.clickOnCloseButton();
-        await contentPublishDialog.waitForDialogClosed();
+        await itemsPublicationStep.waitForLoaded();
+        await itemsPublicationStep.clickOnCloseButton();
+        await itemsPublicationStep.waitForDialogClosed();
         await studioUtils.saveScreenshot('project_owner_6');
         // 3. Open Publish Menu:
         await contentBrowsePanel.openPublishMenu();
         await studioUtils.saveScreenshot('project_owner_7');
-        // 4. Verify that 'Create Issue' and 'Request Publishing' menu items are enabled for Owner role:
+        // 4. Verify that 'Create Issue' menu item is enabled for Owner role:
         await contentBrowsePanel.waitForPublishMenuItemEnabled(appConst.PUBLISH_MENU.CREATE_ISSUE);
-        await contentBrowsePanel.waitForPublishMenuItemEnabled(appConst.PUBLISH_MENU.REQUEST_PUBLISH);
         // 5. Verify that 'Publish' button is displayed:
         await contentBrowsePanel.waitForPublishButtonVisible();
         // 6. Verify that 'Publish Tree' menu item is disabled, because the folder has no children:
@@ -222,36 +220,29 @@ describe(`project.owner.spec - tests for a user with 'Owner' role in a project: 
     // https://github.com/enonic/app-contentstudio/issues/3177
     it(`GIVEN the user with 'Owner' role has created a publish request for the folder WHEN the request has been opened AND 'Publish Now' button has been clicked THEN the dialog should be closed AND the folder should be 'Online'`, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
-        let createRequestPublishDialog = new CreateRequestPublishDialog();
         let publishRequestDetailsDialog = new PublishRequestDetailsDialog();
         let issueListDialog = new IssueListDialog();
         // 1. Log in with the user-owner and navigate to Content Browse Panel:
         await studioUtils.navigateToContentStudioApp(USER.displayName, PASSWORD);
-        // 2. Select the folder and open 'Request Publishing' dialog:
+        // 2. Select the folder, open Publication Wizard, assign the request to the owner and create it:
         await studioUtils.findAndSelectItem(FOLDER_NAME);
-        await contentBrowsePanel.openPublishMenuSelectItem(appConst.PUBLISH_MENU.REQUEST_PUBLISH);
-        await createRequestPublishDialog.waitForDialogLoaded();
-        await createRequestPublishDialog.typeInTitleInput('owner request');
-        // 3. Click on 'Create Request' button:
-        await createRequestPublishDialog.clickOnCreateRequestButton();
-        // 4. Wait until the dialog is closed:
-        await publishRequestDetailsDialog.waitForClosed();
-        // 5. Click on the issues button, filter by 'Publish requests' and open the request:
+        await studioUtils.createPublishRequest('owner request', USER.displayName);
+        // 3. Click on the issues button, filter by 'Publish requests' and open the request:
         await contentBrowsePanel.clickOnShowIssuesListButton();
         await issueListDialog.waitForDialogOpened();
         await issueListDialog.selectTypeFilterOption(appConst.ISSUE_LIST_TYPE_FILTER.PUBLISH_REQUESTS);
         await issueListDialog.clickOnIssue('owner request');
-        // 6. Verify that 'Request Details' dialog is loaded:
+        // 4. Verify that 'Request Details' dialog is loaded:
         await publishRequestDetailsDialog.waitForTabLoaded();
-        // 7. Verify that 'Publish Now' button is enabled:
+        // 5. Verify that 'Publish Now' button is enabled:
         await studioUtils.saveScreenshot('project_owner_8');
         await publishRequestDetailsDialog.waitForPublishNowButtonEnabled();
-        // 8. Click on 'Publish Now' button:
+        // 6. Click on 'Publish Now' button:
         await publishRequestDetailsDialog.clickOnPublishNowButton();
-        // 9. Verify that the modal dialog is closed:
+        // 7. Verify that the modal dialog is closed:
         await publishRequestDetailsDialog.waitForClosed();
         await studioUtils.saveScreenshot('project_owner_9');
-        // 10. Verify that the folder gets 'Online':
+        // 8. Verify that the folder gets 'Online':
         let actualStatus = await contentBrowsePanel.getContentStatus(FOLDER_NAME);
         assert.equal(actualStatus, 'Online', "the folder should be 'Online'");
     });

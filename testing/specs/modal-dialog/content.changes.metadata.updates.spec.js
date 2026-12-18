@@ -1,5 +1,5 @@
 /**
- * Created on 11.12.2023 updated on 01.07.2026
+ * Created on 11.12.2023. updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
@@ -7,7 +7,7 @@ const appConst = require('../../libs/app_const');
 const studioUtils = require('../../libs/studio.utils.js');
 const contentBuilder = require('../../libs/content.builder');
 const ContentBrowsePanel = require('../../page_objects/browsepanel/content.browse.panel');
-const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
+const ItemsPublicationStep = require('../../page_objects/publication-wizard/items.publication.step');
 const ContentWizard = require('../../page_objects/wizardpanel/content.wizard.panel');
 const SiteForm = require('../../page_objects/wizardpanel/site.form.panel');
 const ContentWizardPanel = require('../../page_objects/wizardpanel/content.wizard.panel');
@@ -40,7 +40,7 @@ describe('content.changes.metadata.updated, tests to verify the bug #7128', func
     });
 
     it(`Precondition: published site should be added`, async () => {
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         let contentBrowsePanel = new ContentBrowsePanel();
         // delete content that is no longer used
         await studioUtils.doDeleteContent(TEST_FOLDER);
@@ -50,10 +50,12 @@ describe('content.changes.metadata.updated, tests to verify the bug #7128', func
         await studioUtils.doAddReadySite(SITE);
         await studioUtils.findAndSelectItem(SITE.displayName);
         await contentBrowsePanel.clickOnPublishButton();
-        await contentPublishDialog.clickOnIncludeChildrenCheckbox();
-        await contentPublishDialog.clickOnPublishNowButton();
-        await contentPublishDialog.waitForDialogClosed();
-        await contentPublishDialog.waitForNotificationMessage();
+        await itemsPublicationStep.waitForLoaded();
+        await itemsPublicationStep.clickOnIncludeChildrenCheckbox();
+        await itemsPublicationStep.waitForItemsResolved();
+        await itemsPublicationStep.clickOnPublishNowButton();
+        await itemsPublicationStep.waitForDialogClosed();
+        await itemsPublicationStep.waitForNotificationMessage();
     });
 
     // Verify the issue - Content changes are not saved along with meta-data updates #7128

@@ -296,6 +296,7 @@ tasks.register('testModalDialogLocal', PnpmTask) {
     group = 'verification'
     description = 'Run modal dialog tests locally'
     args = ['run-script', 'test_modal_dialog:wdio_chrome']
+    finalizedBy tasks.named('generateReport')
 }
 
 tasks.register('testWizardsGrid', PnpmTask) {
@@ -341,20 +342,12 @@ tasks.register('testPublishIssues', PnpmTask) {
 }
 
 tasks.register('testPublishIssuesLocal', PnpmTask) {
+    dependsOn tasks.named('pnpmInstall')
     group = 'verification'
     description = 'Run publish issues tests locally'
 
     args = ['run-script', 'test_publish_issues:wdio_chrome']
-
-    dependsOn tasks.named( 'pnpmInstall' )
-    dependsOn tasks.named( 'unpackDistro' )
-    dependsOn tasks.named( 'copyConfig' )
-    dependsOn tasks.named( 'downloadApps' )
-    dependsOn tasks.named( 'deployApp' )
-    dependsOn tasks.named( 'startServer' )
-    dependsOn tasks.named( 'waitForServer' )
     finalizedBy tasks.named('generateReport')
-    finalizedBy tasks.named('stopServer')
 }
 
 tasks.register('testProjects', PnpmTask) {
@@ -431,6 +424,7 @@ tasks.register('testProjectsLocal', PnpmTask) {
     group = 'verification'
     description = 'Run project tests locally'
     args = ['run-script', 'test_project:wdio_chrome']
+    finalizedBy tasks.named('generateReport')
 }
 
 tasks.register('testPageEditor', PnpmTask) {
@@ -456,6 +450,7 @@ tasks.register('testPageEditorLocal', PnpmTask) {
     group = 'verification'
     description = 'Run page editor tests locally'
     args = ['run-script', 'test_page_editor:wdio_chrome']
+    finalizedBy tasks.named('generateReport')
 }
 
 tasks.register('testExcludeDependencies', PnpmTask) {
