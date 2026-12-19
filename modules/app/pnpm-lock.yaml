@@ -208,8 +208,8 @@ importers:
         specifier: ^8.0.2
         version: 8.0.2(postcss@8.5.26)
       less-loader:
-        specifier: ^13.1.1
-        version: 13.1.1(@rspack/core@2.3.7)(less@4.6.7)
+        specifier: ^13.1.2
+        version: 13.1.2(@rspack/core@2.3.7)(less@4.6.7)
       oxfmt:
         specifier: 0.80.0
         version: 0.80.0
@@ -1320,8 +1320,8 @@ packages:
     engines: {node: ^18.0.0 || >=20.0.0}
     hasBin: true
 
-  less-loader@13.1.1:
-    resolution: {integrity: sha512-v/jsUf6w3TC6nBNVf11W7iROz7PCeMOPAy+HMjM2LZ1RLKnUlStJpyd1ev4EpUzulUvtUVzYSOlq9sPQSpDB6A==}
+  less-loader@13.1.2:
+    resolution: {integrity: sha512-Xx81yLwWHy/rK0+VuJDGUaxc4BLcuWQ94ECSxkoy990KDvQ5p1Z0QiJGY/gv3Nf220R8YOrSoJxvPKRWh8fSFw==}
     engines: {node: '>= 22.11.0'}
     peerDependencies:
       '@rspack/core': 0.x || ^1.0.0 || ^2.0.0-0
@@ -2702,7 +2702,7 @@ snapshots:
     dependencies:
       '@dmsnell/diff-match-patch': 1.1.0
 
-  less-loader@13.1.1(@rspack/core@2.3.7)(less@4.6.7):
+  less-loader@13.1.2(@rspack/core@2.3.7)(less@4.6.7):
     dependencies:
       '@types/less': 3.0.8
       less: 4.6.7
