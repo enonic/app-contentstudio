@@ -126,8 +126,8 @@ importers:
         specifier: 4.27.0
         version: 4.27.0(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       react-virtuoso:
-        specifier: ^4.18.24
-        version: 4.18.24(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+        specifier: ^4.18.26
+        version: 4.18.26(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       sortablejs:
         specifier: ^1.15.6
         version: 1.15.7
@@ -1744,8 +1744,8 @@ packages:
       '@types/react':
         optional: true
 
-  react-virtuoso@4.18.24:
-    resolution: {integrity: sha512-vZsE3qrSrDMkGCv/xoFR0HvkdAYP7WFlZHRH9+uELwtSDM4PLNrPefusgEW7MepcHmwYnrHCdMth2EuJXI/0KA==}
+  react-virtuoso@4.18.26:
+    resolution: {integrity: sha512-7oklUR6gxyA7mFgmcJlct35meQvQ7oUsm7v2TSaYdpKeyV+zJ346Y0ERx8GD1Q3KVogqhByacQuaTtjjKRxfpw==}
     peerDependencies:
       react: '>=16 || >=17 || >= 18 || >= 19'
       react-dom: '>=16 || >=17 || >= 18 || >=19'
@@ -3090,7 +3090,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.2.14
 
-  react-virtuoso@4.18.24(react-dom@19.2.4(react@19.2.4))(react@19.2.4):
+  react-virtuoso@4.18.26(react-dom@19.2.4(react@19.2.4))(react@19.2.4):
     dependencies:
       react: 19.2.4
       react-dom: 19.2.4(react@19.2.4)
