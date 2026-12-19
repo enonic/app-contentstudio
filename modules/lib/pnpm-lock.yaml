@@ -184,8 +184,8 @@ importers:
         specifier: ^3.7.1
         version: 3.7.1
       less-loader:
-        specifier: ^13.1.1
-        version: 13.1.1(@rspack/core@2.3.7)(less@4.6.7)
+        specifier: ^13.1.2
+        version: 13.1.2(@rspack/core@2.3.7)(less@4.6.7)
       minimist:
         specifier: ^1.2.8
         version: 1.2.8
@@ -2281,8 +2281,8 @@ packages:
     resolution: {integrity: sha512-eTIzlVOSUR+JxdDFepEYcBMtZ9Qqdef+rnzWdRZuMbOywu5tO2w2N7rqjoANZ5k9vywhL6Br1VRjUIgTQx4E8w==}
     engines: {node: '>=6'}
 
-  less-loader@13.1.1:
-    resolution: {integrity: sha512-v/jsUf6w3TC6nBNVf11W7iROz7PCeMOPAy+HMjM2LZ1RLKnUlStJpyd1ev4EpUzulUvtUVzYSOlq9sPQSpDB6A==}
+  less-loader@13.1.2:
+    resolution: {integrity: sha512-Xx81yLwWHy/rK0+VuJDGUaxc4BLcuWQ94ECSxkoy990KDvQ5p1Z0QiJGY/gv3Nf220R8YOrSoJxvPKRWh8fSFw==}
     engines: {node: '>= 22.11.0'}
     peerDependencies:
       '@rspack/core': 0.x || ^1.0.0 || ^2.0.0-0
@@ -4827,7 +4827,7 @@ snapshots:
 
   kleur@3.0.3: {}
 
-  less-loader@13.1.1(@rspack/core@2.3.7)(less@4.6.7):
+  less-loader@13.1.2(@rspack/core@2.3.7)(less@4.6.7):
     dependencies:
       '@types/less': 3.0.8
       less: 4.6.7
