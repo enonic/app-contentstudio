@@ -76,7 +76,7 @@
     "@rspack/cli": "^2.3.7",
     "@rspack/core": "^2.3.7",
     "@swc/cli": "^0.8.2",
-    "@swc/core": "^1.16.22",
+    "@swc/core": "^1.16.31",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/preact": "^3.2.4",
     "@testing-library/react": "^16.3.1",
