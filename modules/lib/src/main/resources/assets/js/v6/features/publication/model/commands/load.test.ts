@@ -31,6 +31,11 @@ vi.mock('../../../../entities/content', () => ({
     fetchContentSummaries: mockFetchContentSummaries,
 }));
 
+// Online when its id starts with "online".
+vi.mock('../../../../shared/lib/cms/content/status', () => ({
+    isOnline: (item: ContentSummary) => item.getId().startsWith('online'),
+}));
+
 const createItem = (id: string): ContentSummary =>
     ({ getId: () => id, getContentId: () => new ContentId(id) }) as unknown as ContentSummary;
 
@@ -862,6 +867,46 @@ describe('publication dialog load commands', () => {
             expect(state.dependants.map((item) => item.getId())).toEqual(['d1']);
             expect(state.descendantWindow).toBe(2);
             expect(state.dependantWindow).toBe(1);
+        });
+
+        it('should not check an online item, which has no row, when it has nothing to publish', async () => {
+            const online = new ContentId('online');
+            openWith('online');
+            $publicationDialog.setKey('tree', true);
+            mockResolvePublishDependencies.mockReturnValue(
+                okAsync(createResolved([d0, d1], [], [online, d0], [online, d1], [online, d0])),
+            );
+
+            await loadPublicationDialogData();
+
+            const { inProgressIds, invalidIds, notPublishableIds } = $publicationDialog.get();
+            expect(inProgressIds.map(String)).toEqual(['d0']);
+            expect(invalidIds.map(String)).toEqual(['d1']);
+            expect(notPublishableIds.map(String)).toEqual(['d0']);
+        });
+
+        it('should check an online item that has something to publish after all', async () => {
+            const online = new ContentId('online');
+            openWith('online');
+            $publicationDialog.setKey('tree', true);
+            mockResolvePublishDependencies.mockReturnValue(
+                okAsync({ ...createResolved([], [], [], [], [online]), getPublishable: () => [online] }),
+            );
+
+            await loadPublicationDialogData();
+
+            expect($publicationDialog.get().notPublishableIds.map(String)).toEqual(['online']);
+        });
+
+        it('should check an online item without "Publish tree": it has a row', async () => {
+            const online = new ContentId('online');
+            openWith('online');
+            $publicationDialog.setKey('tree', false);
+            mockResolvePublishDependencies.mockReturnValue(okAsync(createResolved([], [], [], [], [online])));
+
+            await loadPublicationDialogData();
+
+            expect($publicationDialog.get().notPublishableIds.map(String)).toEqual(['online']);
         });
 
         it('should ask for the descendants of the ticked items only', async () => {

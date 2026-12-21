@@ -293,6 +293,17 @@ export function getPublicationIncludedItems({
 }
 
 /**
+ * The items with no row of their own: with "Publish tree" an online item only lists its
+ * descendants.
+ */
+export function getPublicationRowlessItemIds({
+    tree,
+    items,
+}: Pick<PublicationDialogStore, 'tree' | 'items'>): ContentId[] {
+    return tree ? items.filter(isOnline).map((item) => item.getContentId()) : [];
+}
+
+/**
  * The ids to publish without: the dependencies applied as excluded and the unticked items,
  * as the dependencies were resolved. The server still publishes an unticked item that a
  * ticked one requires.

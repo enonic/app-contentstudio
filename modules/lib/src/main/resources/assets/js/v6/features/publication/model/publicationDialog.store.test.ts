@@ -22,6 +22,7 @@ import {
     getPublicationExcludedIds,
     getPublicationIncludedItems,
     getPublicationItemBlockers,
+    getPublicationRowlessItemIds,
     INITIAL_PUBLICATION_DIALOG_STATE,
     type PublicationDialogStore,
 } from './publicationDialog.store';
@@ -143,6 +144,18 @@ describe('publication dialog store', () => {
             });
 
             expect(ids.map(String)).toEqual(['a', 'main']);
+        });
+    });
+
+    describe('getPublicationRowlessItemIds', () => {
+        const items = toItems('offline', 'online-a');
+
+        it('should be the online items with "Publish tree"', () => {
+            expect(getPublicationRowlessItemIds({ tree: true, items }).map(String)).toEqual(['online-a']);
+        });
+
+        it('should be none without "Publish tree"', () => {
+            expect(getPublicationRowlessItemIds({ tree: false, items })).toEqual([]);
         });
     });
 

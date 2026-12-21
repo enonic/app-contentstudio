@@ -23,6 +23,7 @@ import {
     $publicationDialog,
     getPublicationIncludedItems,
     getPublicationListedIds,
+    getPublicationRowlessItemIds,
     type PublicationChecks,
     type PublicationDialogStore,
 } from '../publicationDialog.store';
@@ -103,7 +104,12 @@ export async function loadPublicationDialogData(): Promise<void> {
         ]);
         const allListedIds = maxResult.getDependants().filter((id) => !hasContentIdInIds(id, hiddenIds));
         const requiredDependantIds = minResult.getRequired();
-        const invalidIds = minResult.getInvalid();
+
+        // An item with no row and nothing to publish fails no check: there is nothing to act on.
+        const publishableIds = maxResult.getPublishable();
+        const uncheckedIds = getPublicationRowlessItemIds(state).filter((id) => !hasContentIdInIds(id, publishableIds));
+        const isChecked = (id: ContentId): boolean => !hasContentIdInIds(id, uncheckedIds);
+        const invalidIds = minResult.getInvalid().filter(isChecked);
 
         // With "Publish tree" the descendants of the items are what is published, as the items
         // are: they are listed under their item. Otherwise they stay among the dependencies.
@@ -139,10 +145,12 @@ export async function loadPublicationDialogData(): Promise<void> {
             hiddenDependantIds: hiddenIds,
             requiredDependantIds,
             invalidIds,
-            inProgressIds: minResult.getInProgress().filter((id) => !hasContentIdInIds(id, invalidIds)),
-            notPublishableIds: minResult.getNotPublishable(),
+            inProgressIds: minResult
+                .getInProgress()
+                .filter((id) => isChecked(id) && !hasContentIdInIds(id, invalidIds)),
+            notPublishableIds: minResult.getNotPublishable().filter(isChecked),
             rowChecks: resolveRowChecks(maxResult, excludedItemIds),
-            publishableIds: maxResult.getPublishable().filter((id) => !hasContentIdInIds(id, hiddenIds)),
+            publishableIds: publishableIds.filter((id) => !hasContentIdInIds(id, hiddenIds)),
             schedulable: minResult.isSchedulable(),
             ...pruneExclusions(allListedIds, dependantIds, requiredDependantIds, moreExcludedIds),
         });
