@@ -130,10 +130,6 @@ export class ContentServerEventsHandler {
         return changeItems.map((item: ContentServerChangeItem) => item.getPath());
     }
 
-    private extractNewContentPaths(changeItems: ContentServerChangeItem[]): ContentPath[] {
-        return changeItems.map((changeItem: ContentServerChangeItem) => changeItem.getNewPath());
-    }
-
     private extractContentIds(changeItems: ContentServerChangeItem[]): ContentId[] {
         return changeItems.map((item: ContentServerChangeItem) => item.getContentId());
     }

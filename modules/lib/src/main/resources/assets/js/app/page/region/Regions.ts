@@ -1,21 +1,22 @@
-import {ObjectHelper} from '@enonic/lib-admin-ui/ObjectHelper';
-import {type Equitable} from '@enonic/lib-admin-ui/Equitable';
-import {Region} from './Region';
-import {RegionAddedEvent} from './RegionAddedEvent';
-import {RegionRemovedEvent} from './RegionRemovedEvent';
-import {type RegionJson} from './RegionJson';
-import {type RegionDescriptor} from '../RegionDescriptor';
-import {type ComponentPath} from './ComponentPath';
-import {type ComponentAddedEvent} from './ComponentAddedEvent';
-import {ComponentRemovedEvent} from './ComponentRemovedEvent';
-import {type ComponentUpdatedEvent} from './ComponentUpdatedEvent';
-import {ComponentEventsHolder} from '../../wizard/page/ComponentEventsHolder';
-import {ComponentEventsWrapper} from '../../wizard/page/ComponentEventsWrapper';
-import {type ComponentAddedEventHandler, type ComponentRemovedEventHandler, type ComponentUpdatedEventHandler} from './Component';
+import { ObjectHelper } from '@enonic/lib-admin-ui/ObjectHelper';
+import { type Equitable } from '@enonic/lib-admin-ui/Equitable';
+import { Region } from './Region';
+import { RegionAddedEvent } from './RegionAddedEvent';
+import { type RegionJson } from './RegionJson';
+import { type RegionDescriptor } from '../RegionDescriptor';
+import { type ComponentPath } from './ComponentPath';
+import { type ComponentAddedEvent } from './ComponentAddedEvent';
+import { ComponentRemovedEvent } from './ComponentRemovedEvent';
+import { type ComponentUpdatedEvent } from './ComponentUpdatedEvent';
+import { ComponentEventsHolder } from '../../wizard/page/ComponentEventsHolder';
+import { ComponentEventsWrapper } from '../../wizard/page/ComponentEventsWrapper';
+import {
+    type ComponentAddedEventHandler,
+    type ComponentRemovedEventHandler,
+    type ComponentUpdatedEventHandler,
+} from './Component';
 
-export class Regions
-    implements Equitable {
-
+export class Regions implements Equitable {
     public static debug: boolean = false;
 
     private readonly regionByName: Map<string, Region> = new Map<string, Region>();
@@ -95,7 +96,6 @@ export class Regions
      * @param regionDescriptors
      */
     changeRegionsTo(regionDescriptors: RegionDescriptor[]) {
-
         // Remove regions not existing in regionDescriptors
         const regionsToRemove: Region[] = this.getRegions().filter((region: Region) => {
             return !regionDescriptors.some((regionDescriptor: RegionDescriptor) => {
@@ -119,7 +119,6 @@ export class Regions
     }
 
     public toJson(): RegionJson[] {
-
         const regionJsons: RegionJson[] = [];
         this.getRegions().forEach((region: Region) => {
             regionJsons.push(region.toJson());
@@ -128,7 +127,6 @@ export class Regions
     }
 
     equals(o: Equitable): boolean {
-
         if (!ObjectHelper.iFrameSafeInstanceOf(o, Regions)) {
             return false;
         }
@@ -161,15 +159,6 @@ export class Regions
         }
     }
 
-    private notifyRegionRemoved(regionPath: ComponentPath) {
-        const event: RegionRemovedEvent = new RegionRemovedEvent(regionPath);
-
-        if (Regions.debug) {
-            console.debug('Regions.notifyRegionRemoved: ' + event.getRegionPath().toString());
-        }
-
-    }
-
     notifyComponentAdded(event: ComponentAddedEvent): void {
         this.componentEventsHolder.notifyComponentAdded(event);
     }
@@ -188,7 +177,6 @@ export class Regions
 }
 
 export class RegionsBuilder {
-
     regions: Region[] = [];
 
     constructor(source?: Regions) {
