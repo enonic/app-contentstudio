@@ -84,8 +84,8 @@ function ScheduleInputs(): ReactElement {
     const expiresLabel = useI18n('field.expires');
     const nowLabel = useI18n('text.now');
     const fromInPastError = useI18n('field.schedule.invalid.from.past');
-    const toInPastError = useI18n('field.schedule.invalid.past');
-    const toNotAfterFromError = useI18n('field.schedule.invalid');
+    const toInPastError = useI18n('dialog.publication.schedule.invalid.past');
+    const toNotAfterFromError = useI18n('dialog.publication.schedule.invalid');
 
     // The errors are about the text typed in the inputs, so they go when the inputs go.
     useEffect(() => {
