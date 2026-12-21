@@ -293,20 +293,15 @@ export function getPublicationIncludedItems({
 }
 
 /**
- * The ids to publish without: the dependencies applied as excluded and the unticked items.
- * An unticked item that a ticked one requires is published all the same, so it is not among them.
+ * The ids to publish without: the dependencies applied as excluded and the unticked items,
+ * as the dependencies were resolved. The server still publishes an unticked item that a
+ * ticked one requires.
  */
 export function getPublicationExcludedIds({
     appliedExcludedDependantIds,
     excludedItemIds,
-    requiredDependantIds,
-}: Pick<
-    PublicationDialogStore,
-    'appliedExcludedDependantIds' | 'excludedItemIds' | 'requiredDependantIds'
->): ContentId[] {
-    const itemIds = excludedItemIds.filter((id) => !hasContentIdInIds(id, requiredDependantIds));
-
-    return [...appliedExcludedDependantIds, ...itemIds];
+}: Pick<PublicationDialogStore, 'appliedExcludedDependantIds' | 'excludedItemIds'>): ContentId[] {
+    return [...appliedExcludedDependantIds, ...excludedItemIds];
 }
 
 /** The ids listed besides the items: their descendants, then their dependencies. */

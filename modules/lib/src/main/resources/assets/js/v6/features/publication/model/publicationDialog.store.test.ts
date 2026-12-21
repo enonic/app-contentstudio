@@ -140,20 +140,9 @@ describe('publication dialog store', () => {
             const ids = getPublicationExcludedIds({
                 appliedExcludedDependantIds: toIds('a'),
                 excludedItemIds: toIds('main'),
-                requiredDependantIds: toIds('b'),
             });
 
             expect(ids.map(String)).toEqual(['a', 'main']);
-        });
-
-        it('should leave out an unticked item that is required', () => {
-            const ids = getPublicationExcludedIds({
-                appliedExcludedDependantIds: toIds('a'),
-                excludedItemIds: toIds('main', 'other'),
-                requiredDependantIds: toIds('main'),
-            });
-
-            expect(ids.map(String)).toEqual(['a', 'other']);
         });
     });
 

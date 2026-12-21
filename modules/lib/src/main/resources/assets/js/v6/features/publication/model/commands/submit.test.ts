@@ -141,7 +141,7 @@ describe('publication dialog submit commands', () => {
                 expect(params.excludeChildrenIds.map(String)).toEqual(['other']);
             });
 
-            it('should not publish without an unticked item that a ticked one requires', async () => {
+            it('should publish without an unticked item that a ticked one requires, as it was resolved', async () => {
                 $publicationDialog.set({
                     ...$publicationDialog.get(),
                     items: [createItem('main', 'Main'), createItem('other', 'Other')],
@@ -151,7 +151,7 @@ describe('publication dialog submit commands', () => {
 
                 await submitPublicationDialog();
 
-                expect(mockPublishContent.mock.calls[0][0].excludedIds.map(String)).toEqual(['d1']);
+                expect(mockPublishContent.mock.calls[0][0].excludedIds.map(String)).toEqual(['d1', 'main']);
             });
 
             it('should name the item published when a ticked one before it has nothing to publish', async () => {
