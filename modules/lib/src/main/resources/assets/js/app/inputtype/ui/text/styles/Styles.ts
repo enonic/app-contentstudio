@@ -1,8 +1,7 @@
-import {Style} from './Style';
-import {type StyleJson, type StylesJson} from './StylesDescriptor';
+import { Style } from './Style';
+import { type StyleJson, type StylesJson } from './StylesDescriptor';
 
 export class Styles {
-
     private static INSTANCES: Record<string, Styles> = {};
 
     // oxlint-disable-next-line no-unused-private-class-members -- read through Styles.INSTANCES
@@ -39,13 +38,13 @@ export class Styles {
         if (!Styles.INSTANCES[contentId]) {
             return [];
         }
-        return Styles.INSTANCES[contentId].styles.filter(style => style.isForImage());
+        return Styles.INSTANCES[contentId].styles.filter((style) => style.isForImage());
     }
 
     public static getForImageAsString(contentId: string): string[] {
         if (!Styles.INSTANCES[contentId]) {
             return [];
         }
-        return Styles.INSTANCES[contentId].styles.filter(style => style.isForImage()).map(style => style.getName());
+        return Styles.INSTANCES[contentId].styles.filter((style) => style.isForImage()).map((style) => style.getName());
     }
 }
