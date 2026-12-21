@@ -27,6 +27,7 @@ import { BrowsePage } from '../pages/browse/BrowsePage';
 import { setBrowseSidebarOpen } from '../pages/browse/model/browseSidebar.store';
 import { WizardPage } from '../pages/wizard/ui/WizardPage';
 import { BROWSE_MAIN_ID, PRIMARY_CONTENT_FOCUS_SELECTOR, WIZARD_MAIN_ID } from '../shared/lib/dom/mainContent';
+import { ConfirmDialogHost } from '../shared/ui/dialogs/ConfirmDialogHost';
 import { SkipToContent } from '../shared/ui/SkipToContent';
 
 const APP_NAME = 'App';
@@ -46,6 +47,7 @@ const App = (): ReactElement => {
                 onBeforeFocus={isWizard ? undefined : () => setBrowseSidebarOpen(false)}
             />
             {isWizard ? <WizardPage /> : <BrowsePage />}
+            <ConfirmDialogHost />
         </>
     );
 };
