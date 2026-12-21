@@ -11,8 +11,9 @@ const DependantsControls = require('./dependant.controls');
 const xpath = {
     container: `//div[contains(@role,'dialog') and @data-component='NewIssueDialogContent']`,
     dialogTitle: '//h2',
-    titleInput: "//div[descendant::div[contains(.,'Title')]]/following-sibling::div[1]//input[contains(@class,'text')]",
-    descriptionTextArea: "//div[descendant::div[text()='Description']]/following-sibling::div/textarea",
+    titleInput:
+        "//div[descendant::label[contains(.,'Title')]]/following-sibling::div[1]//input[contains(@class,'text')]",
+    descriptionTextArea: "//div[descendant::label[text()='Description']]/following-sibling::div/textarea",
     dependantList: "//ul[contains(@id,'PublishDialogDependantList')]",
     selectionItemByDisplayName: (text) =>
         `//div[contains(@id,'TogglableStatusSelectionItem') and descendant::span[contains(@class,'display-name') and text()='${text}']]`,

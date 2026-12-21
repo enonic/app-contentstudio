@@ -32,7 +32,7 @@
     "@enonic/lib-admin-ui": "link:.xp/dev/lib-admin-ui",
     "@enonic/lib-contentstudio": "link:.xp/dev/lib-contentstudio",
     "@enonic/page-editor": "2.0.3",
-    "@enonic/ui": "^1.7.1",
+    "@enonic/ui": "^1.8.0",
     "@enonic/ui-kit": "^0.8.0",
     "@enonic/ui-types": "^0.8.0",
     "@enonic/ui-utils": "^0.8.0",
