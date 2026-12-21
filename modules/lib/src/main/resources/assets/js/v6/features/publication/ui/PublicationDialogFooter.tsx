@@ -4,7 +4,7 @@
 import { Button, cn, Dialog, Stepper } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
 import { LoaderCircle } from 'lucide-react';
-import { type ReactElement } from 'react';
+import { type ReactElement, useEffect, useRef } from 'react';
 import { useI18n } from '../../../shared/lib/hooks/useI18n';
 import { submitPublicationDialog } from '../model/commands/submit';
 import { $publicationDialog, $publicationPublishableCount } from '../model/publicationDialog.store';
@@ -72,6 +72,8 @@ function SubmitButton(): ReactElement {
     const publishableCount = useStore($publicationPublishableCount);
     const isSubmitAllowed = useStore($isPublicationSubmitAllowed);
 
+    const ref = useRef<HTMLButtonElement>(null);
+
     const publishLabel = useI18n('action.publishNow');
     const publishCountLabel = useI18n('action.publishNowCount', publishableCount);
     const scheduleLabel = useI18n('dialog.publication.action.schedule');
@@ -86,9 +88,15 @@ function SubmitButton(): ReactElement {
 
     const isSending = submitting === 'request';
 
+    // "Next" goes when this button comes, and the focus it had with it.
+    useEffect(() => {
+        if (document.activeElement === document.body) ref.current?.focus();
+    }, []);
+
     return (
         <Dialog.Shortcut asChild>
             <Button
+                ref={ref}
                 size="lg"
                 variant="solid"
                 disabled={!isSubmitAllowed}

@@ -4,7 +4,7 @@
 import { Checkbox, Dialog, GridList } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
 import { CornerDownRight, LoaderCircle } from 'lucide-react';
-import { Fragment, type ReactElement } from 'react';
+import { Fragment, type ReactElement, useEffect, useRef } from 'react';
 import type { ContentSummary } from '../../../../../app/content/ContentSummary';
 import { useItemsWithUnpublishedChildren } from '../../../../entities/content';
 import { hasContentIdInIds } from '../../../../shared/lib/cms/content/ids';
@@ -81,8 +81,15 @@ export const PublicationItemsStep = (): ReactElement => {
     // ? shows only where that column is left out: below `md`.
     const { md: isStatusColumnShown } = useBreakpoints();
 
+    const statusRef = useRef<HTMLDivElement>(null);
+
     const dependenciesLabel = useI18n('dialog.dependencies');
     const allExcludedMessage = useI18n('dialog.dependencies.allExcluded');
+
+    // A button of the warnings goes while the list loads, and the focus it had with it.
+    useEffect(() => {
+        if (document.activeElement === document.body) statusRef.current?.focus();
+    }, [loading]);
 
     const hasDependencies = dependantIds.length > 0;
     const isOneItemIncluded = items.length - excludedItemIds.length === 1;
@@ -113,7 +120,7 @@ export const PublicationItemsStep = (): ReactElement => {
 
     return (
         <Dialog.StepContent step={STEP}>
-            <div className="sticky -top-2 z-1 -mx-2 -mt-2 px-2 pt-2 pb-5 bg-surface-neutral">
+            <div ref={statusRef} tabIndex={-1} className={STATUS_AREA_CLASS_NAME}>
                 {loading ? <LoadingEntry /> : <PublicationWarnings />}
             </div>
 
@@ -226,6 +233,9 @@ PublicationItemsStep.displayName = PUBLICATION_ITEMS_STEP_NAME;
 // ? The last two have one width each, so they line up down the items and the dependencies.
 
 const NO_ITEMS: readonly ContentSummary[] = [];
+
+// Takes the focus when a button in it goes, so it shows no ring of its own.
+const STATUS_AREA_CLASS_NAME = 'sticky -top-2 z-1 -mx-2 -mt-2 px-2 pt-2 pb-5 bg-surface-neutral outline-none';
 
 // Left out where the dialog is as wide as the screen: it has its own width from `md` up.
 const ITEM_STATUS_CELL_CLASS_NAME = 'w-32 shrink-0 max-md:hidden';
