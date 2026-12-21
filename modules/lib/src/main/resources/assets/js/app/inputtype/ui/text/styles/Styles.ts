@@ -5,7 +5,9 @@ export class Styles {
 
     private static INSTANCES: Record<string, Styles> = {};
 
+    // oxlint-disable-next-line no-unused-private-class-members -- read through Styles.INSTANCES
     private css: string[];
+    // oxlint-disable-next-line no-unused-private-class-members -- read through Styles.INSTANCES
     private styles: Style[];
 
     constructor(contentId: string, json: StylesJson) {

@@ -2,7 +2,6 @@ import {ObjectHelper} from '@enonic/lib-admin-ui/ObjectHelper';
 import {type Equitable} from '@enonic/lib-admin-ui/Equitable';
 import {Region} from './Region';
 import {RegionAddedEvent} from './RegionAddedEvent';
-import {RegionRemovedEvent} from './RegionRemovedEvent';
 import {type RegionJson} from './RegionJson';
 import {type RegionDescriptor} from '../RegionDescriptor';
 import {type ComponentPath} from './ComponentPath';
@@ -159,15 +158,6 @@ export class Regions
         if (Regions.debug) {
             console.debug('Regions.notifyRegionAdded: ' + event.getRegionPath().toString());
         }
-    }
-
-    private notifyRegionRemoved(regionPath: ComponentPath) {
-        const event: RegionRemovedEvent = new RegionRemovedEvent(regionPath);
-
-        if (Regions.debug) {
-            console.debug('Regions.notifyRegionRemoved: ' + event.getRegionPath().toString());
-        }
-
     }
 
     notifyComponentAdded(event: ComponentAddedEvent): void {

@@ -5,15 +5,11 @@ import { BasePublishAction } from './BasePublishAction';
 import type { ContentSummary } from '../../content/ContentSummary';
 
 export class RequestPublishAction extends BasePublishAction {
-    private wizard: ContentWizardPanel;
-
     constructor(wizard: ContentWizardPanel) {
         super({
             wizard,
             label: i18n('action.requestPublish'),
         });
-
-        this.wizard = wizard;
     }
 
     protected createPromptEvent(summary: ContentSummary[]): void {

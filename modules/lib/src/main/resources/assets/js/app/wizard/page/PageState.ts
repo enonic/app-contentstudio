@@ -52,8 +52,6 @@ export class PageState {
 
     private readonly pageEventsHolder: PageEventsHolder;
 
-    private readonly pageStateEventHandler: PageStateEventHandler;
-
     private componentAddedNotifier: ComponentAddedEventHandler;
 
     private componentRemovedNotifier: ComponentRemovedEventHandler;
@@ -64,7 +62,7 @@ export class PageState {
 
     private constructor() {
         this.pageEventsHolder = new PageEventsHolder();
-        this.pageStateEventHandler = new PageStateEventHandler(this.pageEventsHolder);
+        new PageStateEventHandler(this.pageEventsHolder);
         this.initListeners();
     }
 
@@ -93,6 +91,7 @@ export class PageState {
         return this.get().state;
     }
 
+    // oxlint-disable-next-line no-unused-private-class-members -- called through PageState.get()
     private setPage(page: Page): void {
         this.unListenPageComponentsEvents();
         this.unListenPageEvents();
@@ -398,16 +397,6 @@ export class PageStateEventHandler {
 
         if (item instanceof Component) {
             item.remove();
-        }
-    }
-
-    private resetComponent(path: ComponentPath): void {
-        const item: PageItem = PageState.getState().getComponentByPath(path);
-
-        if (item instanceof Component) {
-            item.reset();
-        } else if (item instanceof Region) {
-            item.empty();
         }
     }
 
