@@ -14,6 +14,7 @@ tasks.register( 'assembleTypes', Copy ) {
     from projectDir
     include '*.d.ts', 'package.json', 'README.md'
     into layout.buildDirectory.dir( 'types' )
+    inputs.property( 'version', project.version.toString() )
     filesMatching( 'package.json' ) {
         filter { line -> line.replaceAll( /"version":\s*"[^"]*"/, "\"version\": \"${project.version}\"" ) }
     }
