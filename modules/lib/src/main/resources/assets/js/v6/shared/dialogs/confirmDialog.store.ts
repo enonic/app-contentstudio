@@ -32,11 +32,12 @@ export function resolveConfirmDialog(confirmed: boolean): void {
  * A request that is still open resolves with `false`.
  */
 export function openConfirmDialog({ title, description }: ConfirmDialogRequest): Promise<boolean> {
-    resolveConfirmDialog(false);
+    const previous = resolveRequest;
 
     return new Promise((resolve) => {
         // ! Set before the store: a listener that resolves the request at once must find it.
         resolveRequest = resolve;
         $confirmDialog.set({ open: true, title, description });
+        previous?.(false);
     });
 }

@@ -48,6 +48,39 @@ describe('confirmDialog.store', () => {
         await expect(second).resolves.toBe(true);
     });
 
+    it('does not close the dialog when a new request replaces the open request', async () => {
+        const first = openConfirmDialog({ title: 'First' });
+        const states: boolean[] = [];
+        const unsubscribe = $confirmDialog.listen(({ open }) => states.push(open));
+
+        const second = openConfirmDialog({ title: 'Second' });
+        unsubscribe();
+
+        expect(states).toEqual([true]);
+        await expect(first).resolves.toBe(false);
+
+        resolveConfirmDialog(true);
+        await expect(second).resolves.toBe(true);
+    });
+
+    it('resolves a request that a listener opens while another request replaces the open request', async () => {
+        const first = openConfirmDialog({ title: 'First' });
+        let third: Promise<boolean> | undefined;
+        const unsubscribe = $confirmDialog.listen(({ title }) => {
+            if (title === 'Second' && third == null) third = openConfirmDialog({ title: 'Third' });
+        });
+
+        const second = openConfirmDialog({ title: 'Second' });
+        unsubscribe();
+
+        await expect(first).resolves.toBe(false);
+        await expect(second).resolves.toBe(false);
+        expect($confirmDialog.get()).toEqual({ open: true, title: 'Third', description: undefined });
+
+        resolveConfirmDialog(true);
+        await expect(third).resolves.toBe(true);
+    });
+
     it('resolves a request that a listener closes as soon as it opens', async () => {
         const unsubscribe = $confirmDialog.listen(({ open }) => {
             if (open) resolveConfirmDialog(false);
