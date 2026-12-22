@@ -110,17 +110,20 @@ export const ContentWizardTabs = ({ tabListAction }: ContentWizardTabsProps): Re
             </div>
 
             <TabContent value="content">
+                <h2 className="sr-only">{contentTypeDisplayName}</h2>
                 <ContentForm />
             </TabContent>
 
             {hasPage && (
                 <TabContent value="page">
+                    <h2 className="sr-only">{pageTabLabel}</h2>
                     <PageComponentsView showTitle />
                 </TabContent>
             )}
 
             {xDataTabs.map((tab) => (
                 <TabContent key={tab.name} value={tab.name}>
+                    <h2 className="sr-only">{tab.title}</h2>
                     <MixinView mixinName={tab.name} />
                 </TabContent>
             ))}
