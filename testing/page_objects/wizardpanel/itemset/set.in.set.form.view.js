@@ -3,10 +3,11 @@
  */
 const Page = require('../../page');
 const appConst = require('../../../libs/app_const');
-const {COMMON} = require('../../../libs/elements');
+const { COMMON } = require('../../../libs/elements');
 
 const xpath = {
-    contactInfoSetView: "//div[@data-component='ItemSetView' and child::div[@data-component='SetHeader']//span[text()='Contact Info']]",
+    contactInfoSetView:
+        "//div[@data-component='ItemSetView' and child::div[@data-component='SetHeader']//div[text()='Contact Info']]",
     // direct child axis skips occurrences of the nested 'Phone Numbers' set:
     contactInfoOccurrenceView: "/div[@data-component='SortableList']/div/div[@data-component='ItemSetOccurrenceView']",
     // the header label(primary) of an item set occurrence, the typed text or 'Contact Info' as the fallback:
@@ -14,10 +15,12 @@ const xpath = {
 };
 
 class SetInSetView extends Page {
-
     // 'Add' button of the 'Contact Info' item set, direct child axis skips the 'Add' button in the nested 'Phone Numbers' set:
     get addContactInfoButton() {
-        return xpath.contactInfoSetView + "/div[contains(@class,'justify-end')]/button[@data-component='Button' and @aria-label='Add']";
+        return (
+            xpath.contactInfoSetView +
+            "/div[contains(@class,'justify-end')]/button[@data-component='Button' and @aria-label='Add']"
+        );
     }
 
     get labelInput() {
@@ -52,7 +55,7 @@ class SetInSetView extends Page {
         return await this.pause(200);
     }
 
-    async clearLabelInput(){
+    async clearLabelInput() {
         await this.clearInputText(this.labelInput);
     }
 

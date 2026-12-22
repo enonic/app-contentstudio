@@ -8,7 +8,7 @@ const HtmlAreaForm = require('../htmlarea.form.panel');
 
 const xpath = {
     container:
-        "//div[@data-component='OptionSetView' and child::div[@data-component='SetHeader']//span[text()='Multi selection']]",
+        "//div[@data-component='OptionSetView' and child::div[@data-component='SetHeader']//div[text()='Multi selection']]",
     setHeader: "//div[@data-component='SetHeader']",
     multiOptionsView: "//div[@data-component='OptionSetOccurrenceBody']",
     // Bold label in the occurrence header, e.g. 'Option 2, Option 1' - lists the selected options:
@@ -53,7 +53,7 @@ class MultiSelectionOptionSet extends Page {
     }
 
     async getMultiSelectionTitle() {
-        let locator = xpath.container + xpath.setHeader + "//span[contains(@class,'font-semibold')]";
+        let locator = xpath.container + xpath.setHeader + "//div[contains(@class,'font-semibold')]";
         return await this.getText(locator);
     }
 
@@ -119,7 +119,7 @@ class MultiSelectionOptionSet extends Page {
     }
 
     async getMultiSelectionSubtitle() {
-        let locator = xpath.container + xpath.setHeader + "//span[contains(@class,'text-subtle')]";
+        let locator = xpath.container + xpath.setHeader + "/span[contains(@class,'text-subtle')]";
         return await this.getText(locator);
     }
 

@@ -23,7 +23,7 @@ const xpath = {
 class SingleSelectionOptionSet extends Page {
     constructor(label = 'Single selection') {
         super();
-        this._container = `//div[@data-component='OptionSetView' and child::div[@data-component='SetHeader']//span[text()='${label}']]`;
+        this._container = `//div[@data-component='OptionSetView' and child::div[@data-component='SetHeader']//div[text()='${label}']]`;
     }
 
     get container() {
@@ -162,12 +162,12 @@ class SingleSelectionOptionSet extends Page {
     }
 
     async getSingleSelectionTitle() {
-        let locator = this.container + xpath.setHeader + "//span[contains(@class,'font-semibold')]";
+        let locator = this.container + xpath.setHeader + "//div[contains(@class,'font-semibold')]";
         return await this.getText(locator);
     }
 
     async getSingleSelectionSubtitle() {
-        let locator = this.container + xpath.setHeader + "//span[contains(@class,'text-subtle')]";
+        let locator = this.container + xpath.setHeader + "/span[contains(@class,'text-subtle')]";
         return await this.getText(locator);
     }
 

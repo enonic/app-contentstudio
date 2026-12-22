@@ -8,7 +8,7 @@ const { COMMON } = require('../../libs/elements');
 const xpath = {
     stepForm: `//div[@data-component='ContentWizardTabs']`,
     parametersSet:
-        "//div[@data-component='ItemSetView' and child::div[@data-component='SetHeader']//span[text()='Parameters']]",
+        "//div[@data-component='ItemSetView' and child::div[@data-component='SetHeader']//div[text()='Parameters']]",
     parametersFormOccurrence: "//div[@data-component='ItemSetOccurrenceView']",
     parameterNameInput:
         "//div[@data-component='ItemSetOccurrenceView']" + COMMON.INPUTS.inputFieldByLabel('Name') + '//input',
@@ -44,7 +44,7 @@ class ShortcutForm extends Page {
         return (
             xpath.stepForm +
             xpath.parametersSet +
-            "//div[@data-component='SetHeader']//span[contains(@class,'text-subtle')]"
+            "//div[@data-component='SetHeader']/span[contains(@class,'text-subtle')]"
         );
     }
 
