@@ -7,14 +7,13 @@ const SingleSelectionOptionSet = require('../../optionset/single.selection.optio
 
 const xpath = {
     container: `//div[@data-component= 'ComponentInspectionPanel']`,
-    header: "//div[@data-component='SetHeader']//span[text()='Single selection']",
+    header: "//div[@data-component='SetHeader']//div[text()='Single selection']",
     option1NameInput: "//input[@aria-label='Name1']",
     option2NameInput: "//input[@aria-label='Name2']",
 };
 
 //Context Window, Inspect tab for Layout Component with cfg file
 class LayoutConfigInspectPanel extends LayoutInspectionPanel {
-
     get option1TextInput() {
         return xpath.container + xpath.option1NameInput;
     }
@@ -49,7 +48,7 @@ class LayoutConfigInspectPanel extends LayoutInspectionPanel {
         try {
             await this.waitForElementDisplayed(xpath.header, appConst.mediumTimeout);
         } catch (err) {
-            await this.handleError("Layout config inspect panel:", 'err_layout_config_inspect', err);
+            await this.handleError('Layout config inspect panel:', 'err_layout_config_inspect', err);
         }
     }
 
@@ -58,8 +57,6 @@ class LayoutConfigInspectPanel extends LayoutInspectionPanel {
         await this.waitForElementDisplayed(locator, appConst.mediumTimeout);
         await this.clickOnElement(locator);
     }
-
 }
 
 module.exports = LayoutConfigInspectPanel;
-

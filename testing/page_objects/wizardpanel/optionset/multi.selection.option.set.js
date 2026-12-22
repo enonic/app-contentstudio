@@ -5,13 +5,14 @@ const Page = require('../../page');
 const appConst = require('../../../libs/app_const');
 
 const xpath = {
-    container: "//div[@data-component='OptionSetView' and child::div[@data-component='SetHeader']//span[text()='Multi selection']]",
-    optionLabelLocator: option => `//div[@data-component='Checkbox' and descendant::span[text()='${option}']]//label`,
-    optionCheckboxLocator: option => `//div[@data-component='Checkbox' and descendant::span[text()='${option}']]//input[@type='checkbox']`,
+    container:
+        "//div[@data-component='OptionSetView' and child::div[@data-component='SetHeader']//div[text()='Multi selection']]",
+    optionLabelLocator: (option) => `//div[@data-component='Checkbox' and descendant::span[text()='${option}']]//label`,
+    optionCheckboxLocator: (option) =>
+        `//div[@data-component='Checkbox' and descendant::span[text()='${option}']]//input[@type='checkbox']`,
 };
 
 class MultiSelectionOptionSet extends Page {
-
     async clickOnOption(option) {
         let locator = xpath.container + xpath.optionLabelLocator(option);
         await this.waitForElementDisplayed(locator, appConst.mediumTimeout);

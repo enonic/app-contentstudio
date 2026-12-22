@@ -3,24 +3,29 @@
  */
 const Page = require('../../page');
 const appConst = require('../../../libs/app_const');
-const {COMMON, DROPDOWN} = require('../../../libs/elements');
+const { COMMON, DROPDOWN } = require('../../../libs/elements');
 
 const xpath = {
-    container: "//div[@data-component='OptionSetView' and child::div[@data-component='SetHeader']//span[text()='Single selection']]",
-    resetMenuItem: "//div[@data-component='ContextMenu.Content']//div[@data-component='ContextMenu.Item' and text()='Reset']",
+    container:
+        "//div[@data-component='OptionSetView' and child::div[@data-component='SetHeader']//div[text()='Single selection']]",
+    resetMenuItem:
+        "//div[@data-component='ContextMenu.Content']//div[@data-component='ContextMenu.Item' and text()='Reset']",
 };
 
 /**
  * Page Object for content with single-select option-sets with <expanded>true</expanded>
  */
 class SingleSelectionOptionSet extends Page {
-
     get option1TextInput() {
         return xpath.container + COMMON.INPUTS.inputFieldByLabel('option-1-name') + COMMON.INPUTS.INPUT;
     }
 
     get option2OptionsFilterInput() {
-        return xpath.container + COMMON.INPUTS.inputFieldByLabel('option-2-image-selector') + DROPDOWN.OPTION_FILTER_DATA_COMPONENT;
+        return (
+            xpath.container +
+            COMMON.INPUTS.inputFieldByLabel('option-2-image-selector') +
+            DROPDOWN.OPTION_FILTER_DATA_COMPONENT
+        );
     }
 
     waitForOption1TextInputDisplayed() {
@@ -47,7 +52,6 @@ class SingleSelectionOptionSet extends Page {
         return await this.getTextInInput(this.option1TextInput);
     }
 
-
     async selectOption(option) {
         try {
             let locator = xpath.container + COMMON.INPUTS.dataComponentRadioByLabel(option);
@@ -55,7 +59,7 @@ class SingleSelectionOptionSet extends Page {
             await this.clickOnElement(locator);
             return await this.pause(500);
         } catch (err) {
-            await this.handleError("Single Selection option set:", 'err_optionset', err);
+            await this.handleError('Single Selection option set:', 'err_optionset', err);
         }
     }
 }

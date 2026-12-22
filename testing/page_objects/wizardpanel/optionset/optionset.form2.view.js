@@ -8,7 +8,7 @@ const appConst = require('../../../libs/app_const');
 
 const xpath = {
     container:
-        "//div[@data-component='OptionSetView' and child::div[@data-component='SetHeader']//span[text()='Single selection']]",
+        "//div[@data-component='OptionSetView' and child::div[@data-component='SetHeader']//div[text()='Single selection']]",
     optionSetMoreMenuButton: "//div[@data-component='OptionSetOccurrenceView']//button[@aria-label='More actions']",
     resetMenuItem:
         "//div[@data-component='ContextMenu.Content']//div[@data-component='ContextMenu.Item' and text()='Reset']",
