@@ -29,6 +29,8 @@ export const MediaSelectorInput = (props: SelfManagedComponentProps<MediaSelecto
 
     return (
         <MediaSelector
+            aria-required={props.occurrences.minimumBreached(selection.length) || undefined}
+            aria-label={props.input.getLabel() || props.input.getName()}
             selection={selection}
             onSelectionChange={handleSelectionChange}
             canAdd={canAdd}

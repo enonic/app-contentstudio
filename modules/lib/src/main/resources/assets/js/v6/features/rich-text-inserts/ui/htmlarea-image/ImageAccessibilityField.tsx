@@ -1,5 +1,5 @@
-import { Input, RadioGroup } from '@enonic/ui';
-import { type ReactElement, useCallback } from 'react';
+import { Input, RadioGroup, RequiredFieldIndicator } from '@enonic/ui';
+import { type ReactElement, useCallback, useId } from 'react';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
 import { useHtmlAreaImageDialogContext } from './HtmlAreaImageDialogContext';
 
@@ -11,6 +11,7 @@ export const ImageAccessibilityField = (): ReactElement => {
         setAltText,
     } = useHtmlAreaImageDialogContext();
 
+    const labelId = useId();
     const accessibilityTitle = useI18n('dialog.image.accessibility.title');
     const decorativeLabel = useI18n('dialog.image.accessibility.decorative');
     const informativeLabel = useI18n('dialog.image.accessibility.informative');
@@ -30,6 +31,8 @@ export const ImageAccessibilityField = (): ReactElement => {
     return (
         <div className="flex flex-col gap-2">
             <RadioGroup.Root
+                aria-labelledby={labelId}
+                aria-required={true}
                 name="image-accessibility"
                 value={accessibility}
                 onValueChange={(value) => {
@@ -39,10 +42,10 @@ export const ImageAccessibilityField = (): ReactElement => {
                 errorMessage={accessibilityError}
                 required
             >
-                <label className="text-sm font-medium">
+                <div id={labelId} className="text-sm font-medium [overflow-wrap:anywhere]">
                     {accessibilityTitle}
-                    <span className="text-error"> *</span>
-                </label>
+                    <RequiredFieldIndicator />
+                </div>
                 <RadioGroup.Item value="decorative">
                     <RadioGroup.Indicator />
                     <span>{decorativeLabel}</span>
@@ -55,6 +58,8 @@ export const ImageAccessibilityField = (): ReactElement => {
 
             <div ref={scrollRef}>
                 <Input
+                    aria-label={altTextPlaceholder}
+                    aria-required={accessibility === 'informative' || undefined}
                     value={altText}
                     placeholder={altTextPlaceholder}
                     onChange={(event) => setAltText(event.currentTarget.value)}
