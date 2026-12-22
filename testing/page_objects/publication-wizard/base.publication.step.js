@@ -148,6 +148,32 @@ class BasePublicationStep extends Page {
         }
     }
 
+    // The button is replaced with the submit button in the last step:
+    async waitForNextButtonNotDisplayed() {
+        try {
+            return await this.waitForElementNotDisplayed(this.nextButton);
+        } catch (err) {
+            await this.handleError(
+                "Publication Wizard, 'Next' button should not be displayed",
+                'err_publication_wizard_next_btn_visible',
+                err,
+            );
+        }
+    }
+
+    async waitForPreviousButtonEnabled() {
+        try {
+            await this.waitForElementDisplayed(this.previousButton);
+            return await this.waitForElementEnabled(this.previousButton);
+        } catch (err) {
+            await this.handleError(
+                "Publication Wizard, 'Previous' button should be enabled",
+                'err_publication_wizard_previous_btn_enabled',
+                err,
+            );
+        }
+    }
+
     async waitForNextButtonDisabled() {
         try {
             await this.waitForElementDisplayed(this.nextButton);

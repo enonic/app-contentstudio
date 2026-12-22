@@ -126,6 +126,10 @@ class SummaryPublicationStep extends BasePublicationStep {
         return await this.waitForSubmitButtonDisabled(PUBLISH_NOW);
     }
 
+    async waitForPublishNowButtonNotDisplayed() {
+        return await this.waitForSubmitButtonNotDisplayed(PUBLISH_NOW);
+    }
+
     async clickOnPublishNowButton() {
         return await this.clickOnSubmitButton(PUBLISH_NOW);
     }
@@ -140,6 +144,10 @@ class SummaryPublicationStep extends BasePublicationStep {
 
     async waitForSchedulePublishButtonDisabled() {
         return await this.waitForSubmitButtonDisabled(SCHEDULE_PUBLISH);
+    }
+
+    async waitForSchedulePublishButtonNotDisplayed() {
+        return await this.waitForSubmitButtonNotDisplayed(SCHEDULE_PUBLISH);
     }
 
     async clickOnSchedulePublishButton() {
@@ -158,6 +166,10 @@ class SummaryPublicationStep extends BasePublicationStep {
         return await this.waitForSubmitButtonDisabled(REQUEST_PUBLISHING);
     }
 
+    async waitForRequestPublishingButtonNotDisplayed() {
+        return await this.waitForSubmitButtonNotDisplayed(REQUEST_PUBLISHING);
+    }
+
     async clickOnRequestPublishingButton() {
         return await this.clickOnSubmitButton(REQUEST_PUBLISHING);
     }
@@ -169,6 +181,18 @@ class SummaryPublicationStep extends BasePublicationStep {
             await this.handleError(
                 `Summary step, '${label}' button should be displayed`,
                 'err_summary_step_submit_btn',
+                err,
+            );
+        }
+    }
+
+    async waitForSubmitButtonNotDisplayed(label) {
+        try {
+            return await this.waitForElementNotDisplayed(this.submitButton(label));
+        } catch (err) {
+            await this.handleError(
+                `Summary step, '${label}' button should not be displayed`,
+                'err_summary_step_submit_btn_visible',
                 err,
             );
         }
