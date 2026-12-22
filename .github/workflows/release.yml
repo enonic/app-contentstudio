@@ -95,6 +95,10 @@ jobs:
 
   # A separate job: it runs once the app is in Artifactory, even if creating the GitHub release fails,
   # and a failed npm publish can be re-run alone without repeating the Artifactory publish.
+  # npm sets a trusted publisher only for an existing package, so the first version of
+  # @enonic-types/contentstudio is published by hand (`./gradlew :types:assembleTypes -Pversion=<v>`, then
+  # `npm publish --access public` in modules/types/build/types). Then add the trusted publisher on npmjs.com
+  # (enonic/app-contentstudio, release.yml) and release within two days, before that setup expires.
   publish_types:
     runs-on: ubuntu-latest
 

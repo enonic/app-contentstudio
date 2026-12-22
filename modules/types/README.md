@@ -29,4 +29,6 @@ export const get = (request: Request<{params: Params}>): Response<{body: CustomS
 };
 ```
 
+Do not name `params` in the input config `ids`, `query`, `start`, `count`, `contentId`, `repository` or `branch`. Content Studio sends its own values under these names, so the controller would get a `string[]` or lose the config value.
+
 `CustomSelectorServiceParams` types the deprecated `service` config, which gets no `contentId`, `repository` or `branch`.

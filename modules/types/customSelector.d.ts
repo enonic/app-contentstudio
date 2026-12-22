@@ -46,6 +46,8 @@ export type CustomSelectorContextParams = {
 /**
  * Params of a request to the extension of a CustomSelector input (`contentstudio.customselector`).
  * The `params` of the input config are sent too, and can be added with an intersection.
+ * Do not give config params the names of the params below: Content Studio sends its own values
+ * under those names, so the controller gets a `string[]` or loses the config value.
  *
  * @example Request<{params: CustomSelectorParams & {region?: string}}>
  */
