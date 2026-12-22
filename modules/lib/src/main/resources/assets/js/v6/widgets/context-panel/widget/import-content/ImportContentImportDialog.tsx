@@ -8,6 +8,7 @@ import { useI18n } from '../../../../shared/lib/hooks/useI18n';
 import { PathSelector } from '../../../../features/shared/selectors/path/PathSelector';
 import { createRootContent, ROOT_ID } from '../../../../features/shared/selectors/path/PathSelectorRoot';
 import { useDialogInitialFocus } from '../../../../shared/lib/hooks/useDialogInitialFocus';
+import { useImportBlocked } from './useImportBlocked';
 
 const IMPORT_CONTENT_IMPORT_DIALOG_NAME = 'ImportContentImportDialog';
 
@@ -39,6 +40,7 @@ export const ImportContentImportDialog = ({
     const keepLabel = useI18n('widget.import.import.dialog.keepPublishFirst');
     const resultNameLabel = useI18n('widget.import.export.dialog.result.name');
     const copyLabel = useI18n('field.contextPanel.details.sections.info.copy');
+    const blockedLabel = useI18n('widget.import.status.error.target');
 
     const initialId = content?.getContentId().toString() ?? ROOT_ID;
     const initialItem = useMemo(() => content ?? createRootContent(), [content]);
@@ -46,8 +48,11 @@ export const ImportContentImportDialog = ({
     const importButtonRef = useRef<HTMLButtonElement>(null);
 
     const [targetId, setTargetId] = useState<string | null>(initialId);
+    const [pickedItem, setPickedItem] = useState<ContentSummary | null>(null);
     const [keepPublishFirst, setKeepPublishFirst] = useState<boolean>(true);
     const [phase, setPhase] = useState<ImportPhase>({ kind: 'idle' });
+    const targetItem = targetId === initialId ? content : pickedItem;
+    const isImportBlocked = useImportBlocked(targetId === ROOT_ID ? null : targetItem);
 
     useEffect(() => {
         if (!open) return;
@@ -71,7 +76,7 @@ export const ImportContentImportDialog = ({
         async (event: FormEvent<HTMLFormElement>) => {
             event.preventDefault();
             if (phase.kind === 'loading') return;
-            if (!targetId) return;
+            if (!targetId || isImportBlocked) return;
             setPhase({ kind: 'loading' });
 
             const result = await importContent(targetId, exportName, { keepPublishFirst });
@@ -86,7 +91,7 @@ export const ImportContentImportDialog = ({
                 },
             );
         },
-        [phase.kind, targetId, exportName, keepPublishFirst, onSuccess],
+        [phase.kind, targetId, isImportBlocked, exportName, keepPublishFirst, onSuccess],
     );
 
     const handleOpenChange = useCallback(
@@ -143,7 +148,9 @@ export const ImportContentImportDialog = ({
                                         disabled={phase.kind === 'loading'}
                                         inputRef={inputRef}
                                         onSelectionChange={handleTargetChange}
+                                        onItemChange={setPickedItem}
                                     />
+                                    {isImportBlocked && <span className="text-sm text-error">{blockedLabel}</span>}
                                 </div>
                                 <label className="flex items-center gap-2 cursor-pointer">
                                     <Checkbox
@@ -165,7 +172,7 @@ export const ImportContentImportDialog = ({
                                         ref={importButtonRef}
                                         startIcon={phase.kind === 'loading' ? LoaderCircle : FolderInput}
                                         startIconClassName={phase.kind === 'loading' ? 'animate-spin' : undefined}
-                                        disabled={phase.kind === 'loading' || !targetId}
+                                        disabled={phase.kind === 'loading' || !targetId || isImportBlocked}
                                     />
                                 </Dialog.Shortcut>
                             </Dialog.Footer>
@@ -189,6 +196,7 @@ type ResultViewProps = {
 const ResultView = ({ result, exportName, nameLabel, copyLabel }: ResultViewProps): ReactElement => {
     const added = result.addedNodes?.length ?? 0;
     const updated = result.updatedNodes?.length ?? 0;
+    const errors = result.importErrors ?? [];
     const summary = i18n('widget.import.import.dialog.result.summary', added, updated);
 
     const copyExportName = (): void => {
@@ -214,6 +222,20 @@ const ResultView = ({ result, exportName, nameLabel, copyLabel }: ResultViewProp
                 </div>
             </div>
             <span className="text-sm text-subtle">{summary}</span>
+            {errors.length > 0 && (
+                <div role="alert" className="flex flex-col gap-1 text-sm text-error">
+                    <span className="font-semibold">
+                        {i18n('widget.import.import.dialog.result.errors', errors.length)}
+                    </span>
+                    <ul className="flex flex-col gap-1 max-h-60 overflow-y-auto pl-5">
+                        {errors.map((error, index) => (
+                            <li key={`${index}-${error.message}`} className="break-words">
+                                {error.message || error.exception}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
         </Dialog.Body>
     );
 };
