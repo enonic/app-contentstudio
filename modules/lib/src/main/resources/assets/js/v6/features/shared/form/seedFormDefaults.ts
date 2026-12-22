@@ -141,7 +141,7 @@ function readSelectedOptionNames(occurrence: PropertySet): string[] {
 // Mirrors the defaultValue memo in form2 InputField.tsx — keep in sync.
 function computeDefaultValue(input: Input, descriptor: InputTypeDescriptor, config: InputTypeConfig): Value {
     const raw = input.getInputTypeConfig()?.['default']?.[0]?.value;
-    if (raw == null) return descriptor.getValueType().newNullValue();
+    if (raw == null) return descriptor.createInitialValue?.(input) ?? descriptor.getValueType().newNullValue();
 
     const value = descriptor.createDefaultValue(raw);
     if (value.isNull()) return descriptor.getValueType().newNullValue();

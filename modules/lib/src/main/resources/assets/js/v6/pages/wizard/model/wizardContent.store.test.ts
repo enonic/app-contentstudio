@@ -842,6 +842,52 @@ describe('wizardContent.store', () => {
             expect($wizardHasChanges.get()).toBe(false);
         });
 
+        it('should snapshot a false checkbox value written on form mount as not-changed', async () => {
+            const content = createContent({ touched: true });
+            initializeWizardContentState(content, null, [], WorkflowState.READY);
+
+            const draftData = $wizardDraftData.get();
+            draftData.setProperty('flag', 0, ValueTypes.BOOLEAN.newBoolean(false));
+            notifyContentFormMounted();
+
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect($wizardSectionChanges.get().data).toBe(false);
+            expect($wizardHasChanges.get()).toBe(false);
+            expect($wizardDraftWorkflowState.get()).toBe(WorkflowState.READY);
+        });
+
+        it('should detect unchecking a default-checked checkbox after the snapshot', async () => {
+            const content = createContent();
+            initializeWizardContentState(content, null, [], WorkflowState.IN_PROGRESS);
+
+            const draftData = $wizardDraftData.get();
+            draftData.setProperty('flag', 0, ValueTypes.BOOLEAN.newBoolean(true));
+            notifyContentFormMounted();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect($wizardSectionChanges.get().data).toBe(false);
+
+            draftData.setProperty('flag', 0, ValueTypes.BOOLEAN.newBoolean(false));
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect($wizardSectionChanges.get().data).toBe(true);
+        });
+
+        it('should treat a false checkbox value written after the snapshot as a change', async () => {
+            const content = createContent({ touched: true });
+            initializeWizardContentState(content, null, [], WorkflowState.IN_PROGRESS);
+
+            notifyContentFormMounted();
+            await vi.advanceTimersByTimeAsync(0);
+
+            const draftData = $wizardDraftData.get();
+            draftData.setProperty('flag', 0, ValueTypes.BOOLEAN.newBoolean(false));
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect($wizardSectionChanges.get().data).toBe(true);
+        });
+
         it('should not swallow genuine user edit when no enrichment occurs', async () => {
             const data = new PropertyTree();
             data.setString('title', 0, 'Hello');
