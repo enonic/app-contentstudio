@@ -23,8 +23,6 @@ const PRELOAD_KEY = 'CUSTOM_SELECTOR_PRELOAD_KEY';
 const DEFAULT_SIZE = 10;
 const DEFAULT_DEBOUNCE = 300;
 
-type RequestParams = { [K in keyof CustomSelectorQueryParams]?: string | number | null };
-
 type useCustomSelectorOptions = {
     /** The config of the custom selector input type */
     config: CustomSelectorConfig;
@@ -207,9 +205,9 @@ export const useCustomSelector = ({
             projectId: projectIdRef.current,
             contentId: contentIdRef.current,
             requestParams: {
-                query: query || null,
-                start: startMap.get(key) || 0,
-                count: count || null,
+                query: query || undefined,
+                start: String(startMap.get(key) || 0),
+                count: count ? String(count) : undefined,
             },
         });
 
@@ -317,7 +315,7 @@ type BuildRequestUrlProps = {
     projectId: string;
     contentId: string;
     configParams: CustomSelectorConfig['params'];
-    requestParams: RequestParams;
+    requestParams: CustomSelectorQueryParams;
 };
 
 function buildRequestUrl({
