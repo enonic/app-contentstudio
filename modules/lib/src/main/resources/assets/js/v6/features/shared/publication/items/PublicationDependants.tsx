@@ -18,21 +18,31 @@ export type PublicationDependantsProps = {
     items: ContentSummary[];
     /** True when there is any dependency, listed or not. Without one nothing shows. */
     hasDependencies: boolean;
+    /** The unticked ones, applied or not: their rows show unticked. */
     excludedIds: ContentId[];
+    /** The ones something ticked cannot be published without: they cannot be unticked. */
     requiredIds: ContentId[];
     /** State of "All (N)". */
     selection: DependantsSelection;
     /** True when the toggle of the excluded ones is offered. */
     hasExcluded: boolean;
+    /** True when the excluded ones are listed: the toggle then offers to hide them. */
     showExcluded: boolean;
+    /** The dependencies are being resolved: nothing can be changed meanwhile. */
     loading: boolean;
+    /** Nothing can be ticked or unticked, e.g. the selection is not the user's to change. */
     disabled?: boolean;
+    /** More dependencies can be loaded past the listed ones. */
     hasMore: boolean;
     /** What stands in the way of publishing a dependency. Left out, the rows have no status column. */
     getBlockers?: (id: ContentId) => readonly PublishBlocker[];
+    /** Called with the dependency and its new state when its checkbox is ticked or unticked. */
     onIncludedChange: (id: ContentId, included: boolean) => void;
+    /** Called when "All (N)" is ticked or unticked. */
     onToggleAll: () => void;
+    /** Called when the toggle of the excluded ones is clicked. */
     onToggleExcluded: () => void;
+    /** Called when the list is scrolled to its end, to load more. */
     onEndReached: () => void;
 };
 

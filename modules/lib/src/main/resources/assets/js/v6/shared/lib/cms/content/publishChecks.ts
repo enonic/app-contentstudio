@@ -7,8 +7,11 @@ import { hasContentIdInIds } from './ids';
 
 /** The items that fail each check. One that is both invalid and in progress is invalid only. */
 export type PublishChecks = {
+    /** Do not pass validation. */
     invalidIds: ContentId[];
+    /** Valid, but not marked as ready. */
     inProgressIds: ContentId[];
+    /** The user has no permission to publish them. */
     notPublishableIds: ContentId[];
 };
 

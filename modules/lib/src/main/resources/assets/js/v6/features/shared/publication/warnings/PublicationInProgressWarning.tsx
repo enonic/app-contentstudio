@@ -9,10 +9,13 @@ import { StatusIcon } from '../../../../shared/ui/icons/StatusIcon';
 import { PublicationStatusEntry, PublicationStatusEntryButton } from './PublicationStatusEntry';
 
 export type PublicationInProgressWarningProps = {
+    /** How many items are in progress. */
     count: number;
     /** Whether some of the items can be unticked. */
     excludable: boolean;
+    /** Unticks the in progress items that can be unticked. */
     onExclude: () => void;
+    /** Marks the in progress items as ready. */
     onMarkAsReady: () => void;
 };
 

@@ -88,6 +88,7 @@ IssuePublishWarnings.displayName = ISSUE_PUBLISH_WARNINGS_NAME;
 // * Internal
 // *
 
+// Where the issue store keeps the items failing each check.
 const CHECK_IDS: Record<PublicationCheck, keyof PublishChecks> = {
     inProgress: 'inProgressIds',
     invalid: 'invalidIds',
@@ -100,6 +101,7 @@ const markAsReady = (): void => void markIssueDialogInProgressAsReady();
 
 const apply = (): void => void applyDraftIssueDialogDetailsSelection();
 
+// Resolves the items of the open issue again, though nothing of it changed.
 const retry = (): void => {
     const issue = $issueDialogDetailsIssue.get();
     if (issue) void loadIssueDialogItems(issue, { forceReload: true });

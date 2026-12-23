@@ -7,7 +7,9 @@ import { StatusIcon } from '../../../../shared/ui/icons/StatusIcon';
 import { PublicationStatusEntry, PublicationStatusEntryButton } from './PublicationStatusEntry';
 
 export type PublicationApplyWarningProps = {
+    /** Applies the selection on screen. */
     onApply: () => void;
+    /** Puts the selection on screen back to the applied one. */
     onCancel: () => void;
 };
 

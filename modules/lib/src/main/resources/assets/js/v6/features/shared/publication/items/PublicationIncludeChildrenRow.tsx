@@ -9,10 +9,13 @@ import { useI18n } from '../../../../shared/lib/hooks/useI18n';
 export type PublicationIncludeChildrenRowProps = {
     /** Id of the item the row is under. */
     itemId: string;
+    /** Ticked: the children of the item come along. */
     included: boolean;
+    /** The checkbox cannot be changed, e.g. while the item itself is unticked. */
     disabled: boolean;
     /** True when the row of the item starts with a checkbox: this one then starts past it. */
     indented?: boolean;
+    /** Called with the new state when the checkbox is ticked or unticked. */
     onIncludedChange: (included: boolean) => void;
 };
 

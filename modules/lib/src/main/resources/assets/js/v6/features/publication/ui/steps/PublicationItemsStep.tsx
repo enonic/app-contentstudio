@@ -181,16 +181,21 @@ const NO_ITEMS: readonly ContentSummary[] = [];
 const STATUS_AREA_CLASS_NAME = 'sticky -top-2 z-1 -mx-2 -mt-2 px-2 pt-2 pb-5 bg-surface-neutral outline-none';
 
 type ItemRowProps = {
+    /** One of the items the dialog was opened with. */
     item: ContentSummary;
+    /** Ticked: it is published. */
     included: boolean;
     /** True when a single item is ticked: that one stays so. */
     locked: boolean;
+    /** The dependencies are being resolved: nothing can be changed meanwhile. */
     loading: boolean;
     /** In the order they are shown. */
     blockers: readonly PublicationItemBlocker[];
     /** True where the status column shows: it says more than the badge on the icon, which goes. */
     badgeHidden: boolean;
+    /** True when "Include child items" shows under the item. */
     childrenOffered: boolean;
+    /** State of "Include child items". */
     childrenIncluded: boolean;
 };
 

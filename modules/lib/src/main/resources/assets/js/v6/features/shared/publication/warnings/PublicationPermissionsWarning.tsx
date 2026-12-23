@@ -7,9 +7,11 @@ import { StatusIcon } from '../../../../shared/ui/icons/StatusIcon';
 import { PublicationStatusEntry, PublicationStatusEntryButton } from './PublicationStatusEntry';
 
 export type PublicationPermissionsWarningProps = {
+    /** How many items the user has no permission to publish. */
     count: number;
     /** Whether some of the items can be unticked. */
     excludable: boolean;
+    /** Unticks those of them that can be unticked. */
     onExclude: () => void;
 };
 

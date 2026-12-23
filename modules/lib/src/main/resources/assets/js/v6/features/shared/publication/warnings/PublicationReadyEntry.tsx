@@ -8,7 +8,9 @@ import { StatusIcon } from '../../../../shared/ui/icons/StatusIcon';
 import { PublicationStatusEntry, PublicationStatusEntryButton } from './PublicationStatusEntry';
 
 export type PublicationReadyEntryProps = {
+    /** How many items have something to publish: more than one shows on the button. */
     publishableCount: number;
+    /** Publishes right away. Without it the entry has no button. */
     onPublishNow?: () => void;
 };
 

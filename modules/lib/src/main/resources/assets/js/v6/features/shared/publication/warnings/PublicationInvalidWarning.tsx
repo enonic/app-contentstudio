@@ -7,9 +7,11 @@ import { StatusIcon } from '../../../../shared/ui/icons/StatusIcon';
 import { PublicationStatusEntry, PublicationStatusEntryButton } from './PublicationStatusEntry';
 
 export type PublicationInvalidWarningProps = {
+    /** How many items are invalid. */
     count: number;
     /** Whether some of the items can be unticked. */
     excludable: boolean;
+    /** Unticks the invalid items that can be unticked. */
     onExclude: () => void;
 };
 

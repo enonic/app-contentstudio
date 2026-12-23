@@ -498,6 +498,7 @@ export const IssueDialogDetailsContent = (): ReactElement => {
         [issueData, debouncedUpdateItems, selectedItemIds],
     );
 
+    // What stands in the way of publishing a row. No permission always counts: the issue only publishes.
     const getBlockers = (id: ContentId): PublishBlocker[] => resolvePublishBlockers(id, rowChecks);
 
     const handleIncludeChildrenChange = useCallback((id: ContentId, includeChildren: boolean): void => {

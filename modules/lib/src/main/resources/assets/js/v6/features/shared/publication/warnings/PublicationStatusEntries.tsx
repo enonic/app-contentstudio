@@ -27,11 +27,17 @@ export type PublicationStatusEntriesProps = {
     counts: Record<PublicationCheck, number>;
     /** The checks with some item that can be unticked. */
     excludable: Record<PublicationCheck, boolean>;
+    /** How many items have something to publish. None, with no failing check, is told as such. */
     publishableCount: number;
+    /** Unticks the items failing the given check that can be unticked. */
     onExclude: (check: PublicationCheck) => void;
+    /** Marks the in progress items as ready. */
     onMarkAsReady: () => void;
+    /** Applies the selection on screen. */
     onApply: () => void;
+    /** Puts the selection on screen back to the applied one. */
     onCancel: () => void;
+    /** Resolves the dependencies again. */
     onRetry: () => void;
     /** Publishes right away. Without it the ready entry has no button. */
     onPublishNow?: () => void;

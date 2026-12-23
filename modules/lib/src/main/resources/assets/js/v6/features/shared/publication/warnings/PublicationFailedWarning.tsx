@@ -7,6 +7,7 @@ import { StatusIcon } from '../../../../shared/ui/icons/StatusIcon';
 import { PublicationStatusEntry, PublicationStatusEntryButton } from './PublicationStatusEntry';
 
 export type PublicationFailedWarningProps = {
+    /** Resolves the dependencies again. */
     onRetry: () => void;
 };
 

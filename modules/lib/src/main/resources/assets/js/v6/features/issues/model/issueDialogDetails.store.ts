@@ -1271,6 +1271,7 @@ type LoadIssueDialogCommentsOptions = {
     forceReload?: boolean;
 };
 
+// No failing check and nothing to publish: an issue not resolved yet, or one with no items.
 const NO_CHECKS: PublishChecks & Pick<IssueDialogDetailsStore, 'publishableCount' | 'rowChecks'> = {
     invalidIds: [],
     inProgressIds: [],

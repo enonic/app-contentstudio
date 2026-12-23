@@ -69,6 +69,7 @@ PublicationWarnings.displayName = PUBLICATION_WARNINGS_NAME;
 // * Internal
 // *
 
+// The command that unticks what fails each check.
 const EXCLUDE_COMMANDS: Record<PublicationCheck, () => void> = {
     inProgress: excludePublicationInProgress,
     invalid: excludePublicationInvalid,
