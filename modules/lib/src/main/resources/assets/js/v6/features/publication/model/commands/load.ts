@@ -18,6 +18,7 @@ import { $config } from '../../../../shared/config/config.store';
 import { pruneExcludedDependantIds } from '../../../../shared/lib/cms/content/dependantsSelection';
 import { groupDescendantsByRoot } from '../../../../shared/lib/cms/content/descendantGroups';
 import { hasContentIdInIds, uniqueIds } from '../../../../shared/lib/cms/content/ids';
+import { resolvePublishChecks } from '../../../../shared/lib/cms/content/publishChecks';
 import { createDebounce } from '../../../../shared/lib/timing/createDebounce';
 import {
     $publicationDialog,
@@ -109,7 +110,7 @@ export async function loadPublicationDialogData(): Promise<void> {
         const publishableIds = maxResult.getPublishable();
         const uncheckedIds = getPublicationRowlessItemIds(state).filter((id) => !hasContentIdInIds(id, publishableIds));
         const isChecked = (id: ContentId): boolean => !hasContentIdInIds(id, uncheckedIds);
-        const invalidIds = minResult.getInvalid().filter(isChecked);
+        const checks = resolvePublishChecks(minResult);
 
         // With "Publish tree" the descendants of the items are what is published, as the items
         // are: they are listed under their item. Otherwise they stay among the dependencies.
@@ -144,11 +145,9 @@ export async function loadPublicationDialogData(): Promise<void> {
             descendantWindow: Math.min(DEPENDANT_LOAD_SIZE, descendantIds.length),
             hiddenDependantIds: hiddenIds,
             requiredDependantIds,
-            invalidIds,
-            inProgressIds: minResult
-                .getInProgress()
-                .filter((id) => isChecked(id) && !hasContentIdInIds(id, invalidIds)),
-            notPublishableIds: minResult.getNotPublishable().filter(isChecked),
+            invalidIds: checks.invalidIds.filter(isChecked),
+            inProgressIds: checks.inProgressIds.filter(isChecked),
+            notPublishableIds: checks.notPublishableIds.filter(isChecked),
             rowChecks: resolveRowChecks(maxResult, excludedItemIds),
             publishableIds: publishableIds.filter((id) => !hasContentIdInIds(id, hiddenIds)),
             schedulable: minResult.isSchedulable(),
@@ -235,15 +234,14 @@ function resolveRowChecks(
 ): PublicationChecks {
     const { rowChecks } = $publicationDialog.get();
     const dependantIds = maxResult.getDependants();
-    const invalidIds = maxResult.getInvalid();
-    const inProgressIds = maxResult.getInProgress().filter((id) => !hasContentIdInIds(id, invalidIds));
+    const checks = resolvePublishChecks(maxResult);
     const isKept = (id: ContentId): boolean =>
         hasContentIdInIds(id, excludedItemIds) && !hasContentIdInIds(id, dependantIds);
 
     return {
-        invalidIds: [...invalidIds, ...rowChecks.invalidIds.filter(isKept)],
-        inProgressIds: [...inProgressIds, ...rowChecks.inProgressIds.filter(isKept)],
-        notPublishableIds: [...maxResult.getNotPublishable(), ...rowChecks.notPublishableIds.filter(isKept)],
+        invalidIds: [...checks.invalidIds, ...rowChecks.invalidIds.filter(isKept)],
+        inProgressIds: [...checks.inProgressIds, ...rowChecks.inProgressIds.filter(isKept)],
+        notPublishableIds: [...checks.notPublishableIds, ...rowChecks.notPublishableIds.filter(isKept)],
     };
 }
 

@@ -4,12 +4,15 @@
 import { type ReactElement } from 'react';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
 import { StatusIcon } from '../../../../shared/ui/icons/StatusIcon';
-import { loadPublicationDialogData } from '../../model/commands/load';
 import { PublicationStatusEntry, PublicationStatusEntryButton } from './PublicationStatusEntry';
+
+export type PublicationFailedWarningProps = {
+    onRetry: () => void;
+};
 
 const PUBLICATION_FAILED_WARNING_NAME = 'PublicationFailedWarning';
 
-export const PublicationFailedWarning = (): ReactElement => {
+export const PublicationFailedWarning = ({ onRetry }: PublicationFailedWarningProps): ReactElement => {
     const text = useI18n('dialog.statusBar.error.failed.text');
     const retryLabel = useI18n('action.retry');
 
@@ -19,7 +22,7 @@ export const PublicationFailedWarning = (): ReactElement => {
             <span className="text-sm font-semibold">{text}</span>
             <PublicationStatusEntryButton
                 className="[--color-ring-offset:var(--color-surface-error)]"
-                onClick={() => void loadPublicationDialogData()}
+                onClick={onRetry}
             >
                 {retryLabel}
             </PublicationStatusEntryButton>

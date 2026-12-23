@@ -3,7 +3,7 @@
 
 import { Checkbox, Dialog, GridList } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
-import { CornerDownRight, LoaderCircle } from 'lucide-react';
+import { CornerDownRight } from 'lucide-react';
 import { Fragment, type ReactElement, useEffect, useRef } from 'react';
 import type { ContentSummary } from '../../../../../app/content/ContentSummary';
 import { useItemsWithUnpublishedChildren } from '../../../../entities/content';
@@ -33,7 +33,6 @@ import {
     type PublicationDialogStep,
 } from '../../model/publicationDialog.store';
 import { PublicationItemStatus } from '../items/PublicationItemStatus';
-import { PublicationStatusEntry } from '../warnings/PublicationStatusEntry';
 import { PublicationWarnings } from '../warnings/PublicationWarnings';
 
 const PUBLICATION_ITEMS_STEP_NAME = 'PublicationItemsStep';
@@ -121,7 +120,7 @@ export const PublicationItemsStep = (): ReactElement => {
     return (
         <Dialog.StepContent step={STEP}>
             <div ref={statusRef} tabIndex={-1} className={STATUS_AREA_CLASS_NAME}>
-                {loading ? <LoadingEntry /> : <PublicationWarnings />}
+                <PublicationWarnings />
             </div>
 
             <SplitList>
@@ -271,17 +270,5 @@ function IncludeChildrenRow({ item, included, disabled }: IncludeChildrenRowProp
                 </GridList.Action>
             </GridList.Cell>
         </GridList.Row>
-    );
-}
-
-// Shown in place of the warnings while the dependencies are resolved.
-function LoadingEntry(): ReactElement {
-    const label = useI18n('dialog.statusBar.loading');
-
-    return (
-        <PublicationStatusEntry>
-            <LoaderCircle className="size-6 animate-spin text-subtle" />
-            <span className="text-sm font-semibold">{label}</span>
-        </PublicationStatusEntry>
     );
 }

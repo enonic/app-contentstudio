@@ -1,51 +1,84 @@
-// The warnings of the publication dialog's first step, or the ready entry when there
-// is none. Decides which ones show; each one lives in its own file in this folder.
+// The status area of the publication dialog's first step: the shared entries, told the
+// state of the dialog and wired to its commands.
 
 import { useStore } from '@nanostores/preact';
 import { type ReactElement } from 'react';
 import {
+    type PublicationCheck,
+    PublicationStatusEntries,
+} from '../../../shared/publication/warnings/PublicationStatusEntries';
+import {
+    excludePublicationInProgress,
+    excludePublicationInvalid,
+    excludePublicationNotPublishable,
+    markPublicationInProgressAsReady,
+} from '../../model/commands/checks';
+import { loadPublicationDialogData } from '../../model/commands/load';
+import { applyPublicationSelection, cancelPublicationSelection } from '../../model/commands/selection';
+import { publishPublicationItemsNow } from '../../model/commands/submit';
+import {
+    $isPublicationInProgressExcludable,
+    $isPublicationInvalidExcludable,
+    $isPublicationNotPublishableExcludable,
+    $isPublicationPublishNowShown,
     $isPublicationSelectionSynced,
-    $publicationCapability,
+    $publicationCheckCounts,
     $publicationDialog,
     $publicationPublishableCount,
 } from '../../model/publicationDialog.store';
-import { PublicationApplyWarning } from './PublicationApplyWarning';
-import { PublicationFailedWarning } from './PublicationFailedWarning';
-import { PublicationInProgressWarning } from './PublicationInProgressWarning';
-import { PublicationInvalidWarning } from './PublicationInvalidWarning';
-import { PublicationNothingToPublishWarning } from './PublicationNothingToPublishWarning';
-import { PublicationPermissionsWarning } from './PublicationPermissionsWarning';
-import { PublicationReadyEntry } from './PublicationReadyEntry';
 
 const PUBLICATION_WARNINGS_NAME = 'PublicationWarnings';
 
 export const PublicationWarnings = (): ReactElement => {
-    const { failed, inProgressIds, invalidIds, notPublishableIds } = useStore($publicationDialog, {
-        keys: ['failed', 'inProgressIds', 'invalidIds', 'notPublishableIds'],
-    });
-    const capability = useStore($publicationCapability);
+    const { loading, failed } = useStore($publicationDialog, { keys: ['loading', 'failed'] });
+    // A user who can only request publishing is not held back by what they cannot publish:
+    // that check counts nothing for them.
+    const counts = useStore($publicationCheckCounts);
+    const isInProgressExcludable = useStore($isPublicationInProgressExcludable);
+    const isInvalidExcludable = useStore($isPublicationInvalidExcludable);
+    const isNotPublishableExcludable = useStore($isPublicationNotPublishableExcludable);
     const isSelectionSynced = useStore($isPublicationSelectionSynced);
     const publishableCount = useStore($publicationPublishableCount);
+    const isPublishNowShown = useStore($isPublicationPublishNowShown);
 
-    const hasInProgress = inProgressIds.length > 0;
-    const hasInvalid = invalidIds.length > 0;
-    // A user who can only request publishing is not held back by what they cannot publish.
-    const hasNotPublishable = notPublishableIds.length > 0 && capability !== 'request';
-    const hasChecks = hasInProgress || hasInvalid || hasNotPublishable;
-
-    if (failed) return <PublicationFailedWarning />;
-    if (!isSelectionSynced) return <PublicationApplyWarning />;
-    if (!hasChecks && publishableCount === 0) return <PublicationNothingToPublishWarning />;
-    if (!hasChecks) return <PublicationReadyEntry />;
-
-    // The checks are about different items, so they show together.
     return (
-        <div data-component={PUBLICATION_WARNINGS_NAME} className="flex flex-col gap-2">
-            {hasInProgress && <PublicationInProgressWarning />}
-            {hasInvalid && <PublicationInvalidWarning />}
-            {hasNotPublishable && <PublicationPermissionsWarning />}
-        </div>
+        <PublicationStatusEntries
+            loading={loading}
+            failed={failed}
+            synced={isSelectionSynced}
+            counts={counts}
+            excludable={{
+                inProgress: isInProgressExcludable,
+                invalid: isInvalidExcludable,
+                notPublishable: isNotPublishableExcludable,
+            }}
+            publishableCount={publishableCount}
+            onExclude={excludeCheck}
+            onMarkAsReady={markAsReady}
+            onApply={applyPublicationSelection}
+            onCancel={cancelPublicationSelection}
+            onRetry={retry}
+            onPublishNow={isPublishNowShown ? publishNow : undefined}
+        />
     );
 };
 
 PublicationWarnings.displayName = PUBLICATION_WARNINGS_NAME;
+
+// *
+// * Internal
+// *
+
+const EXCLUDE_COMMANDS: Record<PublicationCheck, () => void> = {
+    inProgress: excludePublicationInProgress,
+    invalid: excludePublicationInvalid,
+    notPublishable: excludePublicationNotPublishable,
+};
+
+const excludeCheck = (check: PublicationCheck): void => EXCLUDE_COMMANDS[check]();
+
+const markAsReady = (): void => void markPublicationInProgressAsReady();
+
+const retry = (): void => void loadPublicationDialogData();
+
+const publishNow = (): void => void publishPublicationItemsNow();

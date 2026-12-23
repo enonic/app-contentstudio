@@ -15,6 +15,7 @@ import {
     hasHideableExcludedDependants,
 } from '../../../shared/lib/cms/content/dependantsSelection';
 import { hasContentIdInIds, isIdsEqual } from '../../../shared/lib/cms/content/ids';
+import { filterExcludableIds, type PublishChecks } from '../../../shared/lib/cms/content/publishChecks';
 import { isOnline } from '../../../shared/lib/cms/content/status';
 
 export const PUBLICATION_DIALOG_STEPS = ['items', 'publishing', 'summary'] as const;
@@ -32,11 +33,7 @@ export type PublicationCheckCounts = {
 };
 
 /** The items that fail each check. One that is both invalid and in progress is invalid only. */
-export type PublicationChecks = {
-    invalidIds: ContentId[];
-    inProgressIds: ContentId[];
-    notPublishableIds: ContentId[];
-};
+export type PublicationChecks = PublishChecks;
 
 /** What stands in the way of publishing one item. */
 export type PublicationItemBlocker = 'invalid' | 'in-progress' | 'no-permission';
@@ -336,9 +333,7 @@ export function getPublicationListedSummaries({
  * A main item never is.
  */
 export function getPublicationExcludableIds(ids: ContentId[], state: PublicationDialogStore): ContentId[] {
-    const listedIds = getPublicationListedIds(state);
-
-    return ids.filter((id) => hasContentIdInIds(id, listedIds) && !hasContentIdInIds(id, state.requiredDependantIds));
+    return filterExcludableIds(ids, getPublicationListedIds(state), state.requiredDependantIds);
 }
 
 /**
