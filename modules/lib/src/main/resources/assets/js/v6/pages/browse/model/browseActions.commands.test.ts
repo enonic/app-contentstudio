@@ -5,7 +5,6 @@ const mocks = vi.hoisted(() => ({
     enabled: true,
     openEditContentTab: vi.fn(),
     openNewIssueDialog: vi.fn(),
-    openRequestPublishDialog: vi.fn(),
     openSortDialog: vi.fn(),
     notifyWarning: vi.fn(),
 }));
@@ -20,10 +19,7 @@ vi.mock('../../../features/issues/model/newIssueDialog.store', () => ({
 }));
 vi.mock('../../../features/move/model/moveDialog.store', () => ({ openMoveDialog: vi.fn() }));
 vi.mock('../../../features/new-content/model/newContentDialog.store', () => ({ openNewContentDialog: vi.fn() }));
-vi.mock('../../../features/publish/model/publishDialog.commands', () => ({ openPublishDialog: vi.fn() }));
-vi.mock('../../../features/request-publish/model/requestPublishDialog.store', () => ({
-    openRequestPublishDialog: mocks.openRequestPublishDialog,
-}));
+vi.mock('../../../features/publication/model/commands/open', () => ({ openPublicationDialog: vi.fn() }));
 vi.mock('../../../features/sort/model/sortDialog.store', () => ({ openSortDialog: mocks.openSortDialog }));
 vi.mock('../../../features/unpublish/model/unpublishDialog.store', () => ({ openUnpublishDialog: vi.fn() }));
 vi.mock('../../../shared/i18n', () => ({ i18n: (key: string) => key }));
@@ -45,12 +41,6 @@ describe('executeBrowseAction', () => {
         mocks.items = [{ getId: () => 'a' }, { getId: () => 'b' }];
         mocks.enabled = true;
         vi.clearAllMocks();
-    });
-
-    it('opens the request publish dialog with the current items', () => {
-        executeBrowseAction('requestPublish');
-
-        expect(mocks.openRequestPublishDialog).toHaveBeenCalledExactlyOnceWith(mocks.items);
     });
 
     it('opens the new issue dialog with the current items', () => {

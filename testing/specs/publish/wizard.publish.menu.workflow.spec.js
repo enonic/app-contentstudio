@@ -1,5 +1,5 @@
 /**
- * Created on 29.07.2019.  updated on 13.07.2026
+ * Created on 29.07.2019.  updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
@@ -20,7 +20,7 @@ describe('wizard.publish.menu.workflow.spec - publishes and unpublishes single f
     let TEST_FOLDER;
     const NEW_DISPLAY_NAME = appConst.generateRandomName('new');
 
-    it(`GIVEN wizard for new folder is opened WHEN the name has been set in 'Rename' dialog AND display name input is empty THEN publish menu dropdown handle should be disabled AND 'Create issue' button should be displayed AND the content should be invalid`, async () => {
+    it(`GIVEN wizard for new folder is opened WHEN the name has been set in 'Rename' dialog AND display name input is empty THEN 'Publish' should be the default action AND only 'Create issue' menu item should be enabled AND the content should be invalid`, async () => {
         let contentWizard = new ContentWizard();
         let renameContentDialog = new RenameContentDialog();
         // 1. Open wizard for new folder:
@@ -33,14 +33,17 @@ describe('wizard.publish.menu.workflow.spec - publishes and unpublishes single f
         await renameContentDialog.waitForDialogClosed();
         // 3. The content should be automatically saved:
         await contentWizard.waitForNotificationMessage();
-        // 4. Click on dropdown handle and verify the menu items:
-        await contentWizard.waitForPublishMenuDropdownHandleDisabled();
-        await contentWizard.waitForCreateIssueButtonDisplayed();
-        await studioUtils.saveScreenshot('publish_menu_items2');
-        // 'Create issue' is the default action, the publish menu can not be expanded
-        // 5. The content should be invalid:
+        // 4. The content should be invalid:
         let isInvalid = await contentWizard.isContentInvalid();
         assert.ok(isInvalid, 'The content should be invalid');
+        // 5. 'Publish' is the default action, a publish request can be created for the invalid content in Publication Wizard:
+        await contentWizard.waitForPublishButtonDisplayed();
+        // 6. Click on dropdown handle and verify the menu items:
+        await contentWizard.openPublishMenu();
+        await studioUtils.saveScreenshot('publish_menu_invalid_content');
+        await contentWizard.waitForPublishMenuItemEnabled(appConst.PUBLISH_MENU.CREATE_ISSUE);
+        await contentWizard.waitForPublishMenuItemDisabled(appConst.PUBLISH_MENU.MARK_AS_READY);
+        await contentWizard.waitForPublishMenuItemDisabled(appConst.PUBLISH_MENU.PUBLISH_TREE);
     });
 
     it(`GIVEN 'Ready for publishing' folder is opened WHEN the folder has been published THEN 'Online' status should be displayed in the toolbar AND 'Unpublish' button gets visible`, async () => {
@@ -60,7 +63,7 @@ describe('wizard.publish.menu.workflow.spec - publishes and unpublishes single f
         await contentWizard.waitForUnpublishButtonDisplayed();
     });
 
-    it(`GIVEN existing 'published' folder is opened WHEN publish menu has been expanded THEN only 'Create issue' menu item should be enabled AND 'Publish', 'Publish tree', 'Request publishing', 'Mark as ready' should be disabled`, async () => {
+    it(`GIVEN existing 'published' folder is opened WHEN publish menu has been expanded THEN only 'Create issue' menu item should be enabled AND 'Publish', 'Publish tree', 'Mark as ready' should be disabled`, async () => {
         let contentWizard = new ContentWizard();
         // 1. Open the 'published' folder
         await studioUtils.selectAndOpenContentInWizard(TEST_FOLDER.displayName);
@@ -70,7 +73,6 @@ describe('wizard.publish.menu.workflow.spec - publishes and unpublishes single f
         // 3. Verify that only one menu item is enabled
         await contentWizard.waitForPublishMenuItemEnabled(appConst.PUBLISH_MENU.CREATE_ISSUE);
         await contentWizard.waitForPublishMenuItemDisabled(appConst.PUBLISH_MENU.PUBLISH_TREE);
-        await contentWizard.waitForPublishMenuItemDisabled(appConst.PUBLISH_MENU.REQUEST_PUBLISH);
         await contentWizard.waitForPublishMenuItemDisabled(appConst.PUBLISH_MENU.PUBLISH);
         await contentWizard.waitForPublishMenuItemDisabled(appConst.PUBLISH_MENU.MARK_AS_READY);
         // 4. Update the display name and save: the folder gets 'Modified' for the next tests
@@ -80,14 +82,13 @@ describe('wizard.publish.menu.workflow.spec - publishes and unpublishes single f
         await contentWizard.waitForNotificationMessage();
     });
 
-    it(`GIVEN existing 'modified' folder is opened WHEN publish menu has been expanded THEN 'Create issue', 'Request publishing', 'Unpublish' and 'Publish' menu items should be enabled`, async () => {
+    it(`GIVEN existing 'modified' folder is opened WHEN publish menu has been expanded THEN 'Create issue', 'Unpublish' and 'Publish' menu items should be enabled`, async () => {
         let contentWizard = new ContentWizard();
         await studioUtils.selectByDisplayNameAndOpenContent(NEW_DISPLAY_NAME);
         // Click on dropdown handle and open Publish Menu:
         await contentWizard.openPublishMenu();
         await studioUtils.saveScreenshot('publish_menu_items3');
         await contentWizard.waitForPublishMenuItemEnabled(appConst.PUBLISH_MENU.CREATE_ISSUE);
-        await contentWizard.waitForPublishMenuItemEnabled(appConst.PUBLISH_MENU.REQUEST_PUBLISH);
         await contentWizard.waitForPublishMenuItemEnabled(appConst.PUBLISH_MENU.UNPUBLISH);
         await contentWizard.waitForPublishMenuItemEnabled(appConst.PUBLISH_MENU.PUBLISH);
     });

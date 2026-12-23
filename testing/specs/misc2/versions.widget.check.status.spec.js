@@ -1,5 +1,5 @@
 /**
- * Created on 29.02.2020. updated on 26.08.2026
+ * Created on 29.02.2020. updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
@@ -9,7 +9,7 @@ const BrowseVersionsWidget = require('../../page_objects/browsepanel/detailspane
 const studioUtils = require('../../libs/studio.utils.js');
 const contentBuilder = require('../../libs/content.builder');
 const ContentWizard = require('../../page_objects/wizardpanel/content.wizard.panel');
-const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
+const ItemsPublicationStep = require('../../page_objects/publication-wizard/items.publication.step');
 const appConst = require('../../libs/app_const');
 
 describe('versions.widget.check.status.spec - check content status in Versions Panel`', function () {
@@ -77,17 +77,18 @@ describe('versions.widget.check.status.spec - check content status in Versions P
 
     it("GIVEN existing folder(Modified) is selected WHEN the content has been published THEN 'Online' status should be in the top item in Versions Widget", async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         let contentBrowseDetailsPanel = new ContentBrowseDetailsPanel();
         let browseVersionsWidget = new BrowseVersionsWidget();
         // 1. Select the folder and publish it:
         await studioUtils.findAndSelectItem(FOLDER.displayName);
         await contentBrowsePanel.hotKeyPublish();
-        await contentPublishDialog.waitForDialogOpened();
+        await itemsPublicationStep.waitForLoaded();
         // 2. Click on 'Mark as ready' button in the modal dialog:
-        await contentPublishDialog.clickOnMarkAsReadyButton();
+        await itemsPublicationStep.clickOnMarkAsReadyButton();
+        await itemsPublicationStep.waitForItemsResolved();
         // 3. Click on Publish now in the modal dialog:
-        await contentPublishDialog.clickOnPublishNowButton();
+        await itemsPublicationStep.clickOnPublishNowButton();
         await contentBrowsePanel.pause(500);
         // 4. Open version panel and verify status in the top version-item:
         await contentBrowsePanel.openContextWindow();

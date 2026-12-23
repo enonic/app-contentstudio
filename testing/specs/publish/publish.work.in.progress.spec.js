@@ -1,5 +1,5 @@
 /**
- * Created on 01.02.2021.  updated on 30.06.2026
+ * Created on 01.02.2021. updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
@@ -8,7 +8,7 @@ const studioUtils = require('../../libs/studio.utils.js');
 const contentBuilder = require('../../libs/content.builder');
 const ContentWizard = require('../../page_objects/wizardpanel/content.wizard.panel');
 const ConfirmValueDialog = require('../../page_objects/confirm.content.delete.dialog');
-const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
+const ItemsPublicationStep = require('../../page_objects/publication-wizard/items.publication.step');
 const ContentUnpublishDialog = require('../../page_objects/content.unpublish.dialog');
 const ContentBrowsePanel = require('../../page_objects/browsepanel/content.browse.panel');
 const PageComponentView = require('../../page_objects/wizardpanel/liveform/page.components.view');
@@ -31,7 +31,7 @@ describe('publish.work.in.progress.spec - publishes work in progress content', f
 
     it("GIVEN 'Work in progress' folder is opened WHEN 'Publish...' menu item has been pressed AND 'Mark as ready' menu item clicked THEN the content gets 'Ready for publishing'", async () => {
         let contentWizard = new ContentWizard();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         let displayName = contentBuilder.generateRandomName('folder');
         // 1. Add work in progress folder:
         TEST_FOLDER = contentBuilder.buildFolder(displayName);
@@ -39,31 +39,33 @@ describe('publish.work.in.progress.spec - publishes work in progress content', f
         await studioUtils.selectAndOpenContentInWizard(TEST_FOLDER.displayName);
         // 2. Expand Publish menu in wizard and select 'Publish...' menu item:
         await contentWizard.openPublishMenuSelectItem(appConst.PUBLISH_MENU.PUBLISH);
-        await contentPublishDialog.waitForDialogOpened();
-        // 3. Verify that Publish now button is disabled, because this content is work in progress:
-        await contentPublishDialog.waitForPublishNowButtonDisabled();
+        await itemsPublicationStep.waitForLoaded();
+        // 3. Verify that 'Publish now' button is not displayed, because this content is work in progress:
+        await itemsPublicationStep.waitForPublishNowButtonNotDisplayed();
         // 4. Click on 'Mark as Ready' button
-        await contentPublishDialog.clickOnMarkAsReadyButton();
+        await itemsPublicationStep.clickOnMarkAsReadyButton();
+        await itemsPublicationStep.waitForItemsResolved();
         // 5. Verify that 'Publish Now' button gets enabled:
-        await contentPublishDialog.waitForPublishNowButtonEnabled();
+        await itemsPublicationStep.waitForPublishNowButtonEnabled();
     });
 
     // Verifies that 'Confirm Value' dialog with the message "Enter 1 in the field and click Confirm" appears in site wizards:
     it(`GIVEN existing 'work in progress' site has been published in wizard WHEN Unpublish button has been pressed THEN 'Confirm Value' dialog with with '1' number is loaded`, async () => {
         let contentWizard = new ContentWizard();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         let confirmValueDialog = new ConfirmValueDialog();
         let unpublishDialog = new ContentUnpublishDialog();
         // 1. Open an existing site (work in progress)
         await studioUtils.selectAndOpenContentInWizard(SITE.displayName);
         await contentWizard.openPublishMenuSelectItem(appConst.PUBLISH_MENU.PUBLISH);
-        await contentPublishDialog.waitForDialogOpened();
+        await itemsPublicationStep.waitForLoaded();
         // 2. Click on 'Mark as ready' button:
-        await contentPublishDialog.clickOnMarkAsReadyButton();
+        await itemsPublicationStep.clickOnMarkAsReadyButton();
+        await itemsPublicationStep.waitForItemsResolved();
         // 3. Publish the site - click on 'Publish Now' button in the dialog:
-        await contentPublishDialog.clickOnPublishNowButton();
-        // wait for 'PublishDialog' dialog is closed:
-        await contentPublishDialog.waitForDialogClosed();
+        await itemsPublicationStep.clickOnPublishNowButton();
+        // wait for Publication Wizard is closed:
+        await itemsPublicationStep.waitForDialogClosed();
         await contentWizard.waitForNotificationMessage();
         // 4. Open Unpublish modal dialog:
         await contentWizard.openPublishMenuSelectItem(appConst.PUBLISH_MENU.UNPUBLISH);
@@ -86,17 +88,18 @@ describe('publish.work.in.progress.spec - publishes work in progress content', f
     });
 
     it(`GIVEN existing unpublished site is selected WHEN 'Publish...' button has been pressed AND Include children has been clicked THEN the site should be published`, async () => {
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         let contentBrowsePanel = new ContentBrowsePanel();
         // 1. Open an existing site (work in progress)
         await studioUtils.findAndSelectItem(SITE.displayName);
         await contentBrowsePanel.clickOnPublishButton();
-        await contentPublishDialog.waitForDialogOpened();
+        await itemsPublicationStep.waitForLoaded();
         // 2. Click on 'Include children' checkbox
-        await contentPublishDialog.clickOnIncludeChildrenCheckbox();
+        await itemsPublicationStep.clickOnIncludeChildrenCheckbox();
+        await itemsPublicationStep.waitForItemsResolved();
         // 3. Click on 'Publish Now' button
-        await contentPublishDialog.clickOnPublishNowButton();
-        await contentPublishDialog.waitForDialogClosed();
+        await itemsPublicationStep.clickOnPublishNowButton();
+        await itemsPublicationStep.waitForDialogClosed();
         let actualMessage = await contentBrowsePanel.waitForNotificationMessage();
         // 4. Verify that the status gets 'Published'
         await contentBrowsePanel.waitForStatus(SITE.displayName, appConst.CONTENT_STATUS.ONLINE);

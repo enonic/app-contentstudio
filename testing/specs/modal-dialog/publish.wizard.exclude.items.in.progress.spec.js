@@ -1,16 +1,15 @@
 /**
- * Created on 03.01.2023.  updated on 01.07.2026
+ * Created on 03.01.2023. updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
 const appConst = require('../../libs/app_const');
 const ContentBrowsePanel = require('../../page_objects/browsepanel/content.browse.panel');
 const studioUtils = require('../../libs/studio.utils.js');
-const contentBuilder = require("../../libs/content.builder");
-const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
+const contentBuilder = require('../../libs/content.builder');
+const ItemsPublicationStep = require('../../page_objects/publication-wizard/items.publication.step');
 
 describe('publish.wizard.exclude.items.in.progress.spec - tests for  Exclude items in progress', function () {
-
     this.timeout(appConst.SUITE_TIMEOUT);
     if (typeof browser === 'undefined') {
         webDriverHelper.setupBrowser();
@@ -18,130 +17,125 @@ describe('publish.wizard.exclude.items.in.progress.spec - tests for  Exclude ite
 
     let PARENT_FOLDER;
     let CHILD_FOLDER;
-    it(`Precondition: parent and child folders should be added`,
-        async () => {
-            let parentFolder = contentBuilder.generateRandomName('parent');
-            let childFolderName = contentBuilder.generateRandomName('child');
-            PARENT_FOLDER = contentBuilder.buildFolder(parentFolder);
-            CHILD_FOLDER = contentBuilder.buildFolder(childFolderName);
-            await studioUtils.doAddReadyFolder(PARENT_FOLDER);
-            await studioUtils.findAndSelectItem(PARENT_FOLDER.displayName);
-            await studioUtils.doAddFolder(CHILD_FOLDER);
-        });
+    it(`Precondition: parent and child folders should be added`, async () => {
+        let parentFolder = contentBuilder.generateRandomName('parent');
+        let childFolderName = contentBuilder.generateRandomName('child');
+        PARENT_FOLDER = contentBuilder.buildFolder(parentFolder);
+        CHILD_FOLDER = contentBuilder.buildFolder(childFolderName);
+        await studioUtils.doAddReadyFolder(PARENT_FOLDER);
+        await studioUtils.findAndSelectItem(PARENT_FOLDER.displayName);
+        await studioUtils.doAddFolder(CHILD_FOLDER);
+    });
 
     // verifies https://github.com/enonic/app-contentstudio/issues/5669
     // "Exclude" links in the Publishing wizard should only exclude dependent items #5669
-    it("WHEN 'Exclude items in progress' button has been pressed in the 'Publishing Wizard' THEN only dependent items should be excluded",
-        async () => {
-            let contentBrowsePanel = new ContentBrowsePanel();
-            let contentPublishDialog = new ContentPublishDialog();
-            // 1. Select the parent folder:
-            await studioUtils.findAndSelectItem(PARENT_FOLDER.displayName);
-            // 2. Click on the 'Publish Tree' menu item
-            await contentBrowsePanel.openPublishMenuSelectItem(appConst.PUBLISH_MENU.PUBLISH_TREE);
-            await contentPublishDialog.waitForDialogOpened();
-            // 3. Verify that number (2) is displayed for in-progress items
-            let actualResult = await contentPublishDialog.getNumberOfInProgressItems();
-            assert.equal(actualResult, '(1)', "(1) should be displayed in 'In progress' label");
-            // 4. Click on 'Exclude items in progress'
-            await contentPublishDialog.clickOnExcludeItemsInProgressButton();
-            await studioUtils.saveScreenshot('exclude_items_in_progress_clicked');
-            // 5. Verify that 'Exclude items in progress' button gets not visible
-            await contentPublishDialog.waitForExcludeItemsInProgressButtonNotDisplayed();
-            // 6. Verify that 'Hide excluded'  button is visible:
-            await contentPublishDialog.waitForHideExcludedItemsButtonDisplayed();
-            // 7.  Verify that 'Publish now' button remains enabled
-            await contentPublishDialog.waitForPublishNowButtonEnabled();
-            //await contentPublishDialog.markAsReadyButtonDisplayed();
-            // 8. 'Dependent block' should be visible:
-            await contentPublishDialog.waitForDependantsBlockDisplayed();
-            // one item should be present in the 'Dependent block':
-            let depItems = await contentPublishDialog.getDisplayNameInDependentItems();
-            assert.ok(depItems[0].includes(CHILD_FOLDER.displayName), "Expected dependent's display name should be present in the block");
-            assert.ok(depItems.length === 1, 'One dependent items should be present in the block');
-        });
+    it("WHEN 'Exclude' button has been pressed for items in progress in Publication Wizard THEN only the child item should be excluded", async () => {
+        let contentBrowsePanel = new ContentBrowsePanel();
+        let itemsPublicationStep = new ItemsPublicationStep();
+        // 1. Select the parent folder(ready for publishing):
+        await studioUtils.findAndSelectItem(PARENT_FOLDER.displayName);
+        // 2. Click on the 'Publish Tree' menu item, the child is displayed under its parent in the main list:
+        await contentBrowsePanel.openPublishMenuSelectItem(appConst.PUBLISH_MENU.PUBLISH_TREE);
+        await itemsPublicationStep.waitForLoaded();
+        // 3. Verify that number (1) is displayed for in-progress items
+        let actualResult = await itemsPublicationStep.getNumberOfInProgressItems();
+        assert.equal(actualResult, '(1)', "(1) should be displayed in 'In progress' label");
+        // 4. Click on 'Exclude' button, the selection is applied at once:
+        await itemsPublicationStep.clickOnExcludeItemsInProgressButton();
+        await itemsPublicationStep.waitForItemsResolved();
+        await studioUtils.saveScreenshot('exclude_items_in_progress_clicked');
+        // 5. Verify that 'Exclude' button gets not visible
+        await itemsPublicationStep.waitForExcludeItemsInProgressButtonNotDisplayed();
+        // 6. Verify that 'Publish now' button is enabled
+        await itemsPublicationStep.waitForPublishNowButtonEnabled();
+        // 7. 'Dependencies' block and 'Hide excluded' button should not be displayed for 'Publish tree':
+        await itemsPublicationStep.dependantsControls.waitForDependantsBlockNotDisplayed();
+        await itemsPublicationStep.dependantsControls.waitForHideExcludedItemsButtonNotDisplayed();
+        // 8. Both items remain in the main list, but only the child is unselected:
+        let items = await itemsPublicationStep.getMainItemsDisplayName();
+        assert.deepEqual(
+            items,
+            [PARENT_FOLDER.displayName, CHILD_FOLDER.displayName],
+            'Parent and child items should be displayed in the main list',
+        );
+        let isSelected = await itemsPublicationStep.isMainItemCheckboxSelected(CHILD_FOLDER.displayName);
+        assert.equal(isSelected, false, 'Checkbox for the child item should not be selected');
+        isSelected = await itemsPublicationStep.isMainItemCheckboxSelected(PARENT_FOLDER.displayName);
+        assert.ok(isSelected, 'Checkbox for the parent item should be selected');
+    });
 
+    it("GIVEN parent folder is ready for publishing AND Publication Wizard is opened WHEN checkbox for 'work in progress' child has been unselected THEN 'Publish now' button gets visible", async () => {
+        let contentBrowsePanel = new ContentBrowsePanel();
+        let itemsPublicationStep = new ItemsPublicationStep();
+        // 1. Select the parent folder(ready for publishing):
+        await studioUtils.findAndSelectItem(PARENT_FOLDER.displayName);
+        // 2. Click on the 'Publish Tree' menu item, the child is displayed under its parent in the main list:
+        await contentBrowsePanel.openPublishMenuSelectItem(appConst.PUBLISH_MENU.PUBLISH_TREE);
+        await itemsPublicationStep.waitForLoaded();
+        // 3. Verify that 'Publish now' button is not displayed, because of 'work in progress' child item:
+        await itemsPublicationStep.waitForPublishNowButtonNotDisplayed();
+        // 4. Unselect the checkbox for 'work in progress' child item:
+        await itemsPublicationStep.clickOnMainItemCheckbox(CHILD_FOLDER.displayName);
+        await itemsPublicationStep.dependantsControls.clickOnApplySelectionButton();
+        await itemsPublicationStep.waitForItemsResolved();
+        await studioUtils.saveScreenshot('publish_w_work_in_progress_unselected');
+        // 5. Verify that 'Publish now' button gets enabled after excluding 'work in progress' child item:
+        await itemsPublicationStep.waitForPublishNowButtonEnabled();
+        await itemsPublicationStep.waitForReadyForPublishingTextDisplayed();
+    });
 
-    it("GIVEN parent folder is ready for publishing AND Publish Wizard is opened WHEN checkbox for 'work in progress' item has been unselected THEN 'Publish now' button gets enabled",
-        async () => {
-            let contentBrowsePanel = new ContentBrowsePanel();
-            let contentPublishDialog = new ContentPublishDialog();
-            // 1. Select the parent folder then click on Mark as ready button:
-            await studioUtils.findAndSelectItem(PARENT_FOLDER.displayName);
-            // 2. Click on the 'Publish Tree' menu item
-            await contentBrowsePanel.openPublishMenuSelectItem(appConst.PUBLISH_MENU.PUBLISH_TREE);
-            await contentPublishDialog.waitForDialogOpened();
-            // 3. Verify that 'Publish now' button is disabled, because of 'work in progress' child item:
-            await contentPublishDialog.waitForPublishNowButtonDisabled();
-            // 4. Unselect the checkbox for 'work in progress' child item:
-            await contentPublishDialog.clickOnCheckboxInDependentItem(CHILD_FOLDER.displayName);
-            await contentPublishDialog.clickOnApplySelectionButton();
-            await studioUtils.saveScreenshot('publish_w_work_in_progress_unselected');
-            // 4. Verify that 'Publish Now' button gets enabled after excluding 'work in progress' child item:
-            await contentPublishDialog.waitForPublishNowButtonEnabled();
-            await contentPublishDialog.waitForHideExcludedItemsButtonDisplayed();
-            await contentPublishDialog.waitForReadyForPublishingTextDisplayed();
-        });
+    it("GIVEN 'work in progress' child is excluded in Publication Wizard WHEN its checkbox has been selected then 'Apply' has been pressed THEN 'Publish now' button gets hidden", async () => {
+        let contentBrowsePanel = new ContentBrowsePanel();
+        let itemsPublicationStep = new ItemsPublicationStep();
+        // 1. Select the parent folder(ready for publishing):
+        await studioUtils.findAndSelectItem(PARENT_FOLDER.displayName);
+        // 2. Click on the 'Publish Tree' menu item, the child is displayed under its parent in the main list:
+        await contentBrowsePanel.openPublishMenuSelectItem(appConst.PUBLISH_MENU.PUBLISH_TREE);
+        await itemsPublicationStep.waitForLoaded();
+        // 3. Unselect the checkbox for 'work in progress' child item:
+        await itemsPublicationStep.clickOnMainItemCheckbox(CHILD_FOLDER.displayName);
+        await itemsPublicationStep.dependantsControls.clickOnApplySelectionButton();
+        await itemsPublicationStep.waitForItemsResolved();
+        await itemsPublicationStep.waitForPublishNowButtonEnabled();
+        // 4. Select the checkbox for 'work in progress' child item again:
+        await itemsPublicationStep.clickOnMainItemCheckbox(CHILD_FOLDER.displayName);
+        // 5. 'Publish now' button should not be displayed while 'Apply' button is present
+        await itemsPublicationStep.dependantsControls.waitForApplySelectionButtonDisplayed();
+        await itemsPublicationStep.waitForPublishNowButtonNotDisplayed();
+        // 6. Click on 'Apply':
+        await itemsPublicationStep.dependantsControls.clickOnApplySelectionButton();
+        await itemsPublicationStep.waitForItemsResolved();
+        await studioUtils.saveScreenshot('publish_w_work_in_progress_selected');
+        // 7. Verify that 'Exclude' and 'Mark as ready' buttons are visible now
+        await itemsPublicationStep.waitForExcludeItemsInProgressButtonDisplayed();
+        await itemsPublicationStep.waitForMarkAsReadyButtonDisplayed();
+        // 8. 'Publish now' button should not be displayed after re-selecting the work in progress item:
+        await itemsPublicationStep.waitForPublishNowButtonNotDisplayed();
+    });
 
-    it("GIVEN Publish Wizard is opened WHEN checkbox for 'work in progress' item has been selected then 'Apply selection' has been pressed THEN 'Publish now' button gets disabled",
-        async () => {
-            let contentBrowsePanel = new ContentBrowsePanel();
-            let contentPublishDialog = new ContentPublishDialog();
-            // 1. Select the parent folder(ready for publishing):
-            await studioUtils.findAndSelectItem(PARENT_FOLDER.displayName);
-            // 2. Click on the 'Publish Tree' menu item
-            await contentBrowsePanel.openPublishMenuSelectItem(appConst.PUBLISH_MENU.PUBLISH_TREE);
-            await contentPublishDialog.waitForDialogOpened();
-            // 3. unselect the checkbox for 'ready for publishing' child item:
-            await contentPublishDialog.clickOnCheckboxInDependentItem(CHILD_FOLDER.displayName);
-            await contentPublishDialog.clickOnApplyButton();
-            // 4. Verify that 'Hide excluded' button remains visible
-            await contentPublishDialog.waitForHideExcludedItemsButtonDisplayed();
-            // 5. Select the checkbox for 'work in progress' child item:
-            await contentPublishDialog.clickOnCheckboxInDependentItem(CHILD_FOLDER.displayName);
-            // 6. 'Publish now' button should be disabled if Apply selection button is present
-            await contentPublishDialog.waitForPublishNowButtonDisabled();
-            // 7. Click on 'Apply selection':
-            await contentPublishDialog.clickOnApplyButton();
-            await studioUtils.saveScreenshot('publish_w_work_in_progress_selected');
-            // 8. Verify that 'Exclude items in progress' button should be visible now
-            await contentPublishDialog.waitForExcludeItemsInProgressButtonDisplayed();
-            // 9. 'Show Excluded' button gets hidden now:
-            await contentPublishDialog.waitForShowExcludedItemsButtonNotDisplayed();
-            // 10. 'Hide Excluded' button should not be visible:
-            await contentPublishDialog.waitForHideExcludedItemsButtonNotDisplayed();
-            // 11. 'Mark as ready' button gets visible:
-            await contentPublishDialog.markAsReadyButtonDisplayed();
-            // 12. 'Publish now' button should be disabled after re-selecting the work in progress item:
-            await contentPublishDialog.waitForPublishNowButtonDisabled();
-        });
-
-    it("GIVEN Publish Wizard is opened WHEN 'mark as ready' button has been pressed THEN the dependent item gets ready for publishing AND 'Publish now' button gets enabled",
-        async () => {
-            let contentBrowsePanel = new ContentBrowsePanel();
-            let contentPublishDialog = new ContentPublishDialog();
-            // 1. Select the parent folder(ready for publishing):
-            await studioUtils.findAndSelectItem(PARENT_FOLDER.displayName);
-            // 2. Click on the 'Publish Tree' menu item
-            await contentBrowsePanel.openPublishMenuSelectItem(appConst.PUBLISH_MENU.PUBLISH_TREE);
-            await contentPublishDialog.waitForDialogOpened();
-            // 3. Child item has been marked as ready:
-            await contentPublishDialog.clickOnMarkAsReadyButton();
-            await studioUtils.saveScreenshot('child_item_marked_as_ready');
-            // 4. Verify that 'Exclude items in progress' button gets not visible
-            await contentPublishDialog.waitForExcludeItemsInProgressButtonNotDisplayed();
-            // 5. 'Show Excluded' button should not be displayed:
-            await contentPublishDialog.waitForShowExcludedItemsButtonNotDisplayed();
-            await contentPublishDialog.waitForHideExcludedItemsButtonNotDisplayed();
-            // 6. 'Mark as ready' button gets not visible:
-            await contentPublishDialog.waitForMarkAsReadyButtonNotDisplayed();
-            // 7. 'Publish now' button gets enabled:
-            await contentPublishDialog.waitForPublishNowButtonEnabled();
-            // 8. 'All' checkbox remains visible and selected:
-            await contentPublishDialog.waitForAllDependantsCheckboxEnabled();
-            let isSelected = await contentPublishDialog.isAllDependantsCheckboxSelected();
-            assert.ok(isSelected, "'All' checkbox should be visible and selected");
-        });
+    it("GIVEN Publication Wizard is opened WHEN 'Mark as ready' button has been pressed THEN the child item gets 'Ready' AND 'Publish now' button gets enabled", async () => {
+        let contentBrowsePanel = new ContentBrowsePanel();
+        let itemsPublicationStep = new ItemsPublicationStep();
+        // 1. Select the parent folder(ready for publishing):
+        await studioUtils.findAndSelectItem(PARENT_FOLDER.displayName);
+        // 2. Click on the 'Publish Tree' menu item, the child is displayed under its parent in the main list:
+        await contentBrowsePanel.openPublishMenuSelectItem(appConst.PUBLISH_MENU.PUBLISH_TREE);
+        await itemsPublicationStep.waitForLoaded();
+        // 3. Child item has been marked as ready:
+        await itemsPublicationStep.clickOnMarkAsReadyButton();
+        await itemsPublicationStep.waitForItemsResolved();
+        await studioUtils.saveScreenshot('child_item_marked_as_ready');
+        // 4. Verify that 'Exclude' and 'Mark as ready' buttons get not visible
+        await itemsPublicationStep.waitForExcludeItemsInProgressButtonNotDisplayed();
+        await itemsPublicationStep.waitForMarkAsReadyButtonNotDisplayed();
+        // 5. 'Publish now' button gets enabled:
+        await itemsPublicationStep.waitForPublishNowButtonEnabled();
+        // 6. Checkbox for the child item remains selected and the item is 'Ready':
+        let isSelected = await itemsPublicationStep.isMainItemCheckboxSelected(CHILD_FOLDER.displayName);
+        assert.ok(isSelected, 'Checkbox for the child item should be selected');
+        let readiness = await itemsPublicationStep.getItemReadiness(CHILD_FOLDER.displayName);
+        assert.equal(readiness, 'Ready', "'Ready' should be displayed for the child item");
+    });
 
     beforeEach(() => studioUtils.navigateToContentStudioApp());
     afterEach(() => studioUtils.doCloseAllWindowTabsAndNavigateToHome());

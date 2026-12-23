@@ -1,5 +1,5 @@
 /**
- * Created on 11.06.2020. updated on 11.08.2026
+ * Created on 11.06.2020. updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
@@ -10,7 +10,7 @@ const ContentBrowsePanel = require('../../page_objects/browsepanel/content.brows
 const NewContentDialog = require('../../page_objects/browsepanel/new.content.dialog');
 const ContentWizard = require('../../page_objects/wizardpanel/content.wizard.panel');
 const PublishRequestDetailsDialog = require('../../page_objects/issue/publish.request.details.dialog');
-const CreateRequestPublishDialog = require('../../page_objects/issue/create.request.publish.dialog');
+const ItemsPublicationStep = require('../../page_objects/publication-wizard/items.publication.step');
 const contentBuilder = require('../../libs/content.builder');
 const appConst = require('../../libs/app_const');
 const projectUtils = require('../../libs/project.utils');
@@ -34,18 +34,29 @@ describe('project.author.spec - ui-tests for user with Author role', function ()
     const PROJECT_DISPLAY_NAME = studioUtils.generateRandomName('project');
     const FOLDER_NAME = studioUtils.generateRandomName('folder');
     let USER;
+    let ASSIGNEE;
     const PASSWORD = appConst.PASSWORD.MEDIUM;
     const CONTROLLER_NAME = appConst.CONTROLLER_NAME.MAIN_REGION;
     const SITE_NAME = contentBuilder.generateRandomName('site');
     let SITE;
 
-    it(`Precondition 1: new system user should be created`, async () => {
+    it(`Precondition 1: new system users (author and assignee) should be created`, async () => {
         //Do Log in with 'SU', navigate to 'cs' and create new user:
         await studioUtils.navigateToContentStudioApp();
         let userName = builder.generateRandomName('author');
         let roles = [appConst.SYSTEM_ROLES.ADMIN_CONSOLE];
         USER = builder.buildUser(userName, PASSWORD, builder.generateEmail(userName), roles);
         await studioUtils.createSystemUserViaApi(USER);
+        // An assignee is required for a publish request, the user should be able to publish in the project:
+        let assigneeName = contentBuilder.generateRandomName('assignee');
+        let assigneeRoles = [appConst.SYSTEM_ROLES.ADMIN_CONSOLE, appConst.SYSTEM_ROLES.CM_ADMIN];
+        ASSIGNEE = contentBuilder.buildUser(
+            assigneeName,
+            PASSWORD,
+            contentBuilder.generateEmail(assigneeName),
+            assigneeRoles,
+        );
+        await studioUtils.createSystemUserViaApi(ASSIGNEE);
         await studioUtils.doCloseAllWindowTabsAndNavigateToHome();
     });
 
@@ -181,54 +192,48 @@ describe('project.author.spec - ui-tests for user with Author role', function ()
     });
 
     // Verify that 'Author' can not publish content:
-    it("GIVEN user with 'Author' role is logged in WHEN existing folder has been marked as ready THEN Publish menu item should be disabled for an user with Author role", async () => {
+    it("GIVEN user with 'Author' role is logged in WHEN existing folder has been marked as ready in Publication Wizard THEN 'Publish now' button should not be displayed AND 'Next' button should be enabled", async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
-        let createRequestPublishDialog = new CreateRequestPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         // 1. Do log in with the user-author and navigate to Content Browse Panel:
         await studioUtils.navigateToContentStudioApp(USER.displayName, PASSWORD);
         await studioUtils.findAndSelectItem(FOLDER_NAME);
-        // 2. 'Request Publish...' is the default action for Author ('Mark as ready' is no longer offered in the browse toolbar),
-        // click on it and mark the folder as ready in the Request Publish dialog, then close the dialog:
-        await contentBrowsePanel.clickOnRequestPublishingButton();
-        await createRequestPublishDialog.waitForDialogLoaded();
-        await createRequestPublishDialog.clickOnMarkAsReadyButton();
-        await createRequestPublishDialog.waitForMarkAsReadyButtonNotDisplayed();
-        await createRequestPublishDialog.clickOnCloseButton();
+        // 2. 'Publish' is the default action for Author, it opens Publication Wizard for requesting as well.
+        // Click on it and mark the folder as ready in the dialog:
+        await studioUtils.openPublishDialogAndMarkAsReady();
         await studioUtils.saveScreenshot('project_author_6');
-        // 3. Open Publish Menu:
+        // 3. The folder is ready, but the author can only request publishing:
+        await itemsPublicationStep.waitForReadyForPublishingTextDisplayed();
+        await itemsPublicationStep.waitForPublishNowButtonNotDisplayed();
+        await itemsPublicationStep.waitForNextButtonEnabled();
+        await itemsPublicationStep.clickOnCloseButton();
+        await itemsPublicationStep.waitForDialogClosed();
+        // 4. Verify that 'Publish' is the default action and 'Create Issue' menu item is enabled for Author role:
+        await contentBrowsePanel.waitForPublishButtonVisible();
         await contentBrowsePanel.openPublishMenu();
         await studioUtils.saveScreenshot('project_author_7');
-        // 4. Verify that Create Issue and Request Publishing menu items are enabled for Author role:
         await contentBrowsePanel.waitForPublishMenuItemEnabled(appConst.PUBLISH_MENU.CREATE_ISSUE);
-        await contentBrowsePanel.waitForRequestPublishingButtonDisplayed();
     });
 
     // Verifies - issue#1920 User with author role - Last stage in publishing workflow for Project gives user option to "Publish Now"
     // https://github.com/enonic/app-contentstudio/issues/1920
     it("GIVEN user with 'Author' role is logged in WHEN existing folder has been selected and Publish Request has been created THEN 'Publish Now' button should be disabled on the last stage", async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
-        let createRequestPublishDialog = new CreateRequestPublishDialog();
         let publishRequestDetailsDialog = new PublishRequestDetailsDialog();
         let issueListDialog = new IssueListDialog();
         // 1. Do log in with the user-author and navigate to Content Browse Panel:
         await studioUtils.navigateToContentStudioApp(USER.displayName, PASSWORD);
-        // 2. Select the folder and open Request wizard:
+        // 2. Select the folder and create new request in Publication Wizard:
         await studioUtils.findAndSelectItem(FOLDER_NAME);
-        await contentBrowsePanel.clickOnRequestPublishingButton();
-        await createRequestPublishDialog.waitForDialogLoaded();
-        await createRequestPublishDialog.typeInTitleInput('author request');
-        // 3. Click on 'Create Request' button:
-        await createRequestPublishDialog.clickOnCreateRequestButton();
-        // 4. Verify that Create Request dialog closes:
-        await publishRequestDetailsDialog.waitForClosed();
+        await studioUtils.createPublishRequest('author request', ASSIGNEE.displayName);
         await contentBrowsePanel.waitForNotificationMessage();
-        // 5. Click on issue-button and open the request:
+        // 3. Click on issue-button and open the request:
         await contentBrowsePanel.clickOnShowIssuesListButton();
         await issueListDialog.waitForDialogOpened();
         await issueListDialog.clickOnIssue('author request');
-        // 6. Verify that 'Request Details' dialog is loaded:
+        // 4. Verify that 'Request Details' dialog is loaded:
         await publishRequestDetailsDialog.waitForTabLoaded();
-        // 7. Verify that 'Publish Now' button is disabled:
+        // 5. Verify that 'Publish Now' button is disabled:
         await studioUtils.saveScreenshot('project_author_8');
         await publishRequestDetailsDialog.waitForPublishNowButtonDisabled();
     });

@@ -1,5 +1,5 @@
 /**
- * Created on 18.02.2022  updated on 14.07.2026
+ * Created on 18.02.2022. updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
@@ -7,7 +7,9 @@ const appConst = require('../../libs/app_const');
 const studioUtils = require('../../libs/studio.utils.js');
 const contentBuilder = require('../../libs/content.builder');
 const ContentWizard = require('../../page_objects/wizardpanel/content.wizard.panel');
-const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
+const ItemsPublicationStep = require('../../page_objects/publication-wizard/items.publication.step');
+const PublishingPublicationStep = require('../../page_objects/publication-wizard/publishing.publication.step');
+const SummaryPublicationStep = require('../../page_objects/publication-wizard/summary.publication.step');
 const ContentBrowsePanel = require('../../page_objects/browsepanel/content.browse.panel');
 const ContentUnpublishDialog = require('../../page_objects/content.unpublish.dialog');
 const ContentItemPreviewPanel = require('../../page_objects/browsepanel/contentItem.preview.panel');
@@ -25,7 +27,9 @@ describe('Tests for dependent items in Unpublish dialog (for scheduled content)'
     // Scheduled content incorrectly shows "Published" status in preview toolbar #11051
     it(`WHEN existing site(include child items) has been scheduled THEN PUBLISHING SCHEDULED status should be displayed in the grid`, async () => {
         let contentWizard = new ContentWizard();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
+        let publishingPublicationStep = new PublishingPublicationStep();
+        let summaryPublicationStep = new SummaryPublicationStep();
         let contentBrowsePanel = new ContentBrowsePanel();
         let displayName = contentBuilder.generateRandomName('site');
         SITE = contentBuilder.buildSite(displayName, null, [appConst.APP_CONTENT_TYPES]);
@@ -34,20 +38,25 @@ describe('Tests for dependent items in Unpublish dialog (for scheduled content)'
         await studioUtils.findAndSelectItem(SITE.displayName);
         // 2. Open Publish Tree dialog
         await contentBrowsePanel.openPublishMenuSelectItem(appConst.PUBLISH_MENU.PUBLISH_TREE);
-        await contentPublishDialog.waitForDialogOpened();
-        // 3. Click on Add Schedule:
-        await contentPublishDialog.clickOnAddScheduleButton();
-        await contentPublishDialog.typeInOnlineFrom(DATE_TIME_IN_FUTURE);
+        await itemsPublicationStep.waitForLoaded();
+        // 3. Go to the 'Publishing' step, select 'Scheduled publish' and fill in 'Online from' and the required 'Description':
+        await itemsPublicationStep.clickOnNextButton();
+        await publishingPublicationStep.waitForLoaded();
+        await publishingPublicationStep.clickOnScheduledPublishCheckbox();
+        await publishingPublicationStep.typeInOnlineFrom(DATE_TIME_IN_FUTURE);
+        await publishingPublicationStep.typeTextInCommentInput('scheduled site');
         await studioUtils.saveScreenshot('scheduled_site_publish_dialog');
-        // 4. Press the 'Schedule' button in the dialog:
-        await contentPublishDialog.clickOnConfirmScheduleButton();
+        // 4. Go to the 'Summary' step and press 'Schedule publish' button:
+        await publishingPublicationStep.clickOnNextButton();
+        await summaryPublicationStep.waitForLoaded();
+        await summaryPublicationStep.clickOnSchedulePublishButton();
         let actualMessage = await contentWizard.waitForNotificationMessage();
         assert.equal(
             actualMessage,
-            appConst.NOTIFICATION_MESSAGES.TWO_ITEMS_PUBLISHED,
-            '2 items have been published. -  notification message should appear',
+            appConst.NOTIFICATION_MESSAGES.TWO_ITEMS_SCHEDULED,
+            '2 items have been scheduled. -  notification message should appear',
         );
-        await contentPublishDialog.waitForDialogClosed();
+        await summaryPublicationStep.waitForDialogClosed();
         await studioUtils.saveScreenshot('scheduled_site_status');
         // 5. Verify that status is 'Scheduled' in Browse Panel:
         let actualStatus = await contentBrowsePanel.getContentStatus(SITE.displayName);
@@ -93,9 +102,9 @@ describe('Tests for dependent items in Unpublish dialog (for scheduled content)'
 
     // verified https://github.com/enonic/app-contentstudio/issues/11052
     // TODO https://github.com/enonic/app-contentstudio/issues/11229
-    it.skip(`GIVEN existing scheduled site has been modified WHEN 'Publish' menu has been has been clicked THEN 'Update Scheduled' button should be displayed in the Publish Dialog`, async () => {
+    it.skip(`GIVEN existing scheduled site has been modified WHEN 'Publish' menu has been has been clicked AND the site has been marked as ready THEN 'Publish now' button should be displayed in Publication Wizard`, async () => {
         let contentWizard = new ContentWizard();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         // 1. Select and open the site:
         await studioUtils.selectAndOpenContentInWizard(SITE.displayName);
         // 2. Update the site - select the 'main region' controller:
@@ -107,24 +116,25 @@ describe('Tests for dependent items in Unpublish dialog (for scheduled content)'
         // 3. Click on 'Publish' menu item
         // verified  https://github.com/enonic/app-contentstudio/issues/11052
         await contentWizard.openPublishMenuSelectItem(appConst.PUBLISH_MENU.PUBLISH);
-        await contentPublishDialog.waitForDialogOpened();
-        // 4. Verify that 'Update Scheduled' button is disabled in the modal dialog: bug #11229
-        await contentPublishDialog.waitForUpdateScheduledButtonDisabled();
+        await itemsPublicationStep.waitForLoaded();
+        // 4. Verify that 'Publish now' button is not displayed, the site is 'Work in progress': bug #11229
+        await itemsPublicationStep.waitForPublishNowButtonNotDisplayed();
         // 5. Click on Mark as Ready button in the modal dialog:
-        await contentPublishDialog.clickOnMarkAsReadyButton();
+        await itemsPublicationStep.clickOnMarkAsReadyButton();
+        await itemsPublicationStep.waitForItemsResolved();
         await contentWizard.waitForNotificationMessage();
-        await studioUtils.saveScreenshot('update_scheduled_button_enabled');
+        await studioUtils.saveScreenshot('scheduled_site_marked_as_ready');
         // 6. Verify that 'Scheduled, Modified' status is displayed in the modal dialog:
-        let actualStatus = await contentPublishDialog.getContentStatus(SITE.displayName);
-        // 7. Verify that 'Update Scheduled' button gets enabled:
-        await contentPublishDialog.waitForUpdateScheduledButtonEnabled();
+        let actualStatus = await itemsPublicationStep.getContentStatus(SITE.displayName);
+        // 7. Verify that 'Publish now' button gets enabled:
+        await itemsPublicationStep.waitForPublishNowButtonEnabled();
         assert.strictEqual(
             actualStatus,
             appConst.CONTENT_STATUS.SCHEDULED_MODIFIED,
             'Scheduled, Modified status should be displayed in the dialog',
         );
-        // 8. Click on 'Update Scheduled' button in the modal dialog:
-        await contentPublishDialog.clickOnUpdateScheduledButton();
+        // 8. Click on 'Publish now' button in the modal dialog:
+        await itemsPublicationStep.clickOnPublishNowButton();
         // 9. Verify that Item published - notification message appears:
         let actualMessages = await contentWizard.waitForNotificationMessages();
         let expectedMessage = appConst.itemPublishedNotificationMessage(SITE.displayName);

@@ -1,5 +1,5 @@
 /**
- * Created on 03.01.2022 updated on 30.06.2026
+ * Created on 03.01.2022. updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../libs/WebDriverHelper');
@@ -8,9 +8,9 @@ const ContentWizard = require('../page_objects/wizardpanel/content.wizard.panel'
 const studioUtils = require('../libs/studio.utils.js');
 const contentBuilder = require('../libs/content.builder');
 const ContentBrowsePanel = require('../page_objects/browsepanel/content.browse.panel');
-const ContentPublishDialog = require('../page_objects/content.publish.dialog');
+const ItemsPublicationStep = require('../page_objects/publication-wizard/items.publication.step');
 
-describe('browse.panel.grid.context.menu.spec - tests for the context menu in the browse grid', function () {
+describe('browse.panel.grid.context.menu.spec - tests for availability of menu items in the context menu of the content grid', function () {
     this.timeout(appConst.SUITE_TIMEOUT);
     if (typeof browser === 'undefined') {
         webDriverHelper.setupBrowser();
@@ -18,9 +18,9 @@ describe('browse.panel.grid.context.menu.spec - tests for the context menu in th
     let TEST_FOLDER_1;
     let TEST_FOLDER_2;
 
-    it(`GIVEN new 'ready for publishing' folder is selected WHEN right click on the folder THEN 'New', 'Edit', 'Delete', 'Move', 'Duplicate', 'Publish', 'Sort' menu items should be enabled AND 'Preview' should be disabled`, async () => {
+    it(`GIVEN 'Ready for publishing' folder is selected WHEN the context menu has been opened THEN 'New', 'Edit', 'Delete', 'Duplicate', 'Move', 'Sort', 'Publish' menu items should be enabled AND 'Preview' should be disabled`, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
-        // 1. Add a new 'ready for publishing' folder and select it in the grid:
+        // 1. Add new 'Ready for publishing' folder and select it in the grid:
         let displayName = contentBuilder.generateRandomName('folder');
         TEST_FOLDER_1 = contentBuilder.buildFolder(displayName);
         await studioUtils.doAddReadyFolderByApi(TEST_FOLDER_1);
@@ -41,9 +41,9 @@ describe('browse.panel.grid.context.menu.spec - tests for the context menu in th
         await contentBrowsePanel.waitForContextMenuItemEnabled(appConst.GRID_CONTEXT_MENU.SORT);
     });
 
-    it(`GIVEN two folders are selected WHEN right click on one of the selected folders THEN 'New', 'Sort', 'Preview' menu items should be disabled AND 'Delete', 'Edit', 'Move', 'Publish', 'Duplicate' should be enabled`, async () => {
+    it(`GIVEN two folders are selected WHEN the context menu has been opened THEN 'New', 'Sort', 'Preview' menu items should be disabled AND 'Edit', 'Delete', 'Duplicate', 'Move', 'Publish' should be enabled`, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
-        // 1. Add the second folder ('work in progress'), then select both folders:
+        // 1. Add the second folder ('Work in progress'), then select both folders:
         let displayName = contentBuilder.generateRandomName('folder');
         TEST_FOLDER_2 = contentBuilder.buildFolder(displayName);
         await studioUtils.doAddFolderByApi(TEST_FOLDER_2);
@@ -65,18 +65,18 @@ describe('browse.panel.grid.context.menu.spec - tests for the context menu in th
         await contentBrowsePanel.waitForContextMenuItemDisabled(appConst.GRID_CONTEXT_MENU.PREVIEW);
     });
 
-    it(`GIVEN 'ready for publishing' folder has been published via the context menu WHEN right click on the folder THEN 'Unpublish' menu item should be enabled AND 'Publish' menu item should not be displayed`, async () => {
+    it(`GIVEN Publication Wizard has been opened via the context menu WHEN the folder has been published THEN 'Unpublish' menu item should be enabled AND 'Publish' should not be displayed in the context menu`, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
-        let contentPublishDialog = new ContentPublishDialog();
-        // 1. Select the 'ready for publishing' folder:
+        let itemsPublicationStep = new ItemsPublicationStep();
+        // 1. Select the 'Ready for publishing' folder:
         await studioUtils.findContentAndClickCheckBox(TEST_FOLDER_1.displayName);
-        // 2. Do right click on the selected folder and click on 'Publish' menu item:
+        // 2. Do right click on the selected folder and click on 'Publish' menu item, Publication Wizard should be loaded:
         await contentBrowsePanel.rightClickOnItemByDisplayName(TEST_FOLDER_1.displayName);
         await contentBrowsePanel.clickOnMenuItem(appConst.GRID_CONTEXT_MENU.PUBLISH);
-        await contentPublishDialog.waitForDialogOpened();
-        // 3. Click on 'Publish Now' button and wait for the notification message:
-        await contentPublishDialog.clickOnPublishNowButton();
-        await contentPublishDialog.waitForDialogClosed();
+        await itemsPublicationStep.waitForLoaded();
+        // 3. Click on 'Publish now' button in the 'Items' step and wait for the notification message:
+        await itemsPublicationStep.clickOnPublishNowButton();
+        await itemsPublicationStep.waitForDialogClosed();
         let msg = await contentBrowsePanel.waitForNotificationMessage();
         await contentBrowsePanel.pause(400);
         // 4. Do right click on the published folder:
@@ -88,9 +88,9 @@ describe('browse.panel.grid.context.menu.spec - tests for the context menu in th
         await contentBrowsePanel.waitForContextMenuItemNotDisplayed(appConst.GRID_CONTEXT_MENU.PUBLISH);
     });
 
-    it(`GIVEN one published and one new folders are selected WHEN right click on one of the selected folders THEN 'Publish' and 'Unpublish' menu items should be enabled`, async () => {
+    it(`GIVEN published and 'Work in progress' folders are selected WHEN the context menu has been opened THEN both 'Publish' and 'Unpublish' menu items should be enabled`, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
-        // 1. Select the published folder and the new folder:
+        // 1. Select the published folder and the 'Work in progress' folder:
         await studioUtils.findContentAndClickCheckBox(TEST_FOLDER_1.displayName);
         await studioUtils.findContentAndClickCheckBox(TEST_FOLDER_2.displayName);
         // 2. Do right click on the folder that was filtered last, only this row is displayed in the grid:
@@ -101,7 +101,7 @@ describe('browse.panel.grid.context.menu.spec - tests for the context menu in th
         await contentBrowsePanel.waitForContextMenuItemEnabled(appConst.GRID_CONTEXT_MENU.UNPUBLISH);
     });
 
-    it(`GIVEN existing folder is selected WHEN 'Edit' menu item has been clicked in the context menu THEN the folder should be opened in the wizard in the new browser tab`, async () => {
+    it(`GIVEN the context menu is opened for a folder WHEN 'Edit' menu item has been clicked THEN the folder should be opened in the wizard in a new browser tab`, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
         // 1. Select the folder:
         await studioUtils.findContentAndClickCheckBox(TEST_FOLDER_1.displayName);
@@ -109,7 +109,7 @@ describe('browse.panel.grid.context.menu.spec - tests for the context menu in th
         await contentBrowsePanel.rightClickOnItemByDisplayName(TEST_FOLDER_1.displayName);
         await contentBrowsePanel.clickOnMenuItem(appConst.GRID_CONTEXT_MENU.EDIT);
         await contentBrowsePanel.pause(1000);
-        // 3. Switch to the new browser tab:
+        // 3. Switch to the new browser tab with the wizard:
         await studioUtils.doSwitchToNextTab();
         // 4. Verify that the folder is opened in the wizard:
         await studioUtils.saveScreenshot('folder-context-menu-5');
@@ -122,7 +122,7 @@ describe('browse.panel.grid.context.menu.spec - tests for the context menu in th
         );
     });
 
-    it(`GIVEN existing image is selected WHEN right click on the image THEN 'New', 'Sort' menu items should be disabled AND 'Preview' menu item should be enabled`, async () => {
+    it(`GIVEN an image is selected WHEN the context menu has been opened THEN 'New', 'Sort' menu items should be disabled AND 'Preview' should be enabled`, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
         // 1. Select an image:
         await studioUtils.findAndSelectItem(appConst.TEST_IMAGES.RENAULT);

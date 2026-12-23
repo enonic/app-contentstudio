@@ -1,5 +1,5 @@
 /**
- * Created on 11.08.2022  updated on 13.06.2026
+ * Created on 11.08.2022. updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
@@ -9,7 +9,7 @@ const contentBuilder = require('../../libs/content.builder');
 const ContentWizard = require('../../page_objects/wizardpanel/content.wizard.panel');
 const ContentBrowsePanel = require('../../page_objects/browsepanel/content.browse.panel');
 const PageComponentView = require('../../page_objects/wizardpanel/liveform/page.components.view');
-const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
+const ItemsPublicationStep = require('../../page_objects/publication-wizard/items.publication.step');
 const TextComponentInspectionPanel = require('../../page_objects/wizardpanel/liveform/inspection/text.component.inspect.panel');
 
 describe("insert.component.workflow.spec - insert a component and click on 'Mark as ready button'", function () {
@@ -33,7 +33,7 @@ describe("insert.component.workflow.spec - insert a component and click on 'Mark
         let textComponentInspectionPanel = new TextComponentInspectionPanel();
         let contentWizard = new ContentWizard();
         let contentBrowsePanel = new ContentBrowsePanel();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         // 1. Open an existing site (work in progress)
         await studioUtils.selectAndOpenContentInWizard(SITE.displayName);
         // 2. Click on minimize-toggle, expand Live Edit and open Page Component modal dialog:
@@ -53,7 +53,7 @@ describe("insert.component.workflow.spec - insert a component and click on 'Mark
         let actualMessage = await contentWizard.waitForNotificationMessage();
         assert.equal(actualMessage, expectedMessage, 'Item is marked as ready - this message should appear');
         // Publish Wizard loads automatically , close it :
-        await contentPublishDialog.clickOnCloseButton();
+        await itemsPublicationStep.clickOnCloseButton();
         await studioUtils.saveScreenshot('text_component_mark_as_ready_pressed');
         // 5. Verify the workflow state get 'Ready for publishing'
         let actualWorkflow = await contentWizard.getContentWorkflowState();

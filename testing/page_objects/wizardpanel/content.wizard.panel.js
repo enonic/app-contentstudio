@@ -7,15 +7,14 @@ const appConst = require('../../libs/app_const');
 const ContentStepForm = require('./content.wizard.step.form');
 const WizardContextPanel = require('./details/wizard.context.window.panel');
 const ConfirmationDialog = require('../../page_objects/confirmation.dialog');
-const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
 const VersionsWidget = require('./details/wizard.versions.widget');
-const CreateRequestPublishDialog = require('../../page_objects/issue/create.request.publish.dialog');
 const BrowsePanel = require('../../page_objects/browsepanel/content.browse.panel');
 const RenamePublishedContentDialog = require('./rename.content.dialog');
 const ContentUnpublishDialog = require('../content.unpublish.dialog');
 const DetailsWidgetInfoSection = require('../browsepanel/detailspanel/details.widget.info.section');
 const EditSettingsDialog = require('../details_panel/edit.settings.dialog');
 const { Key } = require('webdriverio');
+const ItemsPublicationStep = require('../publication-wizard/items.publication.step');
 
 const XPATH = {
     container: `//div[contains(@id,'ContentWizardPanel')]`,
@@ -155,10 +154,6 @@ class ContentWizardPanel extends Page {
     // Preview button on the previewItemToolbar
     get previewButton() {
         return XPATH.container + XPATH.toolbar + BUTTONS.toolbarButtonAriaLabel('Preview');
-    }
-
-    get requestPublishingButton() {
-        return XPATH.container + XPATH.toolbar + BUTTONS.buttonAriaLabel('Request publishing');
     }
 
     get versionHistoryButton() {
@@ -517,21 +512,19 @@ class ContentWizardPanel extends Page {
             await this.waitForElementDisplayed(this.publishButton);
             await this.waitForElementEnabled(this.publishButton);
             await this.clickOnElement(this.publishButton);
-            let contentPublishDialog = new ContentPublishDialog();
-            await contentPublishDialog.waitForDialogOpened();
-            return await contentPublishDialog.waitForSpinnerNotVisible(appConst.mediumTimeout);
+            let itemsPublicationStep = new ItemsPublicationStep();
+            await itemsPublicationStep.waitForLoaded();
         } catch (err) {
             await this.handleError('Tried to click on Publish button', 'err_publish_button_wizard', err);
         }
     }
 
-    // Click on Publish... button on toolbar, then clicks on Publish Now button on the modal dialog
+    // Click on Publish... button on toolbar, then clicks on 'Publish now' button in Publication Wizard
     async doPublish() {
         await this.clickOnPublishButton();
-        let contentPublishDialog = new ContentPublishDialog();
-        await contentPublishDialog.waitForDialogOpened();
-        await contentPublishDialog.clickOnPublishNowButton();
-        return await contentPublishDialog.waitForDialogClosed();
+        let itemsPublicationStep = new ItemsPublicationStep();
+        await itemsPublicationStep.clickOnPublishNowButton();
+        return await itemsPublicationStep.waitForDialogClosed();
     }
 
     async waitForPublishMenuDropdownHandleDisabled() {
@@ -875,14 +868,6 @@ class ContentWizardPanel extends Page {
         return await this.waitForElementDisplayed(this.markAsReadyButton);
     }
 
-    async clickOnRequestPublishingButton() {
-        await this.waitForRequestPublishingButtonDisplayed();
-        await this.clickOnElement(this.requestPublishingButton);
-    }
-    async waitForRequestPublishingButtonDisplayed() {
-        return await this.waitForElementDisplayed(this.requestPublishingButton);
-    }
-
     // Gets content status from the Item Preview toolbar
     async getContentStatusInToolbar() {
         try {
@@ -962,24 +947,15 @@ class ContentWizardPanel extends Page {
 
     // Clicks on publish-menu dropdown handler then click on Publish... menu item
     async openPublishMenuAndPublish() {
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         let contentWizardPanel = new ContentWizardPanel();
         //1. Click on Publish... menu item
         await contentWizardPanel.openPublishMenuSelectItem(appConst.PUBLISH_MENU.PUBLISH);
-        //2. Wait for modal dialog opened
-        await contentPublishDialog.waitForDialogOpened();
-        //3. Click on Publish Now button
-        await contentPublishDialog.clickOnPublishNowButton();
-        await contentPublishDialog.waitForDialogClosed();
-    }
-
-    async openPublishMenuAndCreateRequestPublish(title, assignees) {
-        let createRequestPublishDialog = new CreateRequestPublishDialog();
-        let contentWizardPanel = new ContentWizardPanel();
-        await contentWizardPanel.openPublishMenuSelectItem(appConst.PUBLISH_MENU.REQUEST_PUBLISH);
-        await createRequestPublishDialog.waitForDialogLoaded();
-        await createRequestPublishDialog.typeInTitleInput(title);
-        return await createRequestPublishDialog.clickOnCreateRequestButton();
+        //2. Wait for the first step in Publication Wizard is loaded
+        await itemsPublicationStep.waitForLoaded();
+        //3. Click on 'Publish now' button
+        await itemsPublicationStep.clickOnPublishNowButton();
+        await itemsPublicationStep.waitForDialogClosed();
     }
 
     async waitForPublishTreeButtonDisplayed() {

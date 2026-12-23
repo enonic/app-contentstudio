@@ -1,5 +1,5 @@
 /**
- * Created on 27.04.2022
+ * Created on 27.04.2022. updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
@@ -8,7 +8,7 @@ const studioUtils = require('../../libs/studio.utils.js');
 const ContentBrowsePanel = require('../../page_objects/browsepanel/content.browse.panel');
 const contentBuilder = require('../../libs/content.builder');
 const FilterPanel = require('../../page_objects/browsepanel/content.filter.panel');
-const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
+const ItemsPublicationStep = require('../../page_objects/publication-wizard/items.publication.step');
 
 describe('filtering.by.workflow.spec: tests for Workflow aggregation in Filter Panel', function () {
     this.timeout(appConst.SUITE_TIMEOUT);
@@ -54,7 +54,7 @@ describe('filtering.by.workflow.spec: tests for Workflow aggregation in Filter P
     it(`GIVEN existing 'work in progress' folder is filtered WHEN the folder has been marked as ready THEN 'Work in progress' checkbox should be replaced with 'Ready for publishing' checkbox AND its counter should be equal to the number of items in the grid`, async () => {
         let filterPanel = new FilterPanel();
         let contentBrowsePanel = new ContentBrowsePanel();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         // 1. Type the name of the folder in the search input and select the folder:
         await studioUtils.findAndSelectItem(FOLDER_NAME_1);
         // 2. Verify that 'Work in progress' checkbox is displayed in Workflow aggregation:
@@ -64,9 +64,9 @@ describe('filtering.by.workflow.spec: tests for Workflow aggregation in Filter P
         );
         // 3. Open Publish dialog, click on 'Mark as ready' then close the dialog:
         await studioUtils.openPublishDialogAndMarkAsReady();
-        await contentPublishDialog.waitForDialogOpened();
-        await contentPublishDialog.clickOnCloseButton();
-        await contentPublishDialog.waitForDialogClosed();
+        await itemsPublicationStep.waitForLoaded();
+        await itemsPublicationStep.clickOnCloseButton();
+        await itemsPublicationStep.waitForDialogClosed();
         await studioUtils.saveScreenshot('filtered_by_workflow_content_marked_as_ready');
         // 4. Verify that 'Work in progress' checkbox gets not visible in Workflow aggregation:
         await filterPanel.waitForCheckboxNotDisplayed(
