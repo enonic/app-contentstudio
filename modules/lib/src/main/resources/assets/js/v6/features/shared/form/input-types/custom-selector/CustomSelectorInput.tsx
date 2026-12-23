@@ -12,17 +12,9 @@ import { useCustomSelector } from './useCustomSelector';
 import { useFormScopeRequirement } from '../../FormScopeContext';
 import { useSelectorInputHasError } from '../hooks';
 import { CUSTOM_SELECTOR_SCOPE_REQUIREMENT } from './CustomSelectorDescriptor';
+import { type CustomSelectorHit } from '@enonic-types/contentstudio';
 
-export type CustomSelectorItem = {
-    id: string;
-    displayName: string;
-    description?: string;
-    iconUrl?: string;
-    icon?: {
-        data: string;
-        type: string;
-    };
-};
+export type CustomSelectorItem = CustomSelectorHit;
 
 const CUSTOM_SELECTOR_INPUT_NAME = 'CustomSelectorInput';
 

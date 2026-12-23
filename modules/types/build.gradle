@@ -1,0 +1,48 @@
+tasks.register( 'pnpmCheck', PnpmTask ) {
+    dependsOn tasks.named( 'pnpmInstall' )
+    group 'verification'
+    args = ['run', 'check']
+    outputs.cacheIf { false }
+}
+
+tasks.named( 'check' ).configure {
+    dependsOn tasks.named( 'pnpmCheck' )
+}
+
+def typesManifest = tasks.register( 'typesManifest' ) {
+    description = 'Write the published package.json: the source manifest without its build-only fields, at the project version'
+    def source = file( 'package.json' )
+    def target = layout.buildDirectory.file( 'types-manifest/package.json' )
+    def version = project.version.toString()
+    inputs.file source
+    inputs.property( 'version', version )
+    outputs.file target
+    doLast {
+        def manifest = new groovy.json.JsonSlurper().parse( source )
+        ['scripts', 'devDependencies', 'engines', 'packageManager'].each { manifest.remove( it ) }
+        manifest.version = version
+        target.get().asFile.text = groovy.json.JsonOutput.prettyPrint( groovy.json.JsonOutput.toJson( manifest ) ) + '\n'
+    }
+}
+
+tasks.register( 'assembleTypes', Sync ) {
+    description = 'Assemble the @enonic-types/contentstudio npm package in build/types'
+    from( projectDir ) {
+        include '*.d.ts', 'README.md'
+    }
+    from typesManifest
+    into layout.buildDirectory.dir( 'types' )
+}
+
+tasks.named( 'assemble' ).configure {
+    dependsOn tasks.named( 'assembleTypes' )
+}
+
+tasks.named( 'jar' ).configure {
+    enabled = false
+}
+
+tasks.register( 'yolo' ) {
+    description = 'Assemble the types package without running install or check tasks'
+    dependsOn tasks.named( 'assembleTypes' )
+}

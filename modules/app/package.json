@@ -64,6 +64,7 @@
     "sortablejs": "^1.15.6"
   },
   "devDependencies": {
+    "@enonic-types/contentstudio": "link:../types",
     "@enonic-types/core": "^8",
     "@enonic-types/global": "^8",
     "@enonic-types/lib-admin": "^8",

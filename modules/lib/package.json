@@ -71,6 +71,7 @@
     "focus-trap-react": "^12.0.4"
   },
   "devDependencies": {
+    "@enonic-types/contentstudio": "link:../types",
     "@enonic/lib-admin-ui": "link:.xp/dev/lib-admin-ui",
     "@radix-ui/react-slot": "^1.5.3",
     "@rspack/cli": "^2.3.7",
