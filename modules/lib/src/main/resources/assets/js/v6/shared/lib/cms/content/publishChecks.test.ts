@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ContentId } from '../../../../../app/content/ContentId';
-import { filterExcludableIds, resolvePublishChecks } from './publishChecks';
+import { filterExcludableIds, resolvePublishBlockers, resolvePublishChecks } from './publishChecks';
 
 const ids = (...values: string[]): ContentId[] => values.map((value) => new ContentId(value));
 const toStrings = (list: ContentId[]): string[] => list.map((item) => item.toString());
@@ -59,6 +59,32 @@ describe('publishChecks', () => {
 
         it('should return nothing when every id is required', () => {
             expect(filterExcludableIds(ids('a'), ids('a'), ids('a'))).toEqual([]);
+        });
+    });
+
+    describe('resolvePublishBlockers', () => {
+        const checks = {
+            invalidIds: ids('a', 'c'),
+            inProgressIds: ids('b', 'c'),
+            notPublishableIds: ids('c', 'd'),
+        };
+
+        it('should find nothing for an item that fails no check', () => {
+            expect(resolvePublishBlockers(new ContentId('main'), checks)).toEqual([]);
+        });
+
+        it('should find the one check an item fails', () => {
+            expect(resolvePublishBlockers(new ContentId('a'), checks)).toEqual(['invalid']);
+            expect(resolvePublishBlockers(new ContentId('b'), checks)).toEqual(['in-progress']);
+            expect(resolvePublishBlockers(new ContentId('d'), checks)).toEqual(['no-permission']);
+        });
+
+        it('should list invalid first, then in progress, then no permission', () => {
+            expect(resolvePublishBlockers(new ContentId('c'), checks)).toEqual([
+                'invalid',
+                'in-progress',
+                'no-permission',
+            ]);
         });
     });
 });

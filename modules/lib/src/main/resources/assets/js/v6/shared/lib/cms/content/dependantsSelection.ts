@@ -95,6 +95,18 @@ export const filterShownDependants = <T extends HasContentId>(
     return dependants.filter((item) => !hasContentIdInIds(item.getContentId(), appliedExcludedIds));
 };
 
+/**
+ * Dependants the server no longer reaches and the user did not untick: they were only needed
+ * by something that is unticked now, so they are neither listed nor published.
+ */
+export const findUnreachedIds = (
+    allIds: ContentId[],
+    reachedIds: readonly ContentId[],
+    excludedIds: readonly ContentId[],
+): ContentId[] => {
+    return allIds.filter((id) => !hasContentIdInIds(id, reachedIds) && !hasContentIdInIds(id, excludedIds));
+};
+
 const calcSelectionType = (
     selectableCount: number,
     selectedCount: number,

@@ -1,5 +1,5 @@
 // Rules shared by whatever lists items to publish: which checks an answer of the server
-// fails, and which of the failing items can be unticked.
+// fails, which of the failing items can be unticked, and what holds back a single item.
 
 import type { ContentId } from '../../../../../app/content/ContentId';
 import type { ResolvePublishDependenciesResult } from '../../../../../app/resource/ResolvePublishDependenciesResult';
@@ -11,6 +11,9 @@ export type PublishChecks = {
     inProgressIds: ContentId[];
     notPublishableIds: ContentId[];
 };
+
+/** What stands in the way of publishing one item. */
+export type PublishBlocker = 'invalid' | 'in-progress' | 'no-permission';
 
 /** The items that fail each check, by the given answer of the server. */
 export function resolvePublishChecks(
@@ -28,4 +31,18 @@ export function resolvePublishChecks(
 /** The given ids that can be unticked: listed besides the main items, and not required. */
 export function filterExcludableIds(ids: ContentId[], listedIds: ContentId[], requiredIds: ContentId[]): ContentId[] {
     return ids.filter((id) => hasContentIdInIds(id, listedIds) && !hasContentIdInIds(id, requiredIds));
+}
+
+/** What stands in the way of publishing the item, by the given checks. Empty when nothing does. */
+export function resolvePublishBlockers(
+    id: ContentId,
+    { invalidIds, inProgressIds, notPublishableIds }: PublishChecks,
+): PublishBlocker[] {
+    const blockers: PublishBlocker[] = [];
+
+    if (hasContentIdInIds(id, invalidIds)) blockers.push('invalid');
+    if (hasContentIdInIds(id, inProgressIds)) blockers.push('in-progress');
+    if (hasContentIdInIds(id, notPublishableIds)) blockers.push('no-permission');
+
+    return blockers;
 }

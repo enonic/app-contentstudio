@@ -15,7 +15,7 @@ import {
 } from '../../../../entities/content/lib/dependantWindow';
 import { resolveAppliedPublishDependencies } from '../../../../entities/content/lib/publishDependencies';
 import { $config } from '../../../../shared/config/config.store';
-import { pruneExcludedDependantIds } from '../../../../shared/lib/cms/content/dependantsSelection';
+import { findUnreachedIds, pruneExcludedDependantIds } from '../../../../shared/lib/cms/content/dependantsSelection';
 import { groupDescendantsByRoot } from '../../../../shared/lib/cms/content/descendantGroups';
 import { hasContentIdInIds, uniqueIds } from '../../../../shared/lib/cms/content/ids';
 import { resolvePublishChecks } from '../../../../shared/lib/cms/content/publishChecks';
@@ -243,12 +243,6 @@ function resolveRowChecks(
         inProgressIds: [...checks.inProgressIds, ...rowChecks.inProgressIds.filter(isKept)],
         notPublishableIds: [...checks.notPublishableIds, ...rowChecks.notPublishableIds.filter(isKept)],
     };
-}
-
-// Dependencies the server no longer reaches and the user did not untick: they were only needed
-// by something that is unticked now, so they are neither listed nor published.
-function findUnreachedIds(allIds: ContentId[], reachedIds: ContentId[], excludedIds: ContentId[]): ContentId[] {
-    return allIds.filter((id) => !hasContentIdInIds(id, reachedIds) && !hasContentIdInIds(id, excludedIds));
 }
 
 // The dependencies to exclude by default: the ones not met before, so what the user ticked or
