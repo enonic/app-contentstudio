@@ -6,13 +6,12 @@ import { parsePrincipalKey } from '@enonic/ui-utils';
 import type { ContentSummary } from '../../../../../app/content/ContentSummary';
 import { IssueType } from '../../../../shared/lib/cms/issue/IssueType';
 import { PublishRequest } from '../../../../../app/issue/PublishRequest';
-import { publishContent, type PublishContentParams } from '../../../../entities/content/api/publish.api';
 import { createIssue } from '../../../../entities/issue/api/issues.api';
-import { cleanupTask, trackTask, type TaskResultState } from '../../../../entities/task';
 import { i18n } from '../../../../shared/i18n';
 import { buildItems } from '../../../../shared/lib/cms/content/buildItems';
 import { hasContentIdInIds } from '../../../../shared/lib/cms/content/ids';
 import { notifyError, notifySuccess, notifyWarning } from '../../../../shared/notifications';
+import { startPublishTask, trackPublishTask } from '../../../shared/publication/publishTask';
 import {
     $isPublicationPublishNowAllowed,
     $publicationDialog,
@@ -96,7 +95,7 @@ async function publishItems({ message, schedule }: PublishOptions): Promise<void
     cancelPublicationDialogLoad();
     $publicationDialog.setKey('submitting', isScheduled ? 'schedule' : 'publish');
 
-    const taskId = await startPublish({
+    const taskId = await startPublishTask({
         ids,
         excludedIds: getPublicationExcludedIds(state),
         excludeChildrenIds: state.excludeChildrenIds.filter((id) => hasContentIdInIds(id, ids)),
@@ -112,34 +111,16 @@ async function publishItems({ message, schedule }: PublishOptions): Promise<void
 
     // ? Tracked before the id is stored: the progress view tracks the same task once it
     // ? shows, and the first one to track is the one whose callback runs.
-    trackTask(taskId, {
-        onComplete: (state: TaskResultState, text: string) => {
-            if (state === 'SUCCESS') {
-                notifySuccess(getSuccessText(isScheduled, count, name));
-            } else {
-                notifyError(text);
-            }
-
-            cleanupTask(taskId);
+    trackPublishTask(taskId, {
+        scheduled: isScheduled,
+        count,
+        name,
+        onEnd: () => {
             if (sessionId === getPublicationDialogSessionId()) closePublicationDialog();
         },
     });
 
     $publicationDialog.setKey('taskId', taskId);
-}
-
-// The id of the task that publishes, or nothing when the server refuses or the call breaks.
-// The dialog cannot be closed while it is submitting, so a broken call must not stop it there.
-async function startPublish(params: PublishContentParams): Promise<string | undefined> {
-    try {
-        const result = await publishContent(params);
-
-        return result.isOk() ? result.value : undefined;
-    } catch (error) {
-        console.error(error);
-
-        return undefined;
-    }
 }
 
 // Creates the publish request with the ticked items and the applied selection. The comment is
@@ -215,14 +196,4 @@ function getPublishedName(state: PublicationDialogStore, items: ContentSummary[]
     const item = published || items[0];
 
     return item?.getDisplayName() || item?.getPath()?.toString() || '';
-}
-
-function getSuccessText(isScheduled: boolean, count: number, name: string): string {
-    if (isScheduled) {
-        return count > 1
-            ? i18n('dialog.publication.scheduled.multiple', count)
-            : i18n('dialog.publication.scheduled.single', name);
-    }
-
-    return count > 1 ? i18n('dialog.publish.success.multiple', count) : i18n('dialog.publish.success.single', name);
 }
