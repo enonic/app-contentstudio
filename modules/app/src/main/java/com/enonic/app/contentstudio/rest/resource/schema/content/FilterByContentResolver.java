@@ -103,7 +103,7 @@ public class FilterByContentResolver
             // No parent content to resolve the patterns against, so the form's application does; without one the
             // root is not narrowed, as before.
             final Predicate<ContentTypeName> allowedContentTypesPredicate =
-                applicationKey == null ? s -> true : allowContentTypeFilter( applicationKey, allowedContentTypes );
+                applicationKey == null ? s -> true : AllowContentTypeMatcher.anyOf( applicationKey, allowedContentTypes ).orElse( s -> true );
 
             return Stream.concat( mapToContentTypes( DEFAULT_CONTENT_TYPE_NAMES ), getProjectContentTypes() )
                 .filter( distinctByName() )
@@ -112,11 +112,8 @@ public class FilterByContentResolver
 
         final Content content = contentService.getById( contentId );
 
-        final ApplicationWildcardMatcher<ContentTypeName> wildcardMatcher =
-            new ApplicationWildcardMatcher<>( content.getType().getApplicationKey(), ContentTypeName::toString );
-
         final Predicate<ContentTypeName> allowedContentTypesPredicate =
-            allowedContentTypes.stream().map( wildcardMatcher::createPredicate ).reduce( Predicate::or ).orElse( s -> true );
+            AllowContentTypeMatcher.anyOf( content.getType().getApplicationKey(), allowedContentTypes ).orElse( s -> true );
 
         if ( content.getType().isTemplateFolder() )
         {

@@ -452,6 +452,9 @@ class FilterByContentResolverTest
 
         contentTypes = filterByContentResolver.contentTypes( ContentId.from( "test" ), Set.of( "base:folder" ), null );
         assertThat( contentTypes.map( ContentType::getName ) ).containsExactly( ContentTypeName.folder() );
+
+        contentTypes = filterByContentResolver.contentTypes( ContentId.from( "test" ), Set.of( "Application:Test-Type" ), null );
+        assertThat( contentTypes.map( ContentType::getName ) ).containsExactly( ContentTypeName.from( "application:test-type" ) );
     }
 
 
