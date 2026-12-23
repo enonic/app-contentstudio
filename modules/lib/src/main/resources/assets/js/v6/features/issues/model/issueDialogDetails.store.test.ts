@@ -25,8 +25,10 @@ import {
     $showIssueDialogDetailsExcludedDependants,
     applyDraftIssueDialogDetailsSelection,
     cancelDraftIssueDialogDetailsSelection,
+    excludeIssueDialogFailingDependants,
     loadIssueDialogItems,
     loadMoreIssueDialogDependants,
+    markIssueDialogInProgressAsReady,
     resetIssueDialogDetails,
     setIssueDialogDetailsDependantIncluded,
     setIssueDialogDetailsItemIncludeChildren,
@@ -48,6 +50,7 @@ import {
 const {
     mockFetchContentSummaries,
     mockResolvePublishDependencies,
+    mockMarkAsReady,
     mockShowError,
     mockShowFeedback,
     mockIssueServerEventsHandler,
@@ -57,6 +60,7 @@ const {
 } = vi.hoisted(() => ({
     mockFetchContentSummaries: vi.fn(),
     mockResolvePublishDependencies: vi.fn(),
+    mockMarkAsReady: vi.fn(),
     mockShowError: vi.fn(),
     mockShowFeedback: vi.fn(),
     mockIssueServerEventsHandler: {
@@ -76,6 +80,7 @@ vi.mock('../../../entities/content/lib/contentSummaries', () => ({
 
 vi.mock('../../../entities/content/api/publish.api', () => ({
     resolvePublishDependencies: mockResolvePublishDependencies,
+    markAsReady: mockMarkAsReady,
 }));
 
 vi.mock('../../../../app/issue/event/IssueServerEventsHandler', () => ({
@@ -178,6 +183,7 @@ describe('issueDialogDetails.store', () => {
         closeIssueDialog();
         mockFetchContentSummaries.mockReset().mockResolvedValue([]);
         mockResolvePublishDependencies.mockReset().mockResolvedValue(createResolveResult({}));
+        mockMarkAsReady.mockReset().mockReturnValue(okAsync(undefined));
         mockShowError.mockReset();
         mockShowFeedback.mockReset();
         mockFetchIssue.mockReset();
@@ -936,6 +942,112 @@ describe('issueDialogDetails.store', () => {
 
             expect($issueDialogDetails.get().appliedExcludeChildrenIds).toHaveLength(0);
             expect($issueDialogDetails.get().appliedExcludedDependantIds).toHaveLength(0);
+        });
+    });
+
+    describe('publish checks', () => {
+        const item1 = new ContentId('item-1');
+        const dep1 = new ContentId('dep-1');
+        const dep2 = new ContentId('dep-2');
+        const toStrings = (ids: ContentId[]): string[] => ids.map((id) => id.toString());
+
+        async function openWithChecks(checks: Parameters<typeof createResolveResult>[0]): Promise<Issue> {
+            mockResolvePublishDependencies.mockResolvedValue(
+                createResolveResult({ dependants: [dep1, dep2], publishable: [item1, dep1, dep2], ...checks }),
+            );
+            mockFetchContentSummaries.mockImplementation((contentIds: ContentId[]) =>
+                contentIds.map((id) => createMockContent(id.toString())),
+            );
+
+            const issue = createMockIssue('issue-1', [item1]);
+            await openListBackedIssueDetails(issue);
+            await flushPromises();
+
+            return issue;
+        }
+
+        it('should keep the items failing each check, an invalid one counting as invalid only', async () => {
+            await openWithChecks({ invalid: [dep1], inProgress: [dep1, dep2], notPublishable: [item1] });
+
+            const state = $issueDialogDetails.get();
+            expect(toStrings(state.invalidIds)).toEqual(['dep-1']);
+            expect(toStrings(state.inProgressIds)).toEqual(['dep-2']);
+            expect(toStrings(state.notPublishableIds)).toEqual(['item-1']);
+            expect(state.publishableCount).toBe(3);
+        });
+
+        it('should drop the checks of the previous issue', async () => {
+            await openWithChecks({ invalid: [dep1] });
+            mockResolvePublishDependencies.mockResolvedValue(createResolveResult({}));
+
+            await openListBackedIssueDetails(createMockIssue('issue-2', [item1]));
+            await flushPromises();
+
+            expect($issueDialogDetails.get().invalidIds).toEqual([]);
+            expect($issueDialogDetails.get().publishableCount).toBe(0);
+        });
+
+        it('should exclude only the failing dependencies that can be unticked, and save', async () => {
+            await openWithChecks({ inProgress: [item1, dep1, dep2], required: [dep2] });
+
+            await excludeIssueDialogFailingDependants('inProgressIds');
+
+            expect(mockUpdateIssue).toHaveBeenCalledTimes(1);
+            expect(toStrings(mockUpdateIssue.mock.calls[0][0].publishRequest.getExcludeIds())).toEqual(['dep-1']);
+            expect($isIssueDialogDetailsSelectionSynced.get()).toBe(true);
+        });
+
+        it('should add to the applied exclusions', async () => {
+            await openWithChecks({ invalid: [dep2] });
+            await updateIssueDialogExcludedDependants([dep1]);
+
+            await excludeIssueDialogFailingDependants('invalidIds');
+
+            expect(toStrings(mockUpdateIssue.mock.calls[1][0].publishRequest.getExcludeIds())).toEqual([
+                'dep-2',
+                'dep-1',
+            ]);
+        });
+
+        it('should save nothing when only a main item fails', async () => {
+            await openWithChecks({ invalid: [item1] });
+
+            await excludeIssueDialogFailingDependants('invalidIds');
+
+            expect(mockUpdateIssue).not.toHaveBeenCalled();
+        });
+
+        it('should mark the in progress items as ready and resolve again', async () => {
+            await openWithChecks({ inProgress: [dep1] });
+            mockResolvePublishDependencies.mockClear();
+            mockResolvePublishDependencies.mockResolvedValue(createResolveResult({ dependants: [dep1, dep2] }));
+
+            await markIssueDialogInProgressAsReady();
+
+            expect(mockMarkAsReady).toHaveBeenCalledWith([dep1]);
+            expect(mockShowFeedback).toHaveBeenCalledWith('notify.item.markedAsReady');
+            expect(mockResolvePublishDependencies).toHaveBeenCalledTimes(1);
+            expect($issueDialogDetails.get().inProgressIds).toEqual([]);
+            expect($issueDialogDetails.get().itemsLoading).toBe(false);
+        });
+
+        it('should tell the error and keep the checks when marking as ready fails', async () => {
+            await openWithChecks({ inProgress: [dep1, dep2] });
+            mockMarkAsReady.mockReturnValue(errAsync(new Error('nope')));
+
+            await markIssueDialogInProgressAsReady();
+
+            expect(mockShowError).toHaveBeenCalledWith('notify.item.markedAsReady.error');
+            expect(toStrings($issueDialogDetails.get().inProgressIds)).toEqual(['dep-1', 'dep-2']);
+            expect($issueDialogDetails.get().itemsLoading).toBe(false);
+        });
+
+        it('should mark nothing when no item is in progress', async () => {
+            await openWithChecks({});
+
+            await markIssueDialogInProgressAsReady();
+
+            expect(mockMarkAsReady).not.toHaveBeenCalled();
         });
     });
 

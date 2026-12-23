@@ -23,7 +23,6 @@ import { $issueDialog, closeIssueDialog, setIssueDialogView } from '../../model/
 import {
     $canIssueDialogDetailsEditSelection,
     $canIssueDialogDetailsPublish,
-    $canIssueDialogDetailsShowSelectionStatusBar,
     $isIssueDialogDetailsClosed,
     $isIssueDialogDetailsPublishRequest,
     $isIssueDialogDetailsSelectionSynced,
@@ -46,25 +45,15 @@ import {
     toggleIssueDialogDetailsShowExcludedDependants,
     updateIssueDialogAssignees,
     updateIssueDialogComment,
-    updateIssueDialogExcludedDependants,
     updateIssueDialogItems,
     updateIssueDialogSchedule,
     updateIssueDialogStatus,
     updateIssueDialogTitle,
 } from '../../model/issueDialogDetails.store';
-import {
-    excludeInProgressPublishItems,
-    excludeInvalidPublishItems,
-    excludeNotPublishablePublishItems,
-    markAllAsReadyInProgressPublishItems,
-    publishItems,
-    reloadPublishDialogData,
-    syncPublishDialogContext,
-} from '../../../publish/model/publishDialog.commands';
+import { publishItems, syncPublishDialogContext } from '../../../publish/model/publishDialog.commands';
 import {
     $isPublishChecking,
     $isPublishReady,
-    $publishCheckErrors,
     $publishDialog,
     $publishDialogPending,
     $publishTaskId,
@@ -84,6 +73,7 @@ import { PublishDialogProgressContent } from '../../../publish/ui/PublishDialogP
 import { SelectionStatusBar } from '../../../../shared/ui/dialogs/status-bar/SelectionStatusBar';
 import { IssueDialogSelector } from './IssueDialogSelector';
 import { IssueIcon } from '../../../../entities/issue/ui/IssueIcon';
+import { IssuePublishWarnings } from './IssuePublishWarnings';
 import { IssueScheduleForm } from './IssueScheduleForm';
 import { IssueCommentsList } from './comment/IssueCommentsList';
 import { useIssueDialogData } from './hooks/useIssueDialogData';
@@ -187,6 +177,9 @@ export const IssueDialogDetailsContent = (): ReactElement => {
         dependantIds,
         excludedDependantIds,
         requiredDependantIds,
+        invalidIds,
+        inProgressIds,
+        notPublishableIds,
         appliedExcludeChildrenIds,
         appliedExcludedDependantIds,
     } = useStore($issueDialogDetails, {
@@ -211,13 +204,15 @@ export const IssueDialogDetailsContent = (): ReactElement => {
             'dependantIds',
             'excludedDependantIds',
             'requiredDependantIds',
+            'invalidIds',
+            'inProgressIds',
+            'notPublishableIds',
             'appliedExcludeChildrenIds',
             'appliedExcludedDependantIds',
         ],
     });
     const isPublishRequest = useStore($isIssueDialogDetailsPublishRequest);
     const isClosed = useStore($isIssueDialogDetailsClosed);
-    const canShowSelectionStatusBar = useStore($canIssueDialogDetailsShowSelectionStatusBar);
     const canEditSelection = useStore($canIssueDialogDetailsEditSelection);
     const isSelectionSynced = useStore($isIssueDialogDetailsSelectionSynced);
     const canPublish = useStore($canIssueDialogDetailsPublish);
@@ -228,13 +223,10 @@ export const IssueDialogDetailsContent = (): ReactElement => {
     const publishCount = useStore($totalPublishableItems);
     const isPublishReady = useStore($isPublishReady);
     const isPublishChecking = useStore($isPublishChecking);
-    const { open: publishDialogOpen, failed: publishDialogFailed } = useStore($publishDialog, {
-        keys: ['open', 'failed'],
-    });
+    const { open: publishDialogOpen } = useStore($publishDialog, { keys: ['open'] });
     const { submitting: publishSubmitting } = useStore($publishDialogPending, { keys: ['submitting'] });
     const publishTaskId = useStore($publishTaskId);
     const { progress: publishProgress } = useTaskProgress(publishTaskId);
-    const { invalid, inProgress, noPermissions } = useStore($publishCheckErrors);
 
     const { user, defaultPublishFromTime } = useStore($config, { keys: ['user', 'defaultPublishFromTime'] });
 
@@ -524,19 +516,6 @@ export const IssueDialogDetailsContent = (): ReactElement => {
         }
     }, [issueData]);
 
-    const handleRetryPublish = useCallback((): void => {
-        void reloadPublishDialogData();
-    }, []);
-
-    const isPublishFailedShown = canShowSelectionStatusBar && publishDialogFailed;
-    const handleRetrySelection = (): void => {
-        if (itemsError) {
-            handleRetryItems();
-        } else if (isPublishFailedShown) {
-            handleRetryPublish();
-        }
-    };
-
     const handleScheduleFromChange = useCallback(
         (value: Date | undefined): void => {
             scheduleFromRef.current = value;
@@ -651,32 +630,6 @@ export const IssueDialogDetailsContent = (): ReactElement => {
         });
     };
 
-    const handleExcludeDependants = useCallback((exclude: () => ContentId[]): void => {
-        const excludedIds = exclude();
-        void updateIssueDialogExcludedDependants(excludedIds);
-    }, []);
-
-    const handleExcludeInProgress = useCallback((): void => {
-        handleExcludeDependants(excludeInProgressPublishItems);
-    }, [handleExcludeDependants]);
-
-    const handleExcludeInvalid = useCallback((): void => {
-        handleExcludeDependants(excludeInvalidPublishItems);
-    }, [handleExcludeDependants]);
-
-    const handleExcludeNotPublishable = useCallback((): void => {
-        handleExcludeDependants(excludeNotPublishablePublishItems);
-    }, [handleExcludeDependants]);
-
-    const handleMarkAllAsReady = useCallback((): void => {
-        void (async () => {
-            await markAllAsReadyInProgressPublishItems();
-            if (issueData) {
-                await loadIssueDialogItems(issueData, { forceReload: true });
-            }
-        })();
-    }, [issueData, loadIssueDialogItems]);
-
     const handleBack = (): void => {
         setIssueDialogView('list');
     };
@@ -702,8 +655,11 @@ export const IssueDialogDetailsContent = (): ReactElement => {
     const isAssigneesDisabled = !issueData || issueError || assigneesUpdating || statusUpdating || isClosed;
     const isItemsDisabled = !issueData || issueError || itemsUpdating || statusUpdating || isClosed;
     const hasScheduleErrors = !!scheduleFromError || !!scheduleToError;
+    const hasFailingChecks = invalidIds.length > 0 || inProgressIds.length > 0 || notPublishableIds.length > 0;
     const isPublishDisabled =
         !isPublishReady ||
+        // The old model publishes, but what the warnings show is what holds it back.
+        hasFailingChecks ||
         // $isPublishReady only tracks the publish feature's own draft, which this dialog never
         // diverges - a staged edit here has to be gated separately.
         !isSelectionSynced ||
@@ -814,35 +770,20 @@ export const IssueDialogDetailsContent = (): ReactElement => {
                         </TabContent>
 
                         <TabContent value="items" className="mt-0 min-h-0 flex flex-1 flex-col">
-                            {canEditSelection && (
+                            {canPublish && (
+                                <div className="mb-5">
+                                    <IssuePublishWarnings />
+                                </div>
+                            )}
+                            {canEditSelection && !canPublish && (
                                 <SelectionStatusBar
                                     className="mb-5"
-                                    loading={itemsLoading || (canShowSelectionStatusBar && isPublishChecking)}
-                                    failed={itemsError || isPublishFailedShown}
+                                    loading={itemsLoading}
+                                    failed={itemsError}
                                     editing={!isSelectionSynced}
-                                    showReady={canShowSelectionStatusBar && isPublishReady}
                                     onApply={handleApplySelection}
                                     onCancel={cancelDraftIssueDialogDetailsSelection}
-                                    onRetry={itemsError || isPublishFailedShown ? handleRetrySelection : undefined}
-                                    errors={
-                                        canShowSelectionStatusBar
-                                            ? {
-                                                  inProgress: {
-                                                      ...inProgress,
-                                                      onExclude: handleExcludeInProgress,
-                                                      onMarkAsReady: handleMarkAllAsReady,
-                                                  },
-                                                  invalid: {
-                                                      ...invalid,
-                                                      onExclude: handleExcludeInvalid,
-                                                  },
-                                                  noPermissions: {
-                                                      ...noPermissions,
-                                                      onExclude: handleExcludeNotPublishable,
-                                                  },
-                                              }
-                                            : undefined
-                                    }
+                                    onRetry={itemsError ? handleRetryItems : undefined}
                                 />
                             )}
                             <div className="min-h-0 flex-1 overflow-y-auto px-1.5 -mx-1.5 rounded-sm outline-none focus:ring-2 focus:ring-ring/10 focus:ring-inset">

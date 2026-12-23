@@ -11,6 +11,7 @@ import { IssueType } from '../../../shared/lib/cms/issue/IssueType';
 import { PublishRequest } from '../../../../app/issue/PublishRequest';
 import { PublishRequestItem } from '../../../../app/issue/PublishRequestItem';
 import { fetchContentSummaries } from '../../../entities/content';
+import { markAsReady } from '../../../entities/content/api/publish.api';
 import { resolvePrincipalsByKeys } from '../../../entities/principal/api/principals.api';
 import {
     createIssueComment,
@@ -42,6 +43,11 @@ import {
     withIdExcluded,
 } from '../../../shared/lib/cms/content/draftSelection';
 import { hasContentIdInIds, isIdsEqual, uniqueIds } from '../../../shared/lib/cms/content/ids';
+import {
+    filterExcludableIds,
+    resolvePublishChecks,
+    type PublishChecks,
+} from '../../../shared/lib/cms/content/publishChecks';
 import { $issueDialog, loadIssueDialogList } from './issueDialog.store';
 
 import type { Issue } from '../../../../app/issue/Issue';
@@ -79,6 +85,12 @@ type IssueDialogDetailsStore = {
     dependantWindow: number;
     excludedDependantIds: ContentId[];
     requiredDependantIds: ContentId[];
+    // What the server last told of the applied selection: the items failing each check, and how
+    // many have something to publish.
+    invalidIds: ContentId[];
+    inProgressIds: ContentId[];
+    notPublishableIds: ContentId[];
+    publishableCount: number;
     // The last selection committed to the server; the baseline a reload compares against.
     appliedExcludeChildrenIds: ContentId[];
     appliedExcludedDependantIds: ContentId[];
@@ -123,6 +135,10 @@ const initialState: IssueDialogDetailsStore = {
     dependantWindow: 0,
     excludedDependantIds: [],
     requiredDependantIds: [],
+    invalidIds: [],
+    inProgressIds: [],
+    notPublishableIds: [],
+    publishableCount: 0,
     appliedExcludeChildrenIds: [],
     appliedExcludedDependantIds: [],
     serverExcludeChildrenIds: [],
@@ -161,18 +177,13 @@ export const $isIssueDialogDetailsClosed = computed($issueDialogDetailsIssue, (i
     return issue?.getIssueStatus() === IssueStatus.CLOSED;
 });
 
-export const $canIssueDialogDetailsShowSelectionStatusBar = computed(
-    [$isIssueDialogDetailsPublishRequest, $isIssueDialogDetailsClosed],
-    (isPublishRequest, isClosed) => isPublishRequest && !isClosed,
-);
-
 export const $canIssueDialogDetailsPublish = computed(
     [$isIssueDialogDetailsPublishRequest, $isIssueDialogDetailsClosed],
     (isPublishRequest, isClosed) => isPublishRequest && !isClosed,
 );
 
-// The items tab is editable for standard issues too, which have no publish status bar. Gate the
-// bar itself on this, and keep the publish-specific entries on the computed above.
+// The items tab is editable for standard issues too, which have no publish warnings: only the
+// apply bar. The warnings are gated on the computed above.
 export const $canIssueDialogDetailsEditSelection = computed(
     [$issueDialogDetailsIssue, $isIssueDialogDetailsClosed],
     (issue, isClosed) => !!issue && !isClosed,
@@ -276,6 +287,7 @@ export const loadIssueDialogItems = async (issue?: Issue, options: IssueDialogIt
             dependantWindow: 0,
             excludedDependantIds: [],
             requiredDependantIds: [],
+            ...NO_CHECKS,
             appliedExcludeChildrenIds: [],
             appliedExcludedDependantIds: [],
             serverExcludeChildrenIds: [],
@@ -322,6 +334,7 @@ export const loadIssueDialogItems = async (issue?: Issue, options: IssueDialogIt
         dependantIds: isSameIssue ? currentState.dependantIds : [],
         dependantWindow: isSameIssue ? currentState.dependantWindow : 0,
         requiredDependantIds: isSameIssue ? currentState.requiredDependantIds : [],
+        ...(!isSameIssue && NO_CHECKS),
         excludeChildrenIds: keepDraft ? currentState.excludeChildrenIds : serverExcludeChildrenIds,
         excludedDependantIds: keepDraft ? rebasedDraftIds : serverExcludedDependantIds,
         appliedExcludeChildrenIds: serverExcludeChildrenIds,
@@ -390,6 +403,8 @@ export const loadIssueDialogItems = async (issue?: Issue, options: IssueDialogIt
             dependantIds: allDependantIds,
             dependantWindow: Math.min(DEPENDANT_LOAD_SIZE, allDependantIds.length),
             requiredDependantIds,
+            ...resolvePublishChecks(minResult),
+            publishableCount: minResult.getPublishable().length,
             excludeChildrenIds: latestState.excludeChildrenIds.filter((id) => hasContentIdInIds(id, itemIds)),
             appliedExcludeChildrenIds: latestState.appliedExcludeChildrenIds.filter((id) =>
                 hasContentIdInIds(id, itemIds),
@@ -1160,6 +1175,41 @@ const updateIssueDialogExcludedDependantsNow = async (nextExcludedIds: ContentId
     });
 };
 
+/** Unticks the dependencies failing the given check that can be unticked, and saves the request. */
+export const excludeIssueDialogFailingDependants = (check: keyof PublishChecks): Promise<void> => {
+    const state = $issueDialogDetails.get();
+    const excludableIds = filterExcludableIds(state[check], state.dependantIds, state.requiredDependantIds);
+    if (excludableIds.length === 0) return Promise.resolve();
+
+    return updateIssueDialogExcludedDependants(uniqueIds([...state.appliedExcludedDependantIds, ...excludableIds]));
+};
+
+/**
+ * Marks the in progress items as ready, tells the outcome in a toast and resolves again.
+ * The items show as loading from the start, so nothing else can be changed meanwhile.
+ */
+export const markIssueDialogInProgressAsReady = async (): Promise<void> => {
+    const { inProgressIds, itemsLoading } = $issueDialogDetails.get();
+    const context = getIssueContext('itemsUpdating');
+    if (!context || itemsLoading || inProgressIds.length === 0) return;
+
+    $issueDialogDetails.setKey('itemsLoading', true);
+
+    const result = await markAsReady(inProgressIds);
+
+    // Another issue was opened meanwhile: its state is not ours to touch.
+    if ($issueDialogDetails.get().issueId !== context.issueId) return;
+
+    if (result.isErr()) {
+        notifyError(i18n('notify.item.markedAsReady.error', inProgressIds.length));
+        $issueDialogDetails.setKey('itemsLoading', false);
+        return;
+    }
+
+    notifyInfo(getMarkedAsReadyMessage(inProgressIds));
+    await loadIssueDialogItems(context.issue, { forceReload: true });
+};
+
 export const toggleIssueDialogDetailsShowExcludedDependants = (): void => {
     $showIssueDialogDetailsExcludedDependants.set(!$showIssueDialogDetailsExcludedDependants.get());
 };
@@ -1211,6 +1261,13 @@ export type IssueAssignees = ReturnType<IssueWithAssignees['getAssignees']>;
 
 type LoadIssueDialogCommentsOptions = {
     forceReload?: boolean;
+};
+
+const NO_CHECKS: PublishChecks & Pick<IssueDialogDetailsStore, 'publishableCount'> = {
+    invalidIds: [],
+    inProgressIds: [],
+    notPublishableIds: [],
+    publishableCount: 0,
 };
 
 let dependenciesRequestId = 0;
@@ -1431,6 +1488,17 @@ const updateIssueWithPublishRequest = async ({
     void loadIssueDialogList();
 
     return true;
+};
+
+// Names the item when it is a single one, else tells how many were marked.
+const getMarkedAsReadyMessage = (ids: ContentId[]): string => {
+    if (ids.length > 1) return i18n('notify.item.markedAsReady.multiple', ids.length);
+
+    const { items, dependants } = $issueDialogDetails.get();
+    const item = [...items, ...dependants].find((summary) => summary.getContentId().equals(ids[0]));
+    const label = item?.getDisplayName() || item?.getPath()?.toString() || ids[0].toString();
+
+    return i18n('notify.item.markedAsReady', label);
 };
 
 const getStatusMessageKey = (issueType: IssueType, status: IssueStatus): string => {
