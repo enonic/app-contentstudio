@@ -16,8 +16,7 @@ type HasUnpublishedChildrenListJson = {
 /**
  * Check if content items have unpublished children.
  * Returns a Map of content ID to hasUnpublishedChildren boolean.
- * Used by: features/publish/model/publishDialog.commands,
- * entities/content/lib/useItemsWithUnpublishedChildren.
+ * Used by: entities/content/lib/useItemsWithUnpublishedChildren.
  */
 export function hasUnpublishedChildren(contentIds: ContentId[]): ResultAsync<Map<string, boolean>, AppError> {
     if (contentIds.length === 0) {
