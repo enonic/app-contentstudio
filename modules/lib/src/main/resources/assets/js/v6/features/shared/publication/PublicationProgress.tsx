@@ -1,7 +1,7 @@
 // What a dialog shows while a publish or a schedule runs: the progress of its task, in place
 // of its content.
 
-import { type ReactElement } from 'react';
+import { type ReactElement, useRef } from 'react';
 import { useTaskProgress } from '../../../entities/task/useTaskProgress';
 import { useAnimatedEllipsis } from '../../../shared/lib/hooks/useAnimatedEllipsis';
 import { useI18n } from '../../../shared/lib/hooks/useI18n';
@@ -28,20 +28,27 @@ export const PublicationProgress = ({
 }: PublicationProgressProps): ReactElement => {
     // Without a phase the server is still resolving what to publish, and there is nothing to count.
     const { progress, phase, phaseTotal } = useTaskProgress(taskId);
-    const isResolving = phase == null;
-    const total = phaseTotal ?? Math.max(1, publishableCount);
+    const fallbackTotal = Math.max(1, publishableCount);
+    const counted = phase != null ? { taskId, progress, total: phaseTotal ?? fallbackTotal } : undefined;
+
+    // The task is forgotten at its end, before the dialog goes: its last count stays until then.
+    const lastCountedRef = useRef(counted);
+    if (counted != null) lastCountedRef.current = counted;
+    const last = lastCountedRef.current?.taskId === taskId ? lastCountedRef.current : undefined;
+    const shown = counted ?? last;
+    const isResolving = shown == null;
 
     const title = useI18n('action.publish');
     const resolvingDescription = useAnimatedEllipsis(useI18n('dialog.statusBar.loading'), isResolving);
     const progressKey = scheduled ? 'dialog.publication.scheduling' : 'dialog.publish.beingPublished';
-    const progressDescription = useI18n(progressKey, total);
+    const progressDescription = useI18n(progressKey, shown?.total ?? fallbackTotal);
 
     return (
         <ProgressDialogContent
             data-component={componentName}
             title={title}
             description={isResolving ? resolvingDescription : progressDescription}
-            progress={isResolving ? undefined : progress}
+            progress={shown?.progress}
         />
     );
 };

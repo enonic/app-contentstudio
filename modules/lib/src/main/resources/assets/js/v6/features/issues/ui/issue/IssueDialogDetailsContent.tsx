@@ -18,9 +18,8 @@ import { IssueStatus } from '../../../../../app/issue/IssueStatus';
 import { useBreakpoints } from '../../../../shared/lib/hooks/useBreakpoints';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
 import { generateIssueStatusInfo } from '../../../../shared/lib/cms/issue/generateIssueStatusInfo';
-import { useTaskProgress } from '../../../../entities/task/useTaskProgress';
 import { $config } from '../../../../shared/config/config.store';
-import { $issueDialog, closeIssueDialog, setIssueDialogView } from '../../model/issueDialog.store';
+import { $issueDialog, setIssueDialogView } from '../../model/issueDialog.store';
 import {
     $canIssueDialogDetailsEditSelection,
     $canIssueDialogDetailsPublish,
@@ -49,17 +48,9 @@ import {
     updateIssueDialogItems,
     updateIssueDialogSchedule,
     updateIssueDialogStatus,
+    publishIssueDialogItems,
     updateIssueDialogTitle,
 } from '../../model/issueDialogDetails.store';
-import { publishItems, syncPublishDialogContext } from '../../../publish/model/publishDialog.commands';
-import {
-    $isPublishChecking,
-    $isPublishReady,
-    $publishDialog,
-    $publishDialogPending,
-    $publishTaskId,
-    $totalPublishableItems,
-} from '../../../publish/model/publishDialog.store';
 import { useItemsWithUnpublishedChildren } from '../../../../entities/content';
 import { filterShownDependants } from '../../../../shared/lib/cms/content/dependantsSelection';
 import { type PublishBlocker, resolvePublishBlockers } from '../../../../shared/lib/cms/content/publishChecks';
@@ -67,6 +58,7 @@ import { createDebounce } from '../../../../shared/lib/timing/createDebounce';
 import { ContentRow, SplitList } from '../../../shared/lists';
 import { PublicationDependants } from '../../../shared/publication/items/PublicationDependants';
 import { PublicationIncludeChildrenRow } from '../../../shared/publication/items/PublicationIncludeChildrenRow';
+import { PublicationProgress } from '../../../shared/publication/PublicationProgress';
 import {
     PublicationItemStatusCell,
     PublicationPublishStatusCell,
@@ -76,7 +68,6 @@ import { PrincipalSelector, usePrincipalSearch, usePrincipalSelection } from '..
 import { fromLegacyPrincipal } from '../../../../shared/lib/cms/security/legacy';
 import { ContentCombobox } from '../../../shared/selectors/content';
 import { IssueStatusBadge } from '../../../shared/status/IssueStatusBadge';
-import { PublishDialogProgressContent } from '../../../publish/ui/PublishDialogProgressContent';
 import { SelectionStatusBar } from '../../../../shared/ui/dialogs/status-bar/SelectionStatusBar';
 import { IssueDialogSelector } from './IssueDialogSelector';
 import { IssueIcon } from '../../../../entities/issue/ui/IssueIcon';
@@ -97,8 +88,6 @@ type StatusOptionItem = {
     status: IssueStatus;
 };
 
-type PublishView = 'main' | 'progress';
-
 const isStatusOption = (value: string): value is StatusOption => {
     return value === 'open' || value === 'closed';
 };
@@ -108,6 +97,7 @@ const isDetailsTab = (value: string): value is IssueDialogDetailsTab => {
 };
 
 const ISSUE_DIALOG_DETAILS_CONTENT_NAME = 'IssueDialogDetailsContent';
+const ISSUE_PUBLISH_PROGRESS_NAME = 'IssuePublishProgress';
 
 const getStatusOptions = (openLabel: string, closedLabel: string): StatusOptionItem[] => {
     return [
@@ -187,9 +177,11 @@ export const IssueDialogDetailsContent = (): ReactElement => {
         invalidIds,
         inProgressIds,
         notPublishableIds,
+        publishableCount,
         rowChecks,
-        appliedExcludeChildrenIds,
         appliedExcludedDependantIds,
+        publishing,
+        publishTaskId,
     } = useStore($issueDialogDetails, {
         keys: [
             'issue',
@@ -215,9 +207,11 @@ export const IssueDialogDetailsContent = (): ReactElement => {
             'invalidIds',
             'inProgressIds',
             'notPublishableIds',
+            'publishableCount',
             'rowChecks',
-            'appliedExcludeChildrenIds',
             'appliedExcludedDependantIds',
+            'publishing',
+            'publishTaskId',
         ],
     });
     const isPublishRequest = useStore($isIssueDialogDetailsPublishRequest);
@@ -231,15 +225,10 @@ export const IssueDialogDetailsContent = (): ReactElement => {
     const hasExcludedDependants = useStore($issueDialogDetailsHasExcludedDependants);
     const showExcludedDependants = useStore($showIssueDialogDetailsExcludedDependants);
     const dependantsSelection = useStore($issueDialogDetailsDependantsSelection);
-    const publishCount = useStore($totalPublishableItems);
-    const isPublishReady = useStore($isPublishReady);
-    const isPublishChecking = useStore($isPublishChecking);
-    const { open: publishDialogOpen } = useStore($publishDialog, { keys: ['open'] });
-    const { submitting: publishSubmitting } = useStore($publishDialogPending, { keys: ['submitting'] });
-    const publishTaskId = useStore($publishTaskId);
-    const { progress: publishProgress } = useTaskProgress(publishTaskId);
 
-    const { user, defaultPublishFromTime } = useStore($config, { keys: ['user', 'defaultPublishFromTime'] });
+    const { user, defaultPublishFromTime, requiredPublishFrom } = useStore($config, {
+        keys: ['user', 'defaultPublishFromTime', 'requiredPublishFrom'],
+    });
 
     const fallbackTitle = useI18n('dialog.issue');
     const backLabel = useI18n('dialog.issue.back');
@@ -256,7 +245,7 @@ export const IssueDialogDetailsContent = (): ReactElement => {
     const inviteUsersLabel = useI18n('dialog.issue.inviteUsers');
     const applyLabel = useI18n('action.apply');
     const publishLabelSingle = useI18n('action.publishNow');
-    const publishLabelMultiple = useI18n('action.publishNowCount', publishCount);
+    const publishLabelMultiple = useI18n('action.publishNowCount', publishableCount);
     const noResultsLabel = useI18n('dialog.search.result.noResults');
     const scheduleLabelText = useI18n('action.schedule');
     const cancelScheduleLabel = useI18n('action.schedule.cancel');
@@ -284,7 +273,7 @@ export const IssueDialogDetailsContent = (): ReactElement => {
     const isStatusDisabled = !issueData || statusUpdating;
     const isCommentsTab = detailsTab === 'comments';
     const isItemsTab = detailsTab === 'items';
-    const publishLabel = publishCount > 1 ? publishLabelMultiple : publishLabelSingle;
+    const publishLabel = publishableCount > 1 ? publishLabelMultiple : publishLabelSingle;
     const commentCount = comments.length;
     const assigneeCount = issueData?.getApprovers().length ?? 0;
     const itemsCount = items.length + dependantIds.length - excludedDependantIds.length;
@@ -302,9 +291,7 @@ export const IssueDialogDetailsContent = (): ReactElement => {
     const isTitleDisabled = !issueData || issueError || titleUpdating || statusUpdating || isClosed;
     const [portalContainer, setPortalContainer] = useState<HTMLDivElement | null>(null);
     const [isEditingTitle, setIsEditingTitle] = useState(false);
-    const [publishView, setPublishView] = useState<PublishView>('main');
     const pendingItemIdsRef = useRef<ContentId[] | null>(null);
-    const publishProgressTotal = Math.max(1, publishCount || items.length || 1);
 
     // Schedule state
     const issuePublishFrom = issueData?.getPublishFrom();
@@ -351,30 +338,6 @@ export const IssueDialogDetailsContent = (): ReactElement => {
         scheduleKeyboardActivation.current = false;
         wasScheduleMode.current = scheduleMode;
     }, [scheduleMode]);
-
-    // Sync publish dialog context with schedule data. Fed the applied selection, never the draft, so
-    // a staged checkbox costs nothing; syncPublishDialogContext compares its payload by value.
-    useEffect(() => {
-        if (!issueData) {
-            return;
-        }
-        const schedule =
-            issuePublishFrom || issuePublishTo ? { from: issuePublishFrom, to: issuePublishTo } : undefined;
-        void syncPublishDialogContext({
-            items,
-            excludeChildrenIds: appliedExcludeChildrenIds,
-            excludedDependantIds: appliedExcludedDependantIds,
-            schedule,
-        });
-    }, [
-        appliedExcludeChildrenIds,
-        appliedExcludedDependantIds,
-        issueData,
-        issuePublishFrom,
-        issuePublishTo,
-        items,
-        syncPublishDialogContext,
-    ]);
 
     const assigneeIds = useMemo(
         () => issueData?.getApprovers().map((approver) => approver.toString()) ?? [],
@@ -588,19 +551,6 @@ export const IssueDialogDetailsContent = (): ReactElement => {
         }
     };
 
-    const handlePublishComplete = useCallback((resultState: string): void => {
-        void (async () => {
-            if (resultState === 'SUCCESS') {
-                const updated = await updateIssueDialogStatus(IssueStatus.CLOSED);
-                if (updated) {
-                    closeIssueDialog();
-                    return;
-                }
-            }
-            setPublishView('main');
-        })();
-    }, []);
-
     const handlePublish = (): void => {
         // Publishing uses the applied selection, so a staged edit must be resolved first. The
         // footer button is disabled in that state, but it stays keyboard reachable.
@@ -608,29 +558,11 @@ export const IssueDialogDetailsContent = (): ReactElement => {
             return;
         }
 
-        setPublishView('progress');
-
         debouncedUpdateSchedule.flush();
-        if (scheduleMode) {
-            const schedule =
-                scheduleFromRef.current || scheduleToRef.current
-                    ? { from: scheduleFromRef.current, to: scheduleToRef.current }
-                    : undefined;
-            if (schedule) {
-                void syncPublishDialogContext({
-                    items,
-                    excludeChildrenIds: appliedExcludeChildrenIds,
-                    excludedDependantIds: appliedExcludedDependantIds,
-                    schedule,
-                });
-            }
-        }
 
-        publishItems(handlePublishComplete).then((started) => {
-            if (!started) {
-                setPublishView('main');
-            }
-        });
+        const from = scheduleFromRef.current;
+        const to = scheduleToRef.current;
+        void publishIssueDialogItems(scheduleMode && (from || to) ? { from, to } : undefined);
     };
 
     const handleBack = (): void => {
@@ -659,30 +591,36 @@ export const IssueDialogDetailsContent = (): ReactElement => {
     const isItemsDisabled = !issueData || issueError || itemsUpdating || statusUpdating || isClosed;
     const hasScheduleErrors = !!scheduleFromError || !!scheduleToError;
     const hasFailingChecks = invalidIds.length > 0 || inProgressIds.length > 0 || notPublishableIds.length > 0;
+    // With "online from" required by the config, a schedule without it cannot be published.
+    const isScheduleFromMissing = requiredPublishFrom && !!issuePublishTo && !issuePublishFrom;
     const isPublishDisabled =
-        !isPublishReady ||
-        // The old model publishes, but what the warnings show is what holds it back.
+        publishableCount === 0 ||
         hasFailingChecks ||
-        // $isPublishReady only tracks the publish feature's own draft, which this dialog never
-        // diverges - a staged edit here has to be gated separately.
+        // A staged edit is not what would be published: it has to be applied or cancelled first.
         !isSelectionSynced ||
         !canPublish ||
-        isPublishChecking ||
-        publishSubmitting ||
-        publishDialogOpen ||
+        publishing != null ||
         isItemsDisabled ||
         itemsError ||
         isClosed ||
         itemsLoading ||
         scheduleUpdating ||
-        hasScheduleErrors;
+        hasScheduleErrors ||
+        isScheduleFromMissing;
     const statusOptions = useMemo(
         () => getStatusOptions(openStatusLabel, closedStatusLabel),
         [openStatusLabel, closedStatusLabel],
     );
 
-    if (publishView === 'progress') {
-        return <PublishDialogProgressContent total={publishProgressTotal} progress={publishProgress} />;
+    if (publishing != null) {
+        return (
+            <PublicationProgress
+                data-component={ISSUE_PUBLISH_PROGRESS_NAME}
+                taskId={publishTaskId}
+                scheduled={publishing === 'schedule'}
+                publishableCount={publishableCount}
+            />
+        );
     }
 
     return (
