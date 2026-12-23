@@ -1,7 +1,7 @@
 import { TabContent } from '../../../../shared/ui/TabContent';
-import { Button, Checkbox, Dialog, GridList, Tab, TextArea } from '@enonic/ui';
+import { Button, Dialog, Tab, TextArea } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
-import { Calendar, CornerDownRight } from 'lucide-react';
+import { Calendar } from 'lucide-react';
 import {
     useCallback,
     useEffect,
@@ -15,6 +15,7 @@ import {
 import { i18n } from '../../../../shared/i18n';
 import { ContentId } from '../../../../../app/content/ContentId';
 import { IssueStatus } from '../../../../../app/issue/IssueStatus';
+import { useBreakpoints } from '../../../../shared/lib/hooks/useBreakpoints';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
 import { generateIssueStatusInfo } from '../../../../shared/lib/cms/issue/generateIssueStatusInfo';
 import { useTaskProgress } from '../../../../entities/task/useTaskProgress';
@@ -61,14 +62,20 @@ import {
 } from '../../../publish/model/publishDialog.store';
 import { useItemsWithUnpublishedChildren } from '../../../../entities/content';
 import { filterShownDependants } from '../../../../shared/lib/cms/content/dependantsSelection';
+import { type PublishBlocker, resolvePublishBlockers } from '../../../../shared/lib/cms/content/publishChecks';
 import { createDebounce } from '../../../../shared/lib/timing/createDebounce';
-import { ContentRow, DependantsSeparator, SplitList } from '../../../shared/lists';
+import { ContentRow, SplitList } from '../../../shared/lists';
+import { PublicationDependants } from '../../../shared/publication/items/PublicationDependants';
+import { PublicationIncludeChildrenRow } from '../../../shared/publication/items/PublicationIncludeChildrenRow';
+import {
+    PublicationItemStatusCell,
+    PublicationPublishStatusCell,
+} from '../../../shared/publication/items/PublicationItemCells';
 import { EditableText } from '../../../../shared/ui/primitives/EditableText';
 import { PrincipalSelector, usePrincipalSearch, usePrincipalSelection } from '../../../shared/selectors/principal';
 import { fromLegacyPrincipal } from '../../../../shared/lib/cms/security/legacy';
 import { ContentCombobox } from '../../../shared/selectors/content';
 import { IssueStatusBadge } from '../../../shared/status/IssueStatusBadge';
-import { DependantsSelectAll } from '../../../../shared/ui/dialogs/dependants/DependantsSelectAll';
 import { PublishDialogProgressContent } from '../../../publish/ui/PublishDialogProgressContent';
 import { SelectionStatusBar } from '../../../../shared/ui/dialogs/status-bar/SelectionStatusBar';
 import { IssueDialogSelector } from './IssueDialogSelector';
@@ -180,6 +187,7 @@ export const IssueDialogDetailsContent = (): ReactElement => {
         invalidIds,
         inProgressIds,
         notPublishableIds,
+        rowChecks,
         appliedExcludeChildrenIds,
         appliedExcludedDependantIds,
     } = useStore($issueDialogDetails, {
@@ -207,6 +215,7 @@ export const IssueDialogDetailsContent = (): ReactElement => {
             'invalidIds',
             'inProgressIds',
             'notPublishableIds',
+            'rowChecks',
             'appliedExcludeChildrenIds',
             'appliedExcludedDependantIds',
         ],
@@ -215,6 +224,8 @@ export const IssueDialogDetailsContent = (): ReactElement => {
     const isClosed = useStore($isIssueDialogDetailsClosed);
     const canEditSelection = useStore($canIssueDialogDetailsEditSelection);
     const isSelectionSynced = useStore($isIssueDialogDetailsSelectionSynced);
+    // The status column says more than the badge on the icon, which shows only where it is left out.
+    const { md: isStatusColumnShown } = useBreakpoints();
     const canPublish = useStore($canIssueDialogDetailsPublish);
     const hasMoreDependants = useStore($issueDialogDetailsHasMoreDependants);
     const hasExcludedDependants = useStore($issueDialogDetailsHasExcludedDependants);
@@ -242,8 +253,6 @@ export const IssueDialogDetailsContent = (): ReactElement => {
     const publishRequestLabel = useI18n('field.publishRequest');
     const assigneesLabel = useI18n('field.assignees');
     const titleLabel = `${useI18n('field.title')} *`;
-    const dependenciesLabel = useI18n('dialog.dependencies');
-    const allExcludedMessage = useI18n('dialog.dependencies.allExcluded');
     const inviteUsersLabel = useI18n('dialog.issue.inviteUsers');
     const applyLabel = useI18n('action.apply');
     const publishLabelSingle = useI18n('action.publishNow');
@@ -251,7 +260,6 @@ export const IssueDialogDetailsContent = (): ReactElement => {
     const noResultsLabel = useI18n('dialog.search.result.noResults');
     const scheduleLabelText = useI18n('action.schedule');
     const cancelScheduleLabel = useI18n('action.schedule.cancel');
-    const includeChildrenLabel = useI18n('dialog.includeChildren');
 
     const issueData = resolveIssueData({
         issueId,
@@ -381,14 +389,6 @@ export const IssueDialogDetailsContent = (): ReactElement => {
         () => new Set(excludeChildrenIds.map((id) => id.toString())),
         [excludeChildrenIds],
     );
-    const excludedDependantSet = useMemo(
-        () => new Set(excludedDependantIds.map((id) => id.toString())),
-        [excludedDependantIds],
-    );
-    const requiredDependantSet = useMemo(
-        () => new Set(requiredDependantIds.map((id) => id.toString())),
-        [requiredDependantIds],
-    );
     const visibleDependants = useMemo(
         () => filterShownDependants(dependants, appliedExcludedDependantIds, showExcludedDependants),
         [appliedExcludedDependantIds, dependants, showExcludedDependants],
@@ -497,6 +497,8 @@ export const IssueDialogDetailsContent = (): ReactElement => {
         },
         [issueData, debouncedUpdateItems, selectedItemIds],
     );
+
+    const getBlockers = (id: ContentId): PublishBlocker[] => resolvePublishBlockers(id, rowChecks);
 
     const handleIncludeChildrenChange = useCallback((id: ContentId, includeChildren: boolean): void => {
         void setIssueDialogDetailsItemIncludeChildren(id, includeChildren);
@@ -818,8 +820,15 @@ export const IssueDialogDetailsContent = (): ReactElement => {
                                                             id={`main-${item.getId()}`}
                                                             disabled={isItemsDisabled || itemsLoading}
                                                         >
-                                                            <ContentRow.Label action="edit" variant="detailed" />
-                                                            <ContentRow.Status />
+                                                            <ContentRow.Label
+                                                                action="edit"
+                                                                variant="detailed"
+                                                                hideStatus={canPublish && isStatusColumnShown}
+                                                            />
+                                                            {canPublish && (
+                                                                <PublicationItemStatusCell blockers={getBlockers(id)} />
+                                                            )}
+                                                            <PublicationPublishStatusCell />
                                                             <ContentRow.RemoveButton
                                                                 onRemove={() => handleItemRemoved(item.getContentId())}
                                                                 disabled={
@@ -831,92 +840,37 @@ export const IssueDialogDetailsContent = (): ReactElement => {
                                                         </ContentRow>
 
                                                         {showChildrenCheckbox && (
-                                                            <GridList.Row
-                                                                id={`${item.getId()}-children`}
+                                                            <PublicationIncludeChildrenRow
+                                                                itemId={item.getId()}
+                                                                included={includeChildren}
                                                                 disabled={isItemsDisabled || itemsLoading}
-                                                                className="gap-3 px-2.5 -mt-1"
-                                                            >
-                                                                <GridList.Cell className="pl-2.5 flex items-center gap-2.5">
-                                                                    <CornerDownRight className="size-4 shrink-0" />
-                                                                    <GridList.Action>
-                                                                        <Checkbox
-                                                                            className="font-semibold"
-                                                                            checked={includeChildren}
-                                                                            onCheckedChange={(enabled) =>
-                                                                                handleIncludeChildrenChange(
-                                                                                    id,
-                                                                                    enabled === true,
-                                                                                )
-                                                                            }
-                                                                            disabled={isItemsDisabled || itemsLoading}
-                                                                            label={includeChildrenLabel}
-                                                                        />
-                                                                    </GridList.Action>
-                                                                </GridList.Cell>
-                                                            </GridList.Row>
+                                                                onIncludedChange={(included) =>
+                                                                    handleIncludeChildrenChange(id, included)
+                                                                }
+                                                            />
                                                         )}
                                                     </>
                                                 );
                                             }}
                                         />
-                                        <DependantsSeparator
-                                            label={dependenciesLabel}
+                                        {/* The status column is for what can be published from here: an open request. */}
+                                        <PublicationDependants
+                                            items={visibleDependants}
+                                            hasDependencies={dependantIds.length > 0}
+                                            excludedIds={excludedDependantIds}
+                                            requiredIds={requiredDependantIds}
+                                            selection={dependantsSelection}
                                             hasExcluded={hasExcludedDependants && isSelectionSynced}
                                             showExcluded={showExcludedDependants}
+                                            loading={itemsLoading}
+                                            disabled={isItemsDisabled}
+                                            hasMore={hasMoreDependants}
+                                            getBlockers={canPublish ? getBlockers : undefined}
+                                            onIncludedChange={handleDependencyChange}
+                                            onToggleAll={toggleIssueDialogDetailsDependantsSelection}
                                             onToggleExcluded={toggleIssueDialogDetailsShowExcludedDependants}
-                                            hidden={visibleDependants.length === 0 && !hasExcludedDependants}
-                                            disabled={isItemsDisabled || itemsLoading}
+                                            onEndReached={loadMoreIssueDialogDependants}
                                         />
-
-                                        {(visibleDependants.length > 0 || hasExcludedDependants) && (
-                                            <div>
-                                                {dependantsSelection.count > 0 && (
-                                                    <DependantsSelectAll
-                                                        selection={dependantsSelection}
-                                                        onToggle={toggleIssueDialogDetailsDependantsSelection}
-                                                        disabled={isItemsDisabled || itemsLoading}
-                                                    />
-                                                )}
-
-                                                <SplitList.Secondary
-                                                    items={visibleDependants}
-                                                    getItemId={(item) => item.getId()}
-                                                    emptyMessage={
-                                                        hasExcludedDependants ? allExcludedMessage : undefined
-                                                    }
-                                                    disabled={isItemsDisabled || itemsLoading}
-                                                    loading={itemsLoading}
-                                                    hasMore={hasMoreDependants}
-                                                    onEndReached={loadMoreIssueDialogDependants}
-                                                    renderRow={(item) => {
-                                                        const id = item.getContentId();
-                                                        const isRequired = requiredDependantSet.has(id.toString());
-                                                        const included = !excludedDependantSet.has(id.toString());
-
-                                                        return (
-                                                            <ContentRow
-                                                                key={item.getId()}
-                                                                content={item}
-                                                                id={item.getId()}
-                                                                disabled={isItemsDisabled || itemsLoading}
-                                                            >
-                                                                <ContentRow.Checkbox
-                                                                    checked={included}
-                                                                    onCheckedChange={(checked) =>
-                                                                        handleDependencyChange(id, checked)
-                                                                    }
-                                                                    disabled={
-                                                                        isRequired || isItemsDisabled || itemsLoading
-                                                                    }
-                                                                />
-                                                                <ContentRow.Label action="edit" />
-                                                                <ContentRow.Status />
-                                                            </ContentRow>
-                                                        );
-                                                    }}
-                                                />
-                                            </div>
-                                        )}
                                     </SplitList>
                                 </div>
                                 {isPublishRequest && scheduleMode && (

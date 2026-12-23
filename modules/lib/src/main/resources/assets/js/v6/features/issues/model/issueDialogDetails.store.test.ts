@@ -976,6 +976,42 @@ describe('issueDialogDetails.store', () => {
             expect(state.publishableCount).toBe(3);
         });
 
+        it('should keep the checks of every row, an unticked one included', async () => {
+            // Without exclusions the server tells of every dependency; with them, of the ticked ones.
+            mockResolvePublishDependencies
+                .mockResolvedValueOnce(createResolveResult({ dependants: [dep1, dep2], invalid: [dep1, dep2] }))
+                .mockResolvedValueOnce(createResolveResult({ dependants: [dep1], invalid: [dep1] }));
+            mockFetchContentSummaries.mockImplementation((contentIds: ContentId[]) =>
+                contentIds.map((id) => createMockContent(id.toString())),
+            );
+
+            await openListBackedIssueDetails(createMockIssue('issue-1', [item1], { excludeIds: [dep2] }));
+            await flushPromises();
+
+            const state = $issueDialogDetails.get();
+            expect(toStrings(state.invalidIds)).toEqual(['dep-1']);
+            expect(toStrings(state.rowChecks.invalidIds)).toEqual(['dep-1', 'dep-2']);
+            expect(toStrings(state.dependantIds)).toEqual(['dep-1', 'dep-2']);
+        });
+
+        it('should hide a dependency that only an unticked one needed', async () => {
+            const dep3 = new ContentId('dep-3');
+            mockResolvePublishDependencies
+                .mockResolvedValueOnce(createResolveResult({ dependants: [dep1, dep2, dep3] }))
+                .mockResolvedValueOnce(createResolveResult({ dependants: [dep1] }));
+            mockFetchContentSummaries.mockImplementation((contentIds: ContentId[]) =>
+                contentIds.map((id) => createMockContent(id.toString())),
+            );
+
+            await openListBackedIssueDetails(createMockIssue('issue-1', [item1], { excludeIds: [dep2] }));
+            await flushPromises();
+
+            const state = $issueDialogDetails.get();
+            expect(toStrings(state.dependantIds)).toEqual(['dep-1', 'dep-2']);
+            expect(toStrings(state.dependants.map((item) => item.getContentId()))).toEqual(['dep-1', 'dep-2']);
+            expect(toStrings(state.appliedExcludedDependantIds)).toEqual(['dep-2']);
+        });
+
         it('should drop the checks of the previous issue', async () => {
             await openWithChecks({ invalid: [dep1] });
             mockResolvePublishDependencies.mockResolvedValue(createResolveResult({}));
@@ -985,6 +1021,7 @@ describe('issueDialogDetails.store', () => {
 
             expect($issueDialogDetails.get().invalidIds).toEqual([]);
             expect($issueDialogDetails.get().publishableCount).toBe(0);
+            expect($issueDialogDetails.get().rowChecks.invalidIds).toEqual([]);
         });
 
         it('should exclude only the failing dependencies that can be unticked, and save', async () => {

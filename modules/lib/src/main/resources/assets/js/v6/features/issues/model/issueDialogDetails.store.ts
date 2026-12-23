@@ -32,6 +32,7 @@ import { buildItemsFromIds } from '../../../shared/lib/cms/content/buildItems';
 import {
     calcDependantsSelection,
     filterShownDependantIds,
+    findUnreachedIds,
     hasHideableExcludedDependants,
     nextDependantExclusions,
     pruneExcludedDependantIds,
@@ -91,6 +92,8 @@ type IssueDialogDetailsStore = {
     inProgressIds: ContentId[];
     notPublishableIds: ContentId[];
     publishableCount: number;
+    // The checks of every row, ticked or not: what its status column tells.
+    rowChecks: PublishChecks;
     // The last selection committed to the server; the baseline a reload compares against.
     appliedExcludeChildrenIds: ContentId[];
     appliedExcludedDependantIds: ContentId[];
@@ -139,6 +142,7 @@ const initialState: IssueDialogDetailsStore = {
     inProgressIds: [],
     notPublishableIds: [],
     publishableCount: 0,
+    rowChecks: { invalidIds: [], inProgressIds: [], notPublishableIds: [] },
     appliedExcludeChildrenIds: [],
     appliedExcludedDependantIds: [],
     serverExcludeChildrenIds: [],
@@ -373,7 +377,10 @@ export const loadIssueDialogItems = async (issue?: Issue, options: IssueDialogIt
         const { maxResult, minResult } = resolution.value;
 
         // maxResult (no dependant exclusions) keeps excluded rows visible and re-includable.
-        const allDependantIds = maxResult.getDependants().filter((id) => !hasContentIdInIds(id, itemIds));
+        // What only an unticked dependency needed is left out: it is neither listed nor published.
+        const maxDependantIds = maxResult.getDependants().filter((id) => !hasContentIdInIds(id, itemIds));
+        const hiddenIds = findUnreachedIds(maxDependantIds, minResult.getDependants(), serverExcludedDependantIds);
+        const allDependantIds = maxDependantIds.filter((id) => !hasContentIdInIds(id, hiddenIds));
 
         const firstWindow = await fetchDependantWindowSlice(allDependantIds, 0);
         if (requestId !== dependenciesRequestId) {
@@ -405,6 +412,7 @@ export const loadIssueDialogItems = async (issue?: Issue, options: IssueDialogIt
             requiredDependantIds,
             ...resolvePublishChecks(minResult),
             publishableCount: minResult.getPublishable().length,
+            rowChecks: resolvePublishChecks(maxResult),
             excludeChildrenIds: latestState.excludeChildrenIds.filter((id) => hasContentIdInIds(id, itemIds)),
             appliedExcludeChildrenIds: latestState.appliedExcludeChildrenIds.filter((id) =>
                 hasContentIdInIds(id, itemIds),
@@ -1263,11 +1271,12 @@ type LoadIssueDialogCommentsOptions = {
     forceReload?: boolean;
 };
 
-const NO_CHECKS: PublishChecks & Pick<IssueDialogDetailsStore, 'publishableCount'> = {
+const NO_CHECKS: PublishChecks & Pick<IssueDialogDetailsStore, 'publishableCount' | 'rowChecks'> = {
     invalidIds: [],
     inProgressIds: [],
     notPublishableIds: [],
     publishableCount: 0,
+    rowChecks: { invalidIds: [], inProgressIds: [], notPublishableIds: [] },
 };
 
 let dependenciesRequestId = 0;
