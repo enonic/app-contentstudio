@@ -23,22 +23,21 @@ import {
     $issueDialogDetailsHasExcludedDependants,
     $issueDialogDetailsHasMoreDependants,
     $showIssueDialogDetailsExcludedDependants,
+} from './issueDialogDetails.store';
+import { excludeIssueDialogFailingDependants, markIssueDialogInProgressAsReady } from './commands/checks';
+import { updateIssueDialogTitle } from './commands/fields';
+import { resetIssueDialogDetails } from './commands/issue';
+import { setIssueDialogDetailsItemIncludeChildren, updateIssueDialogItems } from './commands/items';
+import { loadIssueDialogItems, loadMoreIssueDialogDependants } from './commands/load';
+import { publishIssueDialogItems } from './commands/publish';
+import {
     applyDraftIssueDialogDetailsSelection,
     cancelDraftIssueDialogDetailsSelection,
-    excludeIssueDialogFailingDependants,
-    loadIssueDialogItems,
-    loadMoreIssueDialogDependants,
-    markIssueDialogInProgressAsReady,
-    publishIssueDialogItems,
-    resetIssueDialogDetails,
     setIssueDialogDetailsDependantIncluded,
-    setIssueDialogDetailsItemIncludeChildren,
     toggleIssueDialogDetailsDependantsSelection,
     toggleIssueDialogDetailsShowExcludedDependants,
     updateIssueDialogExcludedDependants,
-    updateIssueDialogItems,
-    updateIssueDialogTitle,
-} from './issueDialogDetails.store';
+} from './commands/selection';
 import {
     createDeferredPromise,
     createMockChangeItem,

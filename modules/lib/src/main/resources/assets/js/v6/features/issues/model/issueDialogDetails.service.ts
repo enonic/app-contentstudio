@@ -27,14 +27,11 @@ import {
 } from '../../../shared/socket/socket.store';
 import { fetchIssue } from '../../../entities/issue/api/issues.api';
 import { $issueDialog, closeIssueDialog } from './issueDialog.store';
-import {
-    $issueDialogDetails,
-    applyUpdatedIssue,
-    loadIssueDialogComments,
-    loadIssueDialogItems,
-    resetIssueDialogDetails,
-    type IssueAssignees,
-} from './issueDialogDetails.store';
+import { $issueDialogDetails } from './issueDialogDetails.store';
+import { loadIssueDialogComments } from './commands/comments';
+import { resetIssueDialogDetails } from './commands/issue';
+import { loadIssueDialogItems } from './commands/load';
+import { applyUpdatedIssue, type IssueAssignees } from './commands/save';
 
 import type { Issue } from '../../../../app/issue/Issue';
 import type { PublishRequest } from '../../../../app/issue/PublishRequest';

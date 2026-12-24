@@ -14,12 +14,13 @@ import {
     $isIssueDialogDetailsSelectionSynced,
     $issueDialogDetails,
     $issueDialogDetailsIssue,
+} from '../../model/issueDialogDetails.store';
+import { excludeIssueDialogFailingDependants, markIssueDialogInProgressAsReady } from '../../model/commands/checks';
+import { loadIssueDialogItems } from '../../model/commands/load';
+import {
     applyDraftIssueDialogDetailsSelection,
     cancelDraftIssueDialogDetailsSelection,
-    excludeIssueDialogFailingDependants,
-    loadIssueDialogItems,
-    markIssueDialogInProgressAsReady,
-} from '../../model/issueDialogDetails.store';
+} from '../../model/commands/selection';
 
 const ISSUE_PUBLISH_WARNINGS_NAME = 'IssuePublishWarnings';
 

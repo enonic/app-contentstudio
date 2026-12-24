@@ -75,7 +75,7 @@ export function findIdsByParents(contentIds: ContentId[]): ResultAsync<Map<strin
 
 /**
  * Mark content items as ready for publishing.
- * Used by: features/publication/model/commands/checks, features/issues/model/issueDialogDetails.store.
+ * Used by: features/publication/model/commands/checks, features/issues/model/commands/checks.
  */
 export function markAsReady(contentIds: ContentId[]): ResultAsync<void, AppError> {
     if (contentIds.length === 0) {

@@ -3,12 +3,12 @@ import { useStore } from '@nanostores/preact';
 import { type ReactElement, useCallback } from 'react';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
 import { closeIssueDialog, $issueDialog } from '../../model/issueDialog.store';
+import { $deleteCommentConfirmation } from '../../model/issueDialogDetails.store';
 import {
-    $deleteCommentConfirmation,
     closeDeleteCommentConfirmation,
     deleteIssueDialogComment,
     isDeleteCommentConfirmationOpen,
-} from '../../model/issueDialogDetails.store';
+} from '../../model/commands/comments';
 import { IssueCommentDeleteDialog } from './comment/IssueCommentDeleteDialog';
 import { IssueDialogDetailsContent } from './IssueDialogDetailsContent';
 

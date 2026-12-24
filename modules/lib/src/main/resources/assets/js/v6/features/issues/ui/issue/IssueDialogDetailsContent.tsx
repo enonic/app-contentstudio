@@ -31,26 +31,30 @@ import {
     $issueDialogDetailsHasExcludedDependants,
     $issueDialogDetailsHasMoreDependants,
     $showIssueDialogDetailsExcludedDependants,
-    applyDraftIssueDialogDetailsSelection,
-    cancelDraftIssueDialogDetailsSelection,
-    loadIssueDialogItems,
-    loadMoreIssueDialogDependants,
+} from '../../model/issueDialogDetails.store';
+import {
     openDeleteCommentConfirmation,
     setIssueDialogCommentText,
-    setIssueDialogDetailsItemIncludeChildren,
-    setIssueDialogDetailsDependantIncluded,
-    setIssueDialogDetailsTab,
     submitIssueDialogComment,
-    toggleIssueDialogDetailsDependantsSelection,
-    toggleIssueDialogDetailsShowExcludedDependants,
-    updateIssueDialogAssignees,
     updateIssueDialogComment,
-    updateIssueDialogItems,
+} from '../../model/commands/comments';
+import {
+    updateIssueDialogAssignees,
     updateIssueDialogSchedule,
     updateIssueDialogStatus,
-    publishIssueDialogItems,
     updateIssueDialogTitle,
-} from '../../model/issueDialogDetails.store';
+} from '../../model/commands/fields';
+import { setIssueDialogDetailsTab } from '../../model/commands/issue';
+import { setIssueDialogDetailsItemIncludeChildren, updateIssueDialogItems } from '../../model/commands/items';
+import { loadIssueDialogItems, loadMoreIssueDialogDependants } from '../../model/commands/load';
+import { publishIssueDialogItems } from '../../model/commands/publish';
+import {
+    applyDraftIssueDialogDetailsSelection,
+    cancelDraftIssueDialogDetailsSelection,
+    setIssueDialogDetailsDependantIncluded,
+    toggleIssueDialogDetailsDependantsSelection,
+    toggleIssueDialogDetailsShowExcludedDependants,
+} from '../../model/commands/selection';
 import { useItemsWithUnpublishedChildren } from '../../../../entities/content';
 import { filterShownDependants } from '../../../../shared/lib/cms/content/dependantsSelection';
 import { type PublishBlocker, resolvePublishBlockers } from '../../../../shared/lib/cms/content/publishChecks';
