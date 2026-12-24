@@ -23,6 +23,7 @@ import { resolvePublishChecks, type PublishChecks } from '../../../../shared/lib
 import { notifyError } from '../../../../shared/notifications';
 import {
     $issueDialogDetails,
+    $issueDialogDetailsIssue,
     $showIssueDialogDetailsExcludedDependants,
     getIssueContext,
     type IssueDialogDetailsStore,
@@ -219,6 +220,13 @@ export const loadMoreIssueDialogDependants = createDependantWindowLoader(
     $issueDialogDetails,
     () => dependenciesRequestId,
 );
+
+/** Resolves the items of the open issue again, though nothing of it changed. */
+export function reloadIssueDialogItems(): Promise<void> {
+    const issue = $issueDialogDetailsIssue.get();
+
+    return issue ? loadIssueDialogItems(issue, { forceReload: true }) : Promise.resolve();
+}
 
 /** Makes the resolve that is running, if any, drop its result. */
 export function invalidateIssueDialogItemsLoad(): void {

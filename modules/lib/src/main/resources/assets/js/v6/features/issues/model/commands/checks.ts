@@ -4,16 +4,24 @@ import { type ContentId } from '../../../../../app/content/ContentId';
 import { markAsReady } from '../../../../entities/content/api/publish.api';
 import { i18n } from '../../../../shared/i18n';
 import { uniqueIds } from '../../../../shared/lib/cms/content/ids';
-import { filterExcludableIds, type PublishChecks } from '../../../../shared/lib/cms/content/publishChecks';
+import {
+    filterExcludableIds,
+    getFailingIds,
+    type PublicationCheck,
+} from '../../../../shared/lib/cms/content/publishChecks';
 import { notifyError, notifyInfo } from '../../../../shared/notifications';
 import { $issueDialogDetails, getIssueContext } from '../issueDialogDetails.store';
 import { loadIssueDialogItems } from './load';
 import { updateIssueDialogExcludedDependants } from './selection';
 
 /** Unticks the dependencies failing the given check that can be unticked, and saves the request. */
-export const excludeIssueDialogFailingDependants = (check: keyof PublishChecks): Promise<void> => {
+export const excludeIssueDialogFailingDependants = (check: PublicationCheck): Promise<void> => {
     const state = $issueDialogDetails.get();
-    const excludableIds = filterExcludableIds(state[check], state.dependantIds, state.requiredDependantIds);
+    const excludableIds = filterExcludableIds(
+        getFailingIds(state, check),
+        state.dependantIds,
+        state.requiredDependantIds,
+    );
     if (excludableIds.length === 0) return Promise.resolve();
 
     return updateIssueDialogExcludedDependants(uniqueIds([...state.appliedExcludedDependantIds, ...excludableIds]));

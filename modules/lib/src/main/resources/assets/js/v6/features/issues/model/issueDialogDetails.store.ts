@@ -12,7 +12,12 @@ import {
     hasHideableExcludedDependants,
 } from '../../../shared/lib/cms/content/dependantsSelection';
 import { isDraftSelectionSynced } from '../../../shared/lib/cms/content/draftSelection';
-import { type PublishChecks } from '../../../shared/lib/cms/content/publishChecks';
+import {
+    filterExcludableIds,
+    getFailingIds,
+    type PublicationCheck,
+    type PublishChecks,
+} from '../../../shared/lib/cms/content/publishChecks';
 import { $issueDialog } from './issueDialog.store';
 
 import type { Issue } from '../../../../app/issue/Issue';
@@ -202,6 +207,21 @@ export const $issueDialogDetailsDependantsSelection = computed(
         ),
 );
 
+/** True when "Exclude" can untick some of the in progress items. The others stay listed. */
+export const $isIssueDialogDetailsInProgressExcludable = computed($issueDialogDetails, (state): boolean =>
+    hasExcludableDependants(state, 'inProgress'),
+);
+
+/** True when "Exclude" can untick some of the invalid items. The others stay listed. */
+export const $isIssueDialogDetailsInvalidExcludable = computed($issueDialogDetails, (state): boolean =>
+    hasExcludableDependants(state, 'invalid'),
+);
+
+/** True when "Exclude" can untick some of the items the user cannot publish. The others stay listed. */
+export const $isIssueDialogDetailsNotPublishableExcludable = computed($issueDialogDetails, (state): boolean =>
+    hasExcludableDependants(state, 'notPublishable'),
+);
+
 //
 // * Readers
 //
@@ -265,3 +285,8 @@ type IssueContext = {
     issueWithAssignees?: IssueWithAssignees;
     issue: Issue;
 };
+
+// Whether some of the items failing the given check are dependencies that can be unticked.
+function hasExcludableDependants(state: IssueDialogDetailsStore, check: PublicationCheck): boolean {
+    return filterExcludableIds(getFailingIds(state, check), state.dependantIds, state.requiredDependantIds).length > 0;
+}

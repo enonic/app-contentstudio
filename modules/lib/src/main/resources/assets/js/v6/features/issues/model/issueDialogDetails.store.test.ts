@@ -17,6 +17,9 @@ import {
 import { $issueDialog, closeIssueDialog, openIssueDialogDetails } from './issueDialog.store';
 import { start as startIssueDialogDetailsService } from './issueDialogDetails.service';
 import {
+    $isIssueDialogDetailsInProgressExcludable,
+    $isIssueDialogDetailsInvalidExcludable,
+    $isIssueDialogDetailsNotPublishableExcludable,
     $isIssueDialogDetailsSelectionSynced,
     $issueDialogDetails,
     $issueDialogDetailsDependantsSelection,
@@ -28,7 +31,7 @@ import { excludeIssueDialogFailingDependants, markIssueDialogInProgressAsReady }
 import { updateIssueDialogTitle } from './commands/fields';
 import { resetIssueDialogDetails } from './commands/issue';
 import { setIssueDialogDetailsItemIncludeChildren, updateIssueDialogItems } from './commands/items';
-import { loadIssueDialogItems, loadMoreIssueDialogDependants } from './commands/load';
+import { loadIssueDialogItems, loadMoreIssueDialogDependants, reloadIssueDialogItems } from './commands/load';
 import { publishIssueDialogItems } from './commands/publish';
 import {
     applyDraftIssueDialogDetailsSelection,
@@ -1038,7 +1041,7 @@ describe('issueDialogDetails.store', () => {
         it('should exclude only the failing dependencies that can be unticked, and save', async () => {
             await openWithChecks({ inProgress: [item1, dep1, dep2], required: [dep2] });
 
-            await excludeIssueDialogFailingDependants('inProgressIds');
+            await excludeIssueDialogFailingDependants('inProgress');
 
             expect(mockUpdateIssue).toHaveBeenCalledTimes(1);
             expect(toStrings(mockUpdateIssue.mock.calls[0][0].publishRequest.getExcludeIds())).toEqual(['dep-1']);
@@ -1049,7 +1052,7 @@ describe('issueDialogDetails.store', () => {
             await openWithChecks({ invalid: [dep2] });
             await updateIssueDialogExcludedDependants([dep1]);
 
-            await excludeIssueDialogFailingDependants('invalidIds');
+            await excludeIssueDialogFailingDependants('invalid');
 
             expect(toStrings(mockUpdateIssue.mock.calls[1][0].publishRequest.getExcludeIds())).toEqual([
                 'dep-2',
@@ -1060,9 +1063,31 @@ describe('issueDialogDetails.store', () => {
         it('should save nothing when only a main item fails', async () => {
             await openWithChecks({ invalid: [item1] });
 
-            await excludeIssueDialogFailingDependants('invalidIds');
+            await excludeIssueDialogFailingDependants('invalid');
 
             expect(mockUpdateIssue).not.toHaveBeenCalled();
+        });
+
+        it('should tell which checks have a dependency that can be unticked', async () => {
+            await openWithChecks({
+                invalid: [item1],
+                inProgress: [item1, dep1],
+                notPublishable: [dep2],
+                required: [dep2],
+            });
+
+            expect($isIssueDialogDetailsInProgressExcludable.get()).toBe(true);
+            expect($isIssueDialogDetailsInvalidExcludable.get()).toBe(false);
+            expect($isIssueDialogDetailsNotPublishableExcludable.get()).toBe(false);
+        });
+
+        it('should resolve the open issue again on reload, though nothing changed', async () => {
+            await openWithChecks({});
+            mockResolvePublishDependencies.mockClear();
+
+            await reloadIssueDialogItems();
+
+            expect(mockResolvePublishDependencies).toHaveBeenCalled();
         });
 
         it('should mark the in progress items as ready and resolve again', async () => {

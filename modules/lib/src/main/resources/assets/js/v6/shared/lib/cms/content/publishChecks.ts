@@ -15,6 +15,9 @@ export type PublishChecks = {
     notPublishableIds: ContentId[];
 };
 
+/** A check the items to publish can fail, as the status area over them names it. */
+export type PublicationCheck = 'inProgress' | 'invalid' | 'notPublishable';
+
 /** What stands in the way of publishing one item. */
 export type PublishBlocker = 'invalid' | 'in-progress' | 'no-permission';
 
@@ -29,6 +32,11 @@ export function resolvePublishChecks(
         inProgressIds: result.getInProgress().filter((id) => !hasContentIdInIds(id, invalidIds)),
         notPublishableIds: result.getNotPublishable(),
     };
+}
+
+/** The items failing the given check. */
+export function getFailingIds(checks: PublishChecks, check: PublicationCheck): ContentId[] {
+    return checks[CHECK_IDS[check]];
 }
 
 /** The given ids that can be unticked: listed besides the main items, and not required. */
@@ -49,3 +57,14 @@ export function resolvePublishBlockers(
 
     return blockers;
 }
+
+// *
+// * Internal
+// *
+
+// Where the checks keep the items failing each one.
+const CHECK_IDS: Record<PublicationCheck, keyof PublishChecks> = {
+    inProgress: 'inProgressIds',
+    invalid: 'invalidIds',
+    notPublishable: 'notPublishableIds',
+};

@@ -3,10 +3,8 @@
 
 import { useStore } from '@nanostores/preact';
 import { type ReactElement } from 'react';
-import {
-    type PublicationCheck,
-    PublicationStatusEntries,
-} from '../../../shared/publication/warnings/PublicationStatusEntries';
+import type { PublicationCheck } from '../../../../shared/lib/cms/content/publishChecks';
+import { PublicationStatusEntries } from '../../../shared/publication/warnings/PublicationStatusEntries';
 import {
     excludePublicationInProgress,
     excludePublicationInvalid,

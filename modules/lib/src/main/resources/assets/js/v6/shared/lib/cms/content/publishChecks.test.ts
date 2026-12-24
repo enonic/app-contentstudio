@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ContentId } from '../../../../../app/content/ContentId';
-import { filterExcludableIds, resolvePublishBlockers, resolvePublishChecks } from './publishChecks';
+import { filterExcludableIds, getFailingIds, resolvePublishBlockers, resolvePublishChecks } from './publishChecks';
 
 const ids = (...values: string[]): ContentId[] => values.map((value) => new ContentId(value));
 const toStrings = (list: ContentId[]): string[] => list.map((item) => item.toString());
@@ -59,6 +59,16 @@ describe('publishChecks', () => {
 
         it('should return nothing when every id is required', () => {
             expect(filterExcludableIds(ids('a'), ids('a'), ids('a'))).toEqual([]);
+        });
+    });
+
+    describe('getFailingIds', () => {
+        it('should give the items failing the named check', () => {
+            const checks = { invalidIds: ids('a'), inProgressIds: ids('b'), notPublishableIds: ids('c') };
+
+            expect(getFailingIds(checks, 'invalid')).toBe(checks.invalidIds);
+            expect(getFailingIds(checks, 'inProgress')).toBe(checks.inProgressIds);
+            expect(getFailingIds(checks, 'notPublishable')).toBe(checks.notPublishableIds);
         });
     });
 

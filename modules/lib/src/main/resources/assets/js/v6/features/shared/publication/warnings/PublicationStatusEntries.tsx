@@ -4,6 +4,7 @@
 
 import { LoaderCircle } from 'lucide-react';
 import { type ReactElement } from 'react';
+import type { PublicationCheck } from '../../../../shared/lib/cms/content/publishChecks';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
 import { PublicationApplyWarning } from './PublicationApplyWarning';
 import { PublicationFailedWarning } from './PublicationFailedWarning';
@@ -13,8 +14,6 @@ import { PublicationNothingToPublishWarning } from './PublicationNothingToPublis
 import { PublicationPermissionsWarning } from './PublicationPermissionsWarning';
 import { PublicationReadyEntry } from './PublicationReadyEntry';
 import { PublicationStatusEntry } from './PublicationStatusEntry';
-
-export type PublicationCheck = 'inProgress' | 'invalid' | 'notPublishable';
 
 export type PublicationStatusEntriesProps = {
     /** The dependencies are being resolved: nothing else shows. */
