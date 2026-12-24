@@ -161,8 +161,6 @@ export class ContentWizardPanel extends WizardPanel<Content> {
 
     private requireValid: boolean;
 
-    private isContentFormValid: boolean;
-
     private inMobileViewMode: boolean;
 
     private currentCompareStatus: CompareStatus;
@@ -222,7 +220,6 @@ export class ContentWizardPanel extends WizardPanel<Content> {
     protected initElements() {
         super.initElements();
 
-        this.isContentFormValid = false;
         this.requireValid = false;
         this.contentUpdateDisabled = false;
         this.isFirstUpdateAndRenameEventSkiped = false;
@@ -570,11 +567,9 @@ export class ContentWizardPanel extends WizardPanel<Content> {
             }
 
             this.getContentWizardToolbar().setItem(this.getContent());
-            this.isContentFormValid = this.isWizardContentValid();
             this.wizardActions
                 .setContent(this.getContent())
                 .setContentCanBePublished(this.checkContentCanBePublished())
-                .setIsValid(this.isContentFormValid)
                 .refreshState();
 
             if (this.contentType?.hasDisplayNameExpression()) {
@@ -597,17 +592,11 @@ export class ContentWizardPanel extends WizardPanel<Content> {
             });
 
             this.onValidityChanged(() => {
-                const isThisValid: boolean = this.isWizardContentValid();
-                this.isContentFormValid = isThisValid;
-
                 if (!this.getPersistedItem()) {
                     return;
                 }
 
-                this.wizardActions
-                    .setContentCanBePublished(this.checkContentCanBePublished())
-                    .setIsValid(isThisValid)
-                    .refreshState();
+                this.wizardActions.setContentCanBePublished(this.checkContentCanBePublished()).refreshState();
             });
 
             onWizardPublishRequestChecked((hasPublishRequest: boolean) => {

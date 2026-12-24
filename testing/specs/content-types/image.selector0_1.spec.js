@@ -1,5 +1,5 @@
 /**
- * Created on 20.04.2021. updated on 23.04.2026
+ * Created on 20.04.2021. updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
@@ -10,7 +10,7 @@ const ContentWizard = require('../../page_objects/wizardpanel/content.wizard.pan
 const WizardContextPanel = require('../../page_objects/wizardpanel/details/wizard.context.window.panel');
 const VersionsWidget = require('../../page_objects/wizardpanel/details/wizard.versions.widget');
 const appConst = require('../../libs/app_const');
-const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
+const ItemsPublicationStep = require('../../page_objects/publication-wizard/items.publication.step');
 
 describe('image.selector0_1.spec tests for not required image selector', function () {
     this.timeout(appConst.SUITE_TIMEOUT);
@@ -24,7 +24,7 @@ describe('image.selector0_1.spec tests for not required image selector', functio
     it(`GIVEN an image has been selected in the wizard for new Image Selector(0:1) WHEN 'Mark as ready' button has been pressed THEN the selected image should be displayed in the dependent items of Publish dialog`, async () => {
         let imageSelectorForm = new ImageSelectorForm();
         let contentWizard = new ContentWizard();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         // 1. Open new wizard
         await studioUtils.selectSiteAndOpenNewWizard(IMPORTED_SITE_NAME, appConst.contentTypes.IMG_SELECTOR_0_1);
         await contentWizard.typeDisplayName(appConst.generateRandomName('selector'));
@@ -41,13 +41,13 @@ describe('image.selector0_1.spec tests for not required image selector', functio
         );
         // 4. Click on Mark as ready button in the wizard toolbar:
         await contentWizard.clickOnMarkAsReadyButton();
-        await contentPublishDialog.waitForDialogOpened();
+        await itemsPublicationStep.waitForLoaded();
         // 5. Verify that Show/Hide excluded items are not displayed by default configuration:
-        await contentPublishDialog.waitForHideExcludedItemsButtonNotDisplayed();
-        //await contentPublishDialog.waitForShowExcludedItemsButtonNotDisplayed();
+        await itemsPublicationStep.dependantsControls.waitForHideExcludedItemsButtonNotDisplayed();
+        //await itemsPublicationStep.dependantsControls.waitForShowExcludedItemsButtonNotDisplayed();
         await studioUtils.saveScreenshot('publish_dlg_dependent_items');
         // 6. Verify that the selected image is displayed in the dependent items block:
-        let dependantItems = await contentPublishDialog.getDisplayNameInDependentItems();
+        let dependantItems = await itemsPublicationStep.dependantsControls.getDisplayNameInDependentItems();
         console.log('dependantItems:', JSON.stringify(dependantItems, null, 2));
         let isPresent = await dependantItems.some((item) => item.includes(appConst.TEST_IMAGES.TELK));
         assert.ok(isPresent, 'Publish Wizard - The selected image should be displayed in Dependent Items block');
@@ -56,7 +56,7 @@ describe('image.selector0_1.spec tests for not required image selector', functio
     it(`GIVEN name has been typed in the wizard for new Image Selector(0:1) AND image is not selected WHEN 'Mark as ready' button has been pressed THEN the content should be valid AND gets 'Ready for publishing'`, async () => {
         let imageSelectorForm = new ImageSelectorForm();
         let contentWizard = new ContentWizard();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         // 1. Open new wizard
         await studioUtils.selectSiteAndOpenNewWizard(IMPORTED_SITE_NAME, appConst.contentTypes.IMG_SELECTOR_0_1);
         // 2. Fill the name input:
@@ -73,9 +73,9 @@ describe('image.selector0_1.spec tests for not required image selector', functio
         );
         // 5. Click on 'Mark as ready' button then close the Publish dialog:
         await contentWizard.clickOnMarkAsReadyButton();
-        await contentPublishDialog.waitForDialogOpened();
-        await contentPublishDialog.clickOnCloseButton();
-        await contentPublishDialog.waitForDialogClosed();
+        await itemsPublicationStep.waitForLoaded();
+        await itemsPublicationStep.clickOnCloseButton();
+        await itemsPublicationStep.waitForDialogClosed();
         await contentWizard.waitForNotificationMessage();
         await studioUtils.saveScreenshot('test_workflow_icon');
         // 6. Verify that 'Save' button gets disabled:

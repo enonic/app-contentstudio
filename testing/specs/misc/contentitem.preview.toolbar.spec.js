@@ -1,5 +1,5 @@
 /**
- * Created on 21.06.2018.  updated on 16.04.2026
+ * Created on 21.06.2018. updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
@@ -8,7 +8,7 @@ const contentBuilder = require('../../libs/content.builder');
 const ContentItemPreviewPanel = require('../../page_objects/browsepanel/contentItem.preview.panel');
 const ContentBrowsePanel = require('../../page_objects/browsepanel/content.browse.panel');
 const appConst = require('../../libs/app_const');
-const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
+const ItemsPublicationStep = require('../../page_objects/publication-wizard/items.publication.step');
 const ContentWizard = require('../../page_objects/wizardpanel/content.wizard.panel');
 const CompareWithPublishedVersionDialog = require('../../page_objects/compare.with.published.version.dialog');
 const BrowseVersionsWidget = require('../../page_objects/browsepanel/detailspanel/browse.versions.widget');
@@ -51,16 +51,16 @@ describe('contentItem.preview.toolbar.spec: tests for preview toolbar', function
     it(`GIVEN existing folder has been published WHEN 'Versions history' button has been clicked THEN 'Online' status should be displayed in the widget`, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
         let contentItemPreviewPanel = new ContentItemPreviewPanel();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         let browseVersionsWidget = new BrowseVersionsWidget();
         // 1. Select the folder
         await studioUtils.findAndSelectItem(TEST_FOLDER.displayName);
         // 2. Click on 'Publish...' button in the browse toolbar, then click on 'Mark as ready' in the Publish dialog:
         await studioUtils.openPublishDialogAndMarkAsReady();
         // 3. Verify that Publish wizard is loaded
-        await contentPublishDialog.waitForDialogOpened();
-        await contentPublishDialog.clickOnPublishNowButton();
-        await contentPublishDialog.waitForDialogClosed();
+        await itemsPublicationStep.waitForLoaded();
+        await itemsPublicationStep.clickOnPublishNowButton();
+        await itemsPublicationStep.waitForDialogClosed();
         // 3. Click on 'Versions toggle' button
         await contentItemPreviewPanel.clickOnOpenVersionHistoryButton();
         // 4. Verify that Version Widget is loaded:
@@ -98,16 +98,17 @@ describe('contentItem.preview.toolbar.spec: tests for preview toolbar', function
     it.skip(`GIVEN modified folder is selected WHEN the folder has been published THEN 'Show changes' button gets hidden in the item preview toolbar`, async () => {
         let contentItemPreviewPanel = new ContentItemPreviewPanel();
         let contentBrowsePanel = new ContentBrowsePanel();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         // 1. select the 'modified' folder:
         await studioUtils.findAndSelectItem(TEST_FOLDER.name);
         // 2. Publish the folder:
         await contentBrowsePanel.clickOnPublishButton();
-        await contentPublishDialog.waitForDialogOpened();
-        await contentPublishDialog.clickOnMarkAsReadyButton();
+        await itemsPublicationStep.waitForLoaded();
+        await itemsPublicationStep.clickOnMarkAsReadyButton();
+        await itemsPublicationStep.waitForItemsResolved();
         await contentBrowsePanel.waitForNotificationMessage();
-        await contentPublishDialog.clickOnPublishNowButton();
-        await contentPublishDialog.waitForDialogClosed();
+        await itemsPublicationStep.clickOnPublishNowButton();
+        await itemsPublicationStep.waitForDialogClosed();
         await studioUtils.saveScreenshot('show_changes_button_hidden');
         // 3. Verify that 'Show Changes' button gets hidden in the preview toolbar:
         //await contentItemPreviewPanel.waitForShowChangesButtonNotDisplayed();

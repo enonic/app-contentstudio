@@ -1,5 +1,5 @@
 /**
- * Created on 02.05.2022  updated on 26.06.2026
+ * Created on 02.05.2022. updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
@@ -10,7 +10,7 @@ const ShortcutForm = require('../../page_objects/wizardpanel/shortcut.form.panel
 const ContentWizard = require('../../page_objects/wizardpanel/content.wizard.panel');
 const FilterPanel = require('../../page_objects/browsepanel/content.filter.panel');
 const ContentBrowsePanel = require('../../page_objects/browsepanel/content.browse.panel');
-const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
+const ItemsPublicationStep = require('../../page_objects/publication-wizard/items.publication.step');
 
 describe('Tests for updating a number in aggregation checkboxes', function () {
     this.timeout(appConst.SUITE_TIMEOUT);
@@ -134,7 +134,7 @@ describe('Tests for updating a number in aggregation checkboxes', function () {
     it(`WHEN existing 'Work in progress shortcut' has been marked as ready THEN the number in 'Work in progress' checkbox should decrease by 1`, async () => {
         let filterPanel = new FilterPanel();
         let contentBrowsePanel = new ContentBrowsePanel();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         // 1. Open Filter Panel
         await studioUtils.openFilterPanel();
         // 2. Click on 'Shortcut' checkbox:
@@ -148,9 +148,9 @@ describe('Tests for updating a number in aggregation checkboxes', function () {
         // 4. Click on the row, press 'Publish...' button, then click on 'Mark as ready' in the Publish dialog:
         await contentBrowsePanel.clickOnRowByName(SHORTCUT_NAME);
         await studioUtils.openPublishDialogAndMarkAsReady();
-        await contentPublishDialog.waitForDialogOpened();
-        await contentPublishDialog.clickOnCloseButton();
-        await contentPublishDialog.waitForDialogClosed();
+        await itemsPublicationStep.waitForLoaded();
+        await itemsPublicationStep.clickOnCloseButton();
+        await itemsPublicationStep.waitForDialogClosed();
         await contentBrowsePanel.pause(1000);
         await studioUtils.saveScreenshot('shortcut_workflow_aggregation_4');
 

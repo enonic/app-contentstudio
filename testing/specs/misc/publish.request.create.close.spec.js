@@ -1,5 +1,5 @@
 /**
- * Created on 12.12.2019. updated on 10.06.2026
+ * Created on 12.12.2019. updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
@@ -9,18 +9,33 @@ const contentBuilder = require('../../libs/content.builder');
 const ContentBrowsePanel = require('../../page_objects/browsepanel/content.browse.panel');
 const IssueListDialog = require('../../page_objects/issue/issue.list.dialog');
 const PublishRequestDetailsDialog = require('../../page_objects/issue/publish.request.details.dialog');
-const CreateRequestPublishDialog = require('../../page_objects/issue/create.request.publish.dialog');
+const ItemsPublicationStep = require('../../page_objects/publication-wizard/items.publication.step');
+const PublishingPublicationStep = require('../../page_objects/publication-wizard/publishing.publication.step');
 const IssueDetailsDialogCommentsTab = require('../../page_objects/issue/issue.details.dialog.comments.tab');
 
-describe('publish.request.create.close.spec - request publish dialog - open and clothe this request', function () {
+describe('publish.request.create.close.spec - creates a publish request in Publication Wizard, then closes and reopens this request', function () {
     this.timeout(appConst.SUITE_TIMEOUT);
     if (typeof browser === 'undefined') {
         webDriverHelper.setupBrowser();
     }
     let TEST_FOLDER1;
+    let ASSIGNEE;
     const REQ_TITLE = contentBuilder.generateRandomName('req');
 
-    it(`GIVEN new folder(Ready to Publish) is added and selected WHEN new Publish Request has been created THEN 'Request Details Dialog' should appear`, async () => {
+    it(`Precondition: new user should be created via API`, async () => {
+        // An assignee is required for a publish request, the user should be able to publish in the 'Default' project:
+        let userName = contentBuilder.generateRandomName('assignee');
+        let roles = [appConst.SYSTEM_ROLES.ADMIN_CONSOLE, appConst.SYSTEM_ROLES.CM_ADMIN];
+        ASSIGNEE = contentBuilder.buildUser(
+            userName,
+            appConst.PASSWORD.MEDIUM,
+            contentBuilder.generateEmail(userName),
+            roles,
+        );
+        await studioUtils.createSystemUserViaApi(ASSIGNEE);
+    });
+
+    it(`GIVEN new folder(Ready to Publish) is added and selected WHEN new Publish Request has been created in Publication Wizard THEN the request should be present in Issues List AND it can be opened in 'Request Details' dialog`, async () => {
         let publishRequestDetailsDialog = new PublishRequestDetailsDialog();
         let issueListDialog = new IssueListDialog();
         let browsePanel = new ContentBrowsePanel();
@@ -29,18 +44,18 @@ describe('publish.request.create.close.spec - request publish dialog - open and 
         // 1.Select existing folder:
         await studioUtils.doAddReadyFolder(TEST_FOLDER1);
         await studioUtils.findAndSelectItem(TEST_FOLDER1.displayName);
-        // 2. Create new 'Publish Request':
-        await studioUtils.createPublishRequest(REQ_TITLE);
+        // 2. Create new 'Publish Request' in Publication Wizard:
+        await studioUtils.createPublishRequest(REQ_TITLE, ASSIGNEE.displayName);
         let message = await browsePanel.waitForNotificationMessage();
         assert.equal(
             message,
             appConst.NOTIFICATION_MESSAGES.REQUEST_CREATED_MESSAGE,
             "'New publish request created successfully' message should appear",
         );
-        // 3. Verify that Issue Details dialog closes after creating an issue:
+        // 3. Verify that Request Details dialog is not opened after creating the request:
         await publishRequestDetailsDialog.waitForClosed();
         await publishRequestDetailsDialog.pause(500);
-        // 4. Reopen Request Details dialog and verify the control elements:
+        // 4. Open Request Details dialog and verify the control elements:
         await studioUtils.openIssuesListDialog();
         await issueListDialog.selectTypeFilterOption(appConst.ISSUE_LIST_TYPE_FILTER.PUBLISH_REQUESTS);
         await issueListDialog.clickOnIssue(REQ_TITLE);
@@ -56,17 +71,21 @@ describe('publish.request.create.close.spec - request publish dialog - open and 
     });
 
     // Verifies - Request Content Publish Dialog - roles should be filtered in Assignees -options #1312
-    it(`GIVEN existing folder(Ready to Publish) AND Publish Request dialog is opened WHEN a role name has been typed in the assignees filter THEN roles should not be present in the assignees options`, async () => {
+    it(`GIVEN existing folder(Ready to Publish) AND 'Publishing' step is opened in Publication Wizard WHEN a role name has been typed in the assignees filter THEN roles should not be present in the assignees options`, async () => {
         let browsePanel = new ContentBrowsePanel();
-        let createRequestPublishDialog = new CreateRequestPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
+        let publishingPublicationStep = new PublishingPublicationStep();
         await studioUtils.findAndSelectItem(TEST_FOLDER1.displayName);
-        // 1. Open 'Publish Request' dialog:
-        await browsePanel.openPublishMenuSelectItem(appConst.PUBLISH_MENU.REQUEST_PUBLISH);
-        await createRequestPublishDialog.waitForDialogLoaded();
-        // 2. Type the role name in the Assignees filter input:
-        await createRequestPublishDialog.typeTextInAssigneesFilterInput('Authenticated');
+        // 1. Open Publication Wizard and go to the 'Publishing' step:
+        await browsePanel.clickOnPublishButton();
+        await itemsPublicationStep.waitForLoaded();
+        await itemsPublicationStep.clickOnNextButton();
+        await publishingPublicationStep.waitForLoaded();
+        // 2. Select 'Assign to' checkbox and type the role name in the Assignees filter input:
+        await publishingPublicationStep.clickOnAssignToCheckbox();
+        await publishingPublicationStep.typeTextInAssigneesFilterInput('Authenticated');
         // 3. 'No results' is expected, so an empty array is returned:
-        let options = await createRequestPublishDialog.getOptionsInAssigneesDropdownList();
+        let options = await publishingPublicationStep.getOptionsInAssigneesDropdownList();
         await studioUtils.saveScreenshot('PublishRequest_AssigneesOptions');
         assert.ok(options.includes('Authenticated') === false, 'Roles should not be present in the assignees options');
     });
