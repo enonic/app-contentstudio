@@ -182,7 +182,7 @@ export const IssueDialogDetailsContent = (): ReactElement => {
         invalidIds,
         inProgressIds,
         notPublishableIds,
-        publishableCount,
+        publishableIds,
         rowChecks,
         appliedExcludedDependantIds,
         publishing,
@@ -212,7 +212,7 @@ export const IssueDialogDetailsContent = (): ReactElement => {
             'invalidIds',
             'inProgressIds',
             'notPublishableIds',
-            'publishableCount',
+            'publishableIds',
             'rowChecks',
             'appliedExcludedDependantIds',
             'publishing',
@@ -250,6 +250,7 @@ export const IssueDialogDetailsContent = (): ReactElement => {
     const inviteUsersLabel = useI18n('dialog.issue.inviteUsers');
     const applyLabel = useI18n('action.apply');
     const publishLabelSingle = useI18n('action.publishNow');
+    const publishableCount = publishableIds.length;
     const publishLabelMultiple = useI18n('action.publishNowCount', publishableCount);
     const noResultsLabel = useI18n('dialog.search.result.noResults');
     const scheduleLabelText = useI18n('action.schedule');

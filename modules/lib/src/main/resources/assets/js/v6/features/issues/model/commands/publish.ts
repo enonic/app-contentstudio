@@ -5,7 +5,7 @@ import { i18n } from '../../../../shared/i18n';
 import { notifyError } from '../../../../shared/notifications';
 import { startPublishTask, trackPublishTask } from '../../../shared/publication/publishTask';
 import { closeIssueDialog } from '../issueDialog.store';
-import { $issueDialogDetails } from '../issueDialogDetails.store';
+import { $issueDialogDetails, type IssueDialogDetailsStore } from '../issueDialogDetails.store';
 import { updateIssueDialogStatus } from './fields';
 
 /**
@@ -40,8 +40,8 @@ export const publishIssueDialogItems = async (schedule?: { from?: Date; to?: Dat
     // ? the id, and the first one to track is the one whose callback runs.
     trackPublishTask(taskId, {
         scheduled: isScheduled,
-        count: state.publishableCount,
-        name: items[0]?.getDisplayName() || items[0]?.getPath()?.toString() || '',
+        count: state.publishableIds.length,
+        name: getPublishedName(state),
         onEnd: (result) => void endIssueDialogPublish(issueId, result === 'SUCCESS'),
     });
 
@@ -63,6 +63,16 @@ const endIssueDialogPublish = async (issueId: string, published: boolean): Promi
     }
 
     if ($issueDialogDetails.get().issueId === issueId) stopIssueDialogPublish();
+};
+
+// The name for the message about a single item: the one with something to publish, which
+// need not be the first of the request.
+const getPublishedName = ({ publishableIds, items, dependants }: IssueDialogDetailsStore): string => {
+    const [id] = publishableIds;
+    const published = id && [...items, ...dependants].find((item) => item.getContentId().equals(id));
+    const item = published || items[0];
+
+    return item?.getDisplayName() || item?.getPath()?.toString() || '';
 };
 
 const stopIssueDialogPublish = (): void => {

@@ -987,7 +987,7 @@ describe('issueDialogDetails.store', () => {
             expect(toStrings(state.invalidIds)).toEqual(['dep-1']);
             expect(toStrings(state.inProgressIds)).toEqual(['dep-2']);
             expect(toStrings(state.notPublishableIds)).toEqual(['item-1']);
-            expect(state.publishableCount).toBe(3);
+            expect(toStrings(state.publishableIds)).toEqual(['item-1', 'dep-1', 'dep-2']);
         });
 
         it('should keep the checks of every row, an unticked one included', async () => {
@@ -1034,7 +1034,7 @@ describe('issueDialogDetails.store', () => {
             await flushPromises();
 
             expect($issueDialogDetails.get().invalidIds).toEqual([]);
-            expect($issueDialogDetails.get().publishableCount).toBe(0);
+            expect($issueDialogDetails.get().publishableIds).toEqual([]);
             expect($issueDialogDetails.get().rowChecks.invalidIds).toEqual([]);
         });
 
@@ -1169,6 +1169,24 @@ describe('issueDialogDetails.store', () => {
             );
             expect($issueDialogDetails.get().publishing).toBe('publish');
             expect($issueDialogDetails.get().publishTaskId).toBe('task-1');
+        });
+
+        it('should name the single item that is published, which need not be the first of the request', async () => {
+            mockResolvePublishDependencies.mockResolvedValue(
+                createResolveResult({ dependants: [dep1], publishable: [dep1] }),
+            );
+            mockFetchContentSummaries.mockImplementation((contentIds: ContentId[]) =>
+                contentIds.map((id) => createMockContent(id.toString())),
+            );
+            await openListBackedIssueDetails(createMockIssue('issue-1', [item1]));
+            await flushPromises();
+
+            await publishIssueDialogItems();
+
+            expect(mockTrackPublishTask).toHaveBeenCalledExactlyOnceWith(
+                'task-1',
+                expect.objectContaining({ count: 1, name: 'Content dep-1' }),
+            );
         });
 
         it('should schedule when given dates', async () => {

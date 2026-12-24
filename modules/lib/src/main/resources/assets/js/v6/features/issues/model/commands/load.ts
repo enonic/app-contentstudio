@@ -182,7 +182,7 @@ export const loadIssueDialogItems = async (issue?: Issue, options: IssueDialogIt
             dependantWindow: Math.min(DEPENDANT_LOAD_SIZE, allDependantIds.length),
             requiredDependantIds,
             ...resolvePublishChecks(minResult),
-            publishableCount: minResult.getPublishable().length,
+            publishableIds: minResult.getPublishable(),
             rowChecks: resolvePublishChecks(maxResult),
             excludeChildrenIds: latestState.excludeChildrenIds.filter((id) => hasContentIdInIds(id, itemIds)),
             appliedExcludeChildrenIds: latestState.appliedExcludeChildrenIds.filter((id) =>
@@ -297,11 +297,11 @@ type ContentIdProvider = {
 };
 
 // No failing check and nothing to publish: an issue not resolved yet, or one with no items.
-const NO_CHECKS: PublishChecks & Pick<IssueDialogDetailsStore, 'publishableCount' | 'rowChecks'> = {
+const NO_CHECKS: PublishChecks & Pick<IssueDialogDetailsStore, 'publishableIds' | 'rowChecks'> = {
     invalidIds: [],
     inProgressIds: [],
     notPublishableIds: [],
-    publishableCount: 0,
+    publishableIds: [],
     rowChecks: { invalidIds: [], inProgressIds: [], notPublishableIds: [] },
 };
 

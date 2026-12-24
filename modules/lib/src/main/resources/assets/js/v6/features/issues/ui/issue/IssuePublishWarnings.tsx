@@ -23,7 +23,7 @@ import {
 const ISSUE_PUBLISH_WARNINGS_NAME = 'IssuePublishWarnings';
 
 export const IssuePublishWarnings = (): ReactElement => {
-    const { itemsLoading, itemsUpdating, itemsError, inProgressIds, invalidIds, notPublishableIds, publishableCount } =
+    const { itemsLoading, itemsUpdating, itemsError, inProgressIds, invalidIds, notPublishableIds, publishableIds } =
         useStore($issueDialogDetails, {
             keys: [
                 'itemsLoading',
@@ -32,7 +32,7 @@ export const IssuePublishWarnings = (): ReactElement => {
                 'inProgressIds',
                 'invalidIds',
                 'notPublishableIds',
-                'publishableCount',
+                'publishableIds',
             ],
         });
     const isInProgressExcludable = useStore($isIssueDialogDetailsInProgressExcludable);
@@ -56,7 +56,7 @@ export const IssuePublishWarnings = (): ReactElement => {
                 invalid: isInvalidExcludable,
                 notPublishable: isNotPublishableExcludable,
             }}
-            publishableCount={publishableCount}
+            publishableCount={publishableIds.length}
             onExclude={excludeCheck}
             onMarkAsReady={markAsReady}
             onApply={apply}

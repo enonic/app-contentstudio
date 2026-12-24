@@ -81,12 +81,12 @@ export type IssueDialogDetailsStore = {
     serverExcludeChildrenIds: ContentId[];
     serverExcludedDependantIds: ContentId[];
 
-    // What the server last told of the applied selection: the items failing each check, and how
-    // many have something to publish.
+    // What the server last told of the applied selection: the items failing each check, and the
+    // ones with something to publish.
     invalidIds: ContentId[];
     inProgressIds: ContentId[];
     notPublishableIds: ContentId[];
-    publishableCount: number;
+    publishableIds: ContentId[];
     // The checks of every row, ticked or not: what its status column tells.
     rowChecks: PublishChecks;
 
@@ -129,7 +129,7 @@ export const INITIAL_ISSUE_DIALOG_DETAILS_STATE: IssueDialogDetailsStore = {
     invalidIds: [],
     inProgressIds: [],
     notPublishableIds: [],
-    publishableCount: 0,
+    publishableIds: [],
     rowChecks: { invalidIds: [], inProgressIds: [], notPublishableIds: [] },
     appliedExcludeChildrenIds: [],
     appliedExcludedDependantIds: [],
