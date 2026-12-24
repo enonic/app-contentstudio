@@ -1,5 +1,5 @@
-// The rows of the status area on the first step of the publication dialog: the shared
-// status bar entry and its button, both lower, so the items keep their room.
+// The rows of the status area over a list of items to publish: the shared status bar
+// entry and its button, both lower, so the items keep their room.
 
 import { cn } from '@enonic/ui';
 import { type ReactElement } from 'react';

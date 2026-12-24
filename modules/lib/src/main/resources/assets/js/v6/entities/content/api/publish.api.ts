@@ -49,7 +49,7 @@ type FindIdsByParentsJson = {
 
 /**
  * Find all descendant content IDs of the given parents, keyed by the parent ID.
- * Used by: features/publish/model/publishDialog.commands.
+ * Used by: features/publication/model/commands/load.
  */
 export function findIdsByParents(contentIds: ContentId[]): ResultAsync<Map<string, ContentId[]>, AppError> {
     if (contentIds.length === 0) {
@@ -75,7 +75,7 @@ export function findIdsByParents(contentIds: ContentId[]): ResultAsync<Map<strin
 
 /**
  * Mark content items as ready for publishing.
- * Used by: features/publish/model/publishDialog.commands.
+ * Used by: features/publication/model/commands/checks, features/issues/model/commands/checks.
  */
 export function markAsReady(contentIds: ContentId[]): ResultAsync<void, AppError> {
     if (contentIds.length === 0) {
@@ -95,7 +95,7 @@ export function markAsReady(contentIds: ContentId[]): ResultAsync<void, AppError
 /**
  * Publish content items.
  * Returns a task id that can be tracked for progress.
- * Used by: features/publish/model/publishDialog.commands.
+ * Used by: features/shared/publication/publishTask.
  */
 export function publishContent(params: PublishContentParams): ResultAsync<string, AppError> {
     if (params.ids.length === 0) {
@@ -126,8 +126,7 @@ export function publishContent(params: PublishContentParams): ResultAsync<string
 /**
  * Resolve publish dependencies for content items.
  * Returns dependants, required items, invalid items, and other publish-related info.
- * Used by: features/publish/model/publishDialog.commands,
- * features/issues/model/issueDialogDetails.store, features/issues/model/newIssueDialog.store.
+ * Used by: entities/content/lib/publishDependencies, features/publication/model/commands/events.
  */
 export function resolvePublishDependencies(
     params: ResolvePublishParams,

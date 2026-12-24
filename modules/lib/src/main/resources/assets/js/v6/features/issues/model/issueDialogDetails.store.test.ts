@@ -17,25 +17,30 @@ import {
 import { $issueDialog, closeIssueDialog, openIssueDialogDetails } from './issueDialog.store';
 import { start as startIssueDialogDetailsService } from './issueDialogDetails.service';
 import {
+    $isIssueDialogDetailsInProgressExcludable,
+    $isIssueDialogDetailsInvalidExcludable,
+    $isIssueDialogDetailsNotPublishableExcludable,
     $isIssueDialogDetailsSelectionSynced,
     $issueDialogDetails,
     $issueDialogDetailsDependantsSelection,
     $issueDialogDetailsHasExcludedDependants,
     $issueDialogDetailsHasMoreDependants,
     $showIssueDialogDetailsExcludedDependants,
+} from './issueDialogDetails.store';
+import { excludeIssueDialogFailingDependants, markIssueDialogInProgressAsReady } from './commands/checks';
+import { updateIssueDialogTitle } from './commands/fields';
+import { resetIssueDialogDetails } from './commands/issue';
+import { setIssueDialogDetailsItemIncludeChildren, updateIssueDialogItems } from './commands/items';
+import { loadIssueDialogItems, loadMoreIssueDialogDependants, reloadIssueDialogItems } from './commands/load';
+import { publishIssueDialogItems } from './commands/publish';
+import {
     applyDraftIssueDialogDetailsSelection,
     cancelDraftIssueDialogDetailsSelection,
-    loadIssueDialogItems,
-    loadMoreIssueDialogDependants,
-    resetIssueDialogDetails,
     setIssueDialogDetailsDependantIncluded,
-    setIssueDialogDetailsItemIncludeChildren,
     toggleIssueDialogDetailsDependantsSelection,
     toggleIssueDialogDetailsShowExcludedDependants,
     updateIssueDialogExcludedDependants,
-    updateIssueDialogItems,
-    updateIssueDialogTitle,
-} from './issueDialogDetails.store';
+} from './commands/selection';
 import {
     createDeferredPromise,
     createMockChangeItem,
@@ -48,15 +53,19 @@ import {
 const {
     mockFetchContentSummaries,
     mockResolvePublishDependencies,
+    mockMarkAsReady,
     mockShowError,
     mockShowFeedback,
     mockIssueServerEventsHandler,
     mockFetchIssue,
     mockListIssueComments,
     mockUpdateIssue,
+    mockStartPublishTask,
+    mockTrackPublishTask,
 } = vi.hoisted(() => ({
     mockFetchContentSummaries: vi.fn(),
     mockResolvePublishDependencies: vi.fn(),
+    mockMarkAsReady: vi.fn(),
     mockShowError: vi.fn(),
     mockShowFeedback: vi.fn(),
     mockIssueServerEventsHandler: {
@@ -68,6 +77,8 @@ const {
     mockFetchIssue: vi.fn(),
     mockListIssueComments: vi.fn(),
     mockUpdateIssue: vi.fn(),
+    mockStartPublishTask: vi.fn(),
+    mockTrackPublishTask: vi.fn(),
 }));
 
 vi.mock('../../../entities/content/lib/contentSummaries', () => ({
@@ -76,6 +87,7 @@ vi.mock('../../../entities/content/lib/contentSummaries', () => ({
 
 vi.mock('../../../entities/content/api/publish.api', () => ({
     resolvePublishDependencies: mockResolvePublishDependencies,
+    markAsReady: mockMarkAsReady,
 }));
 
 vi.mock('../../../../app/issue/event/IssueServerEventsHandler', () => ({
@@ -92,6 +104,11 @@ vi.mock('../../../entities/issue/api/issues.api', () => ({
     createIssueComment: () => okAsync(undefined),
     updateIssueComment: () => okAsync(undefined),
     deleteIssueComment: () => okAsync(true),
+}));
+
+vi.mock('../../shared/publication/publishTask', () => ({
+    startPublishTask: mockStartPublishTask,
+    trackPublishTask: mockTrackPublishTask,
 }));
 
 vi.mock('../../../entities/issue/api/issuesStats.api', () => ({
@@ -178,6 +195,9 @@ describe('issueDialogDetails.store', () => {
         closeIssueDialog();
         mockFetchContentSummaries.mockReset().mockResolvedValue([]);
         mockResolvePublishDependencies.mockReset().mockResolvedValue(createResolveResult({}));
+        mockMarkAsReady.mockReset().mockReturnValue(okAsync(undefined));
+        mockStartPublishTask.mockReset().mockResolvedValue('task-1');
+        mockTrackPublishTask.mockReset();
         mockShowError.mockReset();
         mockShowFeedback.mockReset();
         mockFetchIssue.mockReset();
@@ -936,6 +956,306 @@ describe('issueDialogDetails.store', () => {
 
             expect($issueDialogDetails.get().appliedExcludeChildrenIds).toHaveLength(0);
             expect($issueDialogDetails.get().appliedExcludedDependantIds).toHaveLength(0);
+        });
+    });
+
+    describe('publish checks', () => {
+        const item1 = new ContentId('item-1');
+        const dep1 = new ContentId('dep-1');
+        const dep2 = new ContentId('dep-2');
+        const toStrings = (ids: ContentId[]): string[] => ids.map((id) => id.toString());
+
+        async function openWithChecks(checks: Parameters<typeof createResolveResult>[0]): Promise<Issue> {
+            mockResolvePublishDependencies.mockResolvedValue(
+                createResolveResult({ dependants: [dep1, dep2], publishable: [item1, dep1, dep2], ...checks }),
+            );
+            mockFetchContentSummaries.mockImplementation((contentIds: ContentId[]) =>
+                contentIds.map((id) => createMockContent(id.toString())),
+            );
+
+            const issue = createMockIssue('issue-1', [item1]);
+            await openListBackedIssueDetails(issue);
+            await flushPromises();
+
+            return issue;
+        }
+
+        it('should keep the items failing each check, an invalid one counting as invalid only', async () => {
+            await openWithChecks({ invalid: [dep1], inProgress: [dep1, dep2], notPublishable: [item1] });
+
+            const state = $issueDialogDetails.get();
+            expect(toStrings(state.invalidIds)).toEqual(['dep-1']);
+            expect(toStrings(state.inProgressIds)).toEqual(['dep-2']);
+            expect(toStrings(state.notPublishableIds)).toEqual(['item-1']);
+            expect(toStrings(state.publishableIds)).toEqual(['item-1', 'dep-1', 'dep-2']);
+        });
+
+        it('should keep the checks of every row, an unticked one included', async () => {
+            // Without exclusions the server tells of every dependency; with them, of the ticked ones.
+            mockResolvePublishDependencies
+                .mockResolvedValueOnce(createResolveResult({ dependants: [dep1, dep2], invalid: [dep1, dep2] }))
+                .mockResolvedValueOnce(createResolveResult({ dependants: [dep1], invalid: [dep1] }));
+            mockFetchContentSummaries.mockImplementation((contentIds: ContentId[]) =>
+                contentIds.map((id) => createMockContent(id.toString())),
+            );
+
+            await openListBackedIssueDetails(createMockIssue('issue-1', [item1], { excludeIds: [dep2] }));
+            await flushPromises();
+
+            const state = $issueDialogDetails.get();
+            expect(toStrings(state.invalidIds)).toEqual(['dep-1']);
+            expect(toStrings(state.rowChecks.invalidIds)).toEqual(['dep-1', 'dep-2']);
+            expect(toStrings(state.dependantIds)).toEqual(['dep-1', 'dep-2']);
+        });
+
+        it('should hide a dependency that only an unticked one needed', async () => {
+            const dep3 = new ContentId('dep-3');
+            mockResolvePublishDependencies
+                .mockResolvedValueOnce(createResolveResult({ dependants: [dep1, dep2, dep3] }))
+                .mockResolvedValueOnce(createResolveResult({ dependants: [dep1] }));
+            mockFetchContentSummaries.mockImplementation((contentIds: ContentId[]) =>
+                contentIds.map((id) => createMockContent(id.toString())),
+            );
+
+            await openListBackedIssueDetails(createMockIssue('issue-1', [item1], { excludeIds: [dep2] }));
+            await flushPromises();
+
+            const state = $issueDialogDetails.get();
+            expect(toStrings(state.dependantIds)).toEqual(['dep-1', 'dep-2']);
+            expect(toStrings(state.dependants.map((item) => item.getContentId()))).toEqual(['dep-1', 'dep-2']);
+            expect(toStrings(state.appliedExcludedDependantIds)).toEqual(['dep-2']);
+        });
+
+        it('should drop the checks of the previous issue', async () => {
+            await openWithChecks({ invalid: [dep1] });
+            mockResolvePublishDependencies.mockResolvedValue(createResolveResult({}));
+
+            await openListBackedIssueDetails(createMockIssue('issue-2', [item1]));
+            await flushPromises();
+
+            expect($issueDialogDetails.get().invalidIds).toEqual([]);
+            expect($issueDialogDetails.get().publishableIds).toEqual([]);
+            expect($issueDialogDetails.get().rowChecks.invalidIds).toEqual([]);
+        });
+
+        it('should exclude only the failing dependencies that can be unticked, and save', async () => {
+            await openWithChecks({ inProgress: [item1, dep1, dep2], required: [dep2] });
+
+            await excludeIssueDialogFailingDependants('inProgress');
+
+            expect(mockUpdateIssue).toHaveBeenCalledTimes(1);
+            expect(toStrings(mockUpdateIssue.mock.calls[0][0].publishRequest.getExcludeIds())).toEqual(['dep-1']);
+            expect($isIssueDialogDetailsSelectionSynced.get()).toBe(true);
+        });
+
+        it('should add to the applied exclusions', async () => {
+            await openWithChecks({ invalid: [dep2] });
+            await updateIssueDialogExcludedDependants([dep1]);
+
+            await excludeIssueDialogFailingDependants('invalid');
+
+            expect(toStrings(mockUpdateIssue.mock.calls[1][0].publishRequest.getExcludeIds())).toEqual([
+                'dep-2',
+                'dep-1',
+            ]);
+        });
+
+        it('should save nothing when only a main item fails', async () => {
+            await openWithChecks({ invalid: [item1] });
+
+            await excludeIssueDialogFailingDependants('invalid');
+
+            expect(mockUpdateIssue).not.toHaveBeenCalled();
+        });
+
+        it('should tell which checks have a dependency that can be unticked', async () => {
+            await openWithChecks({
+                invalid: [item1],
+                inProgress: [item1, dep1],
+                notPublishable: [dep2],
+                required: [dep2],
+            });
+
+            expect($isIssueDialogDetailsInProgressExcludable.get()).toBe(true);
+            expect($isIssueDialogDetailsInvalidExcludable.get()).toBe(false);
+            expect($isIssueDialogDetailsNotPublishableExcludable.get()).toBe(false);
+        });
+
+        it('should resolve the open issue again on reload, though nothing changed', async () => {
+            await openWithChecks({});
+            mockResolvePublishDependencies.mockClear();
+
+            await reloadIssueDialogItems();
+
+            expect(mockResolvePublishDependencies).toHaveBeenCalled();
+        });
+
+        it('should mark the in progress items as ready and resolve again', async () => {
+            await openWithChecks({ inProgress: [dep1] });
+            mockResolvePublishDependencies.mockClear();
+            mockResolvePublishDependencies.mockResolvedValue(createResolveResult({ dependants: [dep1, dep2] }));
+
+            await markIssueDialogInProgressAsReady();
+
+            expect(mockMarkAsReady).toHaveBeenCalledWith([dep1]);
+            expect(mockShowFeedback).toHaveBeenCalledWith('notify.item.markedAsReady');
+            expect(mockResolvePublishDependencies).toHaveBeenCalledTimes(1);
+            expect($issueDialogDetails.get().inProgressIds).toEqual([]);
+            expect($issueDialogDetails.get().itemsLoading).toBe(false);
+        });
+
+        it('should tell the error and keep the checks when marking as ready fails', async () => {
+            await openWithChecks({ inProgress: [dep1, dep2] });
+            mockMarkAsReady.mockReturnValue(errAsync(new Error('nope')));
+
+            await markIssueDialogInProgressAsReady();
+
+            expect(mockShowError).toHaveBeenCalledWith('notify.item.markedAsReady.error');
+            expect(toStrings($issueDialogDetails.get().inProgressIds)).toEqual(['dep-1', 'dep-2']);
+            expect($issueDialogDetails.get().itemsLoading).toBe(false);
+        });
+
+        it('should mark nothing when no item is in progress', async () => {
+            await openWithChecks({});
+
+            await markIssueDialogInProgressAsReady();
+
+            expect(mockMarkAsReady).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('publish', () => {
+        const item1 = new ContentId('item-1');
+        const dep1 = new ContentId('dep-1');
+        const dep2 = new ContentId('dep-2');
+        const FROM = new Date('2030-01-01T08:00:00Z');
+
+        // A request for one item with its children left out and one of its two dependencies unticked.
+        async function openRequest(): Promise<void> {
+            mockResolvePublishDependencies.mockResolvedValue(
+                createResolveResult({ dependants: [dep1, dep2], publishable: [item1, dep1] }),
+            );
+            mockFetchContentSummaries.mockImplementation((contentIds: ContentId[]) =>
+                contentIds.map((id) => createMockContent(id.toString())),
+            );
+
+            await openListBackedIssueDetails(
+                createMockIssue('issue-1', [item1], { excludeChildrenIds: [item1], excludeIds: [dep2] }),
+            );
+            await flushPromises();
+        }
+
+        // Ends the tracked task the way the server would.
+        const endTask = async (state: string): Promise<void> => {
+            const [, { onEnd }] = mockTrackPublishTask.mock.calls[0];
+            onEnd(state);
+            await flushPromises();
+        };
+
+        it('should publish the applied selection and show its progress', async () => {
+            await openRequest();
+
+            await publishIssueDialogItems();
+
+            expect(mockStartPublishTask).toHaveBeenCalledExactlyOnceWith({
+                ids: [item1],
+                excludedIds: [dep2],
+                excludeChildrenIds: [item1],
+                schedule: undefined,
+            });
+            expect(mockTrackPublishTask).toHaveBeenCalledExactlyOnceWith(
+                'task-1',
+                expect.objectContaining({ scheduled: false, count: 2 }),
+            );
+            expect($issueDialogDetails.get().publishing).toBe('publish');
+            expect($issueDialogDetails.get().publishTaskId).toBe('task-1');
+        });
+
+        it('should name the single item that is published, which need not be the first of the request', async () => {
+            mockResolvePublishDependencies.mockResolvedValue(
+                createResolveResult({ dependants: [dep1], publishable: [dep1] }),
+            );
+            mockFetchContentSummaries.mockImplementation((contentIds: ContentId[]) =>
+                contentIds.map((id) => createMockContent(id.toString())),
+            );
+            await openListBackedIssueDetails(createMockIssue('issue-1', [item1]));
+            await flushPromises();
+
+            await publishIssueDialogItems();
+
+            expect(mockTrackPublishTask).toHaveBeenCalledExactlyOnceWith(
+                'task-1',
+                expect.objectContaining({ count: 1, name: 'Content dep-1' }),
+            );
+        });
+
+        it('should schedule when given dates', async () => {
+            await openRequest();
+
+            await publishIssueDialogItems({ from: FROM });
+
+            expect(mockStartPublishTask.mock.calls[0][0].schedule).toEqual({ from: FROM });
+            expect(mockTrackPublishTask.mock.calls[0][1].scheduled).toBe(true);
+            expect($issueDialogDetails.get().publishing).toBe('schedule');
+        });
+
+        it('should start nothing while a publish runs', async () => {
+            await openRequest();
+            await publishIssueDialogItems();
+
+            await publishIssueDialogItems();
+
+            expect(mockStartPublishTask).toHaveBeenCalledTimes(1);
+        });
+
+        it('should tell and bring the request back when the task does not start', async () => {
+            await openRequest();
+            mockStartPublishTask.mockResolvedValue(undefined);
+
+            await publishIssueDialogItems();
+
+            expect(mockShowError).toHaveBeenCalledWith('dialog.publish.publishing.error');
+            expect(mockTrackPublishTask).not.toHaveBeenCalled();
+            expect($issueDialogDetails.get().publishing).toBeUndefined();
+        });
+
+        it('should close the request and the dialog when the publish worked', async () => {
+            await openRequest();
+            await publishIssueDialogItems();
+            // A change of status sends no publish request back: answer the closed issue itself.
+            mockUpdateIssue.mockImplementation(({ id }) =>
+                okAsync({ ...createMockIssue(id, [item1]), getIssueStatus: () => IssueStatus.CLOSED }),
+            );
+
+            await endTask('SUCCESS');
+
+            expect(mockUpdateIssue).toHaveBeenCalledExactlyOnceWith(
+                expect.objectContaining({ id: 'issue-1', status: IssueStatus.CLOSED }),
+            );
+            expect($issueDialog.get().open).toBe(false);
+        });
+
+        it('should bring the request back, still open, when the publish failed', async () => {
+            await openRequest();
+            await publishIssueDialogItems();
+
+            await endTask('ERROR');
+
+            expect(mockUpdateIssue).not.toHaveBeenCalled();
+            expect($issueDialog.get().open).toBe(true);
+            expect($issueDialogDetails.get().publishing).toBeUndefined();
+            expect($issueDialogDetails.get().publishTaskId).toBeUndefined();
+        });
+
+        it('should bring the request back when it could not be closed', async () => {
+            await openRequest();
+            await publishIssueDialogItems();
+            mockUpdateIssue.mockReturnValue(errAsync(new Error('nope')));
+
+            await endTask('SUCCESS');
+
+            expect($issueDialog.get().open).toBe(true);
+            expect($issueDialogDetails.get().publishing).toBeUndefined();
         });
     });
 

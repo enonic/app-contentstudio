@@ -18,8 +18,7 @@ export type CompareResult = {
 
 /**
  * Compare draft and master versions of content items by id.
- * Used by: features/publish/model/publishDialog.commands,
- * widgets/context-panel/model/contextContent.service, app/wizard/ContentWizardPanel.
+ * Used by: widgets/context-panel/model/contextContent.service, app/wizard/ContentWizardPanel.
  */
 export function compareContent(ids: string[]): ResultAsync<Map<string, CompareResult>, AppError> {
     if (ids.length === 0) {

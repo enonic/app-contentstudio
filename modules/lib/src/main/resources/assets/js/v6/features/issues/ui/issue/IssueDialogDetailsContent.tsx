@@ -1,7 +1,7 @@
 import { TabContent } from '../../../../shared/ui/TabContent';
-import { Button, Checkbox, Dialog, GridList, Tab, TextArea } from '@enonic/ui';
+import { Button, Dialog, Tab, TextArea } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
-import { Calendar, CornerDownRight } from 'lucide-react';
+import { Calendar } from 'lucide-react';
 import {
     useCallback,
     useEffect,
@@ -14,16 +14,16 @@ import {
 
 import { i18n } from '../../../../shared/i18n';
 import { ContentId } from '../../../../../app/content/ContentId';
+import type { ContentSummary } from '../../../../../app/content/ContentSummary';
 import { IssueStatus } from '../../../../../app/issue/IssueStatus';
+import { useBreakpoints } from '../../../../shared/lib/hooks/useBreakpoints';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
 import { generateIssueStatusInfo } from '../../../../shared/lib/cms/issue/generateIssueStatusInfo';
-import { useTaskProgress } from '../../../../entities/task/useTaskProgress';
 import { $config } from '../../../../shared/config/config.store';
-import { $issueDialog, closeIssueDialog, setIssueDialogView } from '../../model/issueDialog.store';
+import { $issueDialog, setIssueDialogView } from '../../model/issueDialog.store';
 import {
     $canIssueDialogDetailsEditSelection,
     $canIssueDialogDetailsPublish,
-    $canIssueDialogDetailsShowSelectionStatusBar,
     $isIssueDialogDetailsClosed,
     $isIssueDialogDetailsPublishRequest,
     $isIssueDialogDetailsSelectionSynced,
@@ -32,58 +32,51 @@ import {
     $issueDialogDetailsHasExcludedDependants,
     $issueDialogDetailsHasMoreDependants,
     $showIssueDialogDetailsExcludedDependants,
-    applyDraftIssueDialogDetailsSelection,
-    cancelDraftIssueDialogDetailsSelection,
-    loadIssueDialogItems,
-    loadMoreIssueDialogDependants,
+} from '../../model/issueDialogDetails.store';
+import {
     openDeleteCommentConfirmation,
     setIssueDialogCommentText,
-    setIssueDialogDetailsItemIncludeChildren,
-    setIssueDialogDetailsDependantIncluded,
-    setIssueDialogDetailsTab,
     submitIssueDialogComment,
-    toggleIssueDialogDetailsDependantsSelection,
-    toggleIssueDialogDetailsShowExcludedDependants,
-    updateIssueDialogAssignees,
     updateIssueDialogComment,
-    updateIssueDialogExcludedDependants,
-    updateIssueDialogItems,
+} from '../../model/commands/comments';
+import {
+    updateIssueDialogAssignees,
     updateIssueDialogSchedule,
     updateIssueDialogStatus,
     updateIssueDialogTitle,
-} from '../../model/issueDialogDetails.store';
+} from '../../model/commands/fields';
+import { setIssueDialogDetailsTab } from '../../model/commands/issue';
+import { setIssueDialogDetailsItemIncludeChildren, updateIssueDialogItems } from '../../model/commands/items';
+import { loadIssueDialogItems, loadMoreIssueDialogDependants, reloadIssueDialogItems } from '../../model/commands/load';
+import { publishIssueDialogItems } from '../../model/commands/publish';
 import {
-    excludeInProgressPublishItems,
-    excludeInvalidPublishItems,
-    excludeNotPublishablePublishItems,
-    markAllAsReadyInProgressPublishItems,
-    publishItems,
-    reloadPublishDialogData,
-    syncPublishDialogContext,
-} from '../../../publish/model/publishDialog.commands';
-import {
-    $isPublishChecking,
-    $isPublishReady,
-    $publishCheckErrors,
-    $publishDialog,
-    $publishDialogPending,
-    $publishTaskId,
-    $totalPublishableItems,
-} from '../../../publish/model/publishDialog.store';
+    applyDraftIssueDialogDetailsSelection,
+    cancelDraftIssueDialogDetailsSelection,
+    setIssueDialogDetailsDependantIncluded,
+    toggleIssueDialogDetailsDependantsSelection,
+    toggleIssueDialogDetailsShowExcludedDependants,
+} from '../../model/commands/selection';
 import { useItemsWithUnpublishedChildren } from '../../../../entities/content';
 import { filterShownDependants } from '../../../../shared/lib/cms/content/dependantsSelection';
+import { type PublishBlocker, resolvePublishBlockers } from '../../../../shared/lib/cms/content/publishChecks';
 import { createDebounce } from '../../../../shared/lib/timing/createDebounce';
-import { ContentRow, DependantsSeparator, SplitList } from '../../../shared/lists';
+import { ContentRow, SplitList } from '../../../shared/lists';
+import { PublicationDependants } from '../../../shared/publication/items/PublicationDependants';
+import { PublicationIncludeChildrenRow } from '../../../shared/publication/items/PublicationIncludeChildrenRow';
+import { PublicationProgress } from '../../../shared/publication/PublicationProgress';
+import {
+    PublicationItemStatusCell,
+    PublicationPublishStatusCell,
+} from '../../../shared/publication/items/PublicationItemCells';
 import { EditableText } from '../../../../shared/ui/primitives/EditableText';
 import { PrincipalSelector, usePrincipalSearch, usePrincipalSelection } from '../../../shared/selectors/principal';
 import { fromLegacyPrincipal } from '../../../../shared/lib/cms/security/legacy';
 import { ContentCombobox } from '../../../shared/selectors/content';
 import { IssueStatusBadge } from '../../../shared/status/IssueStatusBadge';
-import { DependantsSelectAll } from '../../../../shared/ui/dialogs/dependants/DependantsSelectAll';
-import { PublishDialogProgressContent } from '../../../publish/ui/PublishDialogProgressContent';
 import { SelectionStatusBar } from '../../../../shared/ui/dialogs/status-bar/SelectionStatusBar';
 import { IssueDialogSelector } from './IssueDialogSelector';
 import { IssueIcon } from '../../../../entities/issue/ui/IssueIcon';
+import { IssuePublishWarnings } from './IssuePublishWarnings';
 import { IssueScheduleForm } from './IssueScheduleForm';
 import { IssueCommentsList } from './comment/IssueCommentsList';
 import { useIssueDialogData } from './hooks/useIssueDialogData';
@@ -100,8 +93,6 @@ type StatusOptionItem = {
     status: IssueStatus;
 };
 
-type PublishView = 'main' | 'progress';
-
 const isStatusOption = (value: string): value is StatusOption => {
     return value === 'open' || value === 'closed';
 };
@@ -111,6 +102,7 @@ const isDetailsTab = (value: string): value is IssueDialogDetailsTab => {
 };
 
 const ISSUE_DIALOG_DETAILS_CONTENT_NAME = 'IssueDialogDetailsContent';
+const ISSUE_PUBLISH_PROGRESS_NAME = 'IssuePublishProgress';
 
 const getStatusOptions = (openLabel: string, closedLabel: string): StatusOptionItem[] => {
     return [
@@ -187,8 +179,14 @@ export const IssueDialogDetailsContent = (): ReactElement => {
         dependantIds,
         excludedDependantIds,
         requiredDependantIds,
-        appliedExcludeChildrenIds,
+        invalidIds,
+        inProgressIds,
+        notPublishableIds,
+        publishableIds,
+        rowChecks,
         appliedExcludedDependantIds,
+        publishing,
+        publishTaskId,
     } = useStore($issueDialogDetails, {
         keys: [
             'issue',
@@ -211,32 +209,31 @@ export const IssueDialogDetailsContent = (): ReactElement => {
             'dependantIds',
             'excludedDependantIds',
             'requiredDependantIds',
-            'appliedExcludeChildrenIds',
+            'invalidIds',
+            'inProgressIds',
+            'notPublishableIds',
+            'publishableIds',
+            'rowChecks',
             'appliedExcludedDependantIds',
+            'publishing',
+            'publishTaskId',
         ],
     });
     const isPublishRequest = useStore($isIssueDialogDetailsPublishRequest);
     const isClosed = useStore($isIssueDialogDetailsClosed);
-    const canShowSelectionStatusBar = useStore($canIssueDialogDetailsShowSelectionStatusBar);
     const canEditSelection = useStore($canIssueDialogDetailsEditSelection);
     const isSelectionSynced = useStore($isIssueDialogDetailsSelectionSynced);
+    // The status column says more than the badge on the icon, which shows only where it is left out.
+    const { md: isStatusColumnShown } = useBreakpoints();
     const canPublish = useStore($canIssueDialogDetailsPublish);
     const hasMoreDependants = useStore($issueDialogDetailsHasMoreDependants);
     const hasExcludedDependants = useStore($issueDialogDetailsHasExcludedDependants);
     const showExcludedDependants = useStore($showIssueDialogDetailsExcludedDependants);
     const dependantsSelection = useStore($issueDialogDetailsDependantsSelection);
-    const publishCount = useStore($totalPublishableItems);
-    const isPublishReady = useStore($isPublishReady);
-    const isPublishChecking = useStore($isPublishChecking);
-    const { open: publishDialogOpen, failed: publishDialogFailed } = useStore($publishDialog, {
-        keys: ['open', 'failed'],
-    });
-    const { submitting: publishSubmitting } = useStore($publishDialogPending, { keys: ['submitting'] });
-    const publishTaskId = useStore($publishTaskId);
-    const { progress: publishProgress } = useTaskProgress(publishTaskId);
-    const { invalid, inProgress, noPermissions } = useStore($publishCheckErrors);
 
-    const { user, defaultPublishFromTime } = useStore($config, { keys: ['user', 'defaultPublishFromTime'] });
+    const { user, defaultPublishFromTime, requiredPublishFrom } = useStore($config, {
+        keys: ['user', 'defaultPublishFromTime', 'requiredPublishFrom'],
+    });
 
     const fallbackTitle = useI18n('dialog.issue');
     const backLabel = useI18n('dialog.issue.back');
@@ -250,16 +247,14 @@ export const IssueDialogDetailsContent = (): ReactElement => {
     const publishRequestLabel = useI18n('field.publishRequest');
     const assigneesLabel = useI18n('field.assignees');
     const titleLabel = `${useI18n('field.title')} *`;
-    const dependenciesLabel = useI18n('dialog.dependencies');
-    const allExcludedMessage = useI18n('dialog.dependencies.allExcluded');
     const inviteUsersLabel = useI18n('dialog.issue.inviteUsers');
     const applyLabel = useI18n('action.apply');
     const publishLabelSingle = useI18n('action.publishNow');
-    const publishLabelMultiple = useI18n('action.publishNowCount', publishCount);
+    const publishableCount = publishableIds.length;
+    const publishLabelMultiple = useI18n('action.publishNowCount', publishableCount);
     const noResultsLabel = useI18n('dialog.search.result.noResults');
     const scheduleLabelText = useI18n('action.schedule');
     const cancelScheduleLabel = useI18n('action.schedule.cancel');
-    const includeChildrenLabel = useI18n('dialog.includeChildren');
 
     const issueData = resolveIssueData({
         issueId,
@@ -284,7 +279,7 @@ export const IssueDialogDetailsContent = (): ReactElement => {
     const isStatusDisabled = !issueData || statusUpdating;
     const isCommentsTab = detailsTab === 'comments';
     const isItemsTab = detailsTab === 'items';
-    const publishLabel = publishCount > 1 ? publishLabelMultiple : publishLabelSingle;
+    const publishLabel = publishableCount > 1 ? publishLabelMultiple : publishLabelSingle;
     const commentCount = comments.length;
     const assigneeCount = issueData?.getApprovers().length ?? 0;
     const itemsCount = items.length + dependantIds.length - excludedDependantIds.length;
@@ -302,9 +297,7 @@ export const IssueDialogDetailsContent = (): ReactElement => {
     const isTitleDisabled = !issueData || issueError || titleUpdating || statusUpdating || isClosed;
     const [portalContainer, setPortalContainer] = useState<HTMLDivElement | null>(null);
     const [isEditingTitle, setIsEditingTitle] = useState(false);
-    const [publishView, setPublishView] = useState<PublishView>('main');
     const pendingItemIdsRef = useRef<ContentId[] | null>(null);
-    const publishProgressTotal = Math.max(1, publishCount || items.length || 1);
 
     // Schedule state
     const issuePublishFrom = issueData?.getPublishFrom();
@@ -352,30 +345,6 @@ export const IssueDialogDetailsContent = (): ReactElement => {
         wasScheduleMode.current = scheduleMode;
     }, [scheduleMode]);
 
-    // Sync publish dialog context with schedule data. Fed the applied selection, never the draft, so
-    // a staged checkbox costs nothing; syncPublishDialogContext compares its payload by value.
-    useEffect(() => {
-        if (!issueData) {
-            return;
-        }
-        const schedule =
-            issuePublishFrom || issuePublishTo ? { from: issuePublishFrom, to: issuePublishTo } : undefined;
-        void syncPublishDialogContext({
-            items,
-            excludeChildrenIds: appliedExcludeChildrenIds,
-            excludedDependantIds: appliedExcludedDependantIds,
-            schedule,
-        });
-    }, [
-        appliedExcludeChildrenIds,
-        appliedExcludedDependantIds,
-        issueData,
-        issuePublishFrom,
-        issuePublishTo,
-        items,
-        syncPublishDialogContext,
-    ]);
-
     const assigneeIds = useMemo(
         () => issueData?.getApprovers().map((approver) => approver.toString()) ?? [],
         [issueData],
@@ -388,14 +357,6 @@ export const IssueDialogDetailsContent = (): ReactElement => {
     const excludeChildrenSet = useMemo(
         () => new Set(excludeChildrenIds.map((id) => id.toString())),
         [excludeChildrenIds],
-    );
-    const excludedDependantSet = useMemo(
-        () => new Set(excludedDependantIds.map((id) => id.toString())),
-        [excludedDependantIds],
-    );
-    const requiredDependantSet = useMemo(
-        () => new Set(requiredDependantIds.map((id) => id.toString())),
-        [requiredDependantIds],
     );
     const visibleDependants = useMemo(
         () => filterShownDependants(dependants, appliedExcludedDependantIds, showExcludedDependants),
@@ -506,6 +467,9 @@ export const IssueDialogDetailsContent = (): ReactElement => {
         [issueData, debouncedUpdateItems, selectedItemIds],
     );
 
+    // What stands in the way of publishing a row. No permission always counts: the issue only publishes.
+    const getBlockers = (id: ContentId): PublishBlocker[] => resolvePublishBlockers(id, rowChecks);
+
     const handleIncludeChildrenChange = useCallback((id: ContentId, includeChildren: boolean): void => {
         void setIssueDialogDetailsItemIncludeChildren(id, includeChildren);
     }, []);
@@ -517,25 +481,6 @@ export const IssueDialogDetailsContent = (): ReactElement => {
     const handleApplySelection = useCallback((): void => {
         void applyDraftIssueDialogDetailsSelection();
     }, []);
-
-    const handleRetryItems = useCallback((): void => {
-        if (issueData) {
-            void loadIssueDialogItems(issueData, { forceReload: true });
-        }
-    }, [issueData]);
-
-    const handleRetryPublish = useCallback((): void => {
-        void reloadPublishDialogData();
-    }, []);
-
-    const isPublishFailedShown = canShowSelectionStatusBar && publishDialogFailed;
-    const handleRetrySelection = (): void => {
-        if (itemsError) {
-            handleRetryItems();
-        } else if (isPublishFailedShown) {
-            handleRetryPublish();
-        }
-    };
 
     const handleScheduleFromChange = useCallback(
         (value: Date | undefined): void => {
@@ -606,19 +551,6 @@ export const IssueDialogDetailsContent = (): ReactElement => {
         }
     };
 
-    const handlePublishComplete = useCallback((resultState: string): void => {
-        void (async () => {
-            if (resultState === 'SUCCESS') {
-                const updated = await updateIssueDialogStatus(IssueStatus.CLOSED);
-                if (updated) {
-                    closeIssueDialog();
-                    return;
-                }
-            }
-            setPublishView('main');
-        })();
-    }, []);
-
     const handlePublish = (): void => {
         // Publishing uses the applied selection, so a staged edit must be resolved first. The
         // footer button is disabled in that state, but it stays keyboard reachable.
@@ -626,56 +558,12 @@ export const IssueDialogDetailsContent = (): ReactElement => {
             return;
         }
 
-        setPublishView('progress');
-
         debouncedUpdateSchedule.flush();
-        if (scheduleMode) {
-            const schedule =
-                scheduleFromRef.current || scheduleToRef.current
-                    ? { from: scheduleFromRef.current, to: scheduleToRef.current }
-                    : undefined;
-            if (schedule) {
-                void syncPublishDialogContext({
-                    items,
-                    excludeChildrenIds: appliedExcludeChildrenIds,
-                    excludedDependantIds: appliedExcludedDependantIds,
-                    schedule,
-                });
-            }
-        }
 
-        publishItems(handlePublishComplete).then((started) => {
-            if (!started) {
-                setPublishView('main');
-            }
-        });
+        const from = scheduleFromRef.current;
+        const to = scheduleToRef.current;
+        void publishIssueDialogItems(scheduleMode && (from || to) ? { from, to } : undefined);
     };
-
-    const handleExcludeDependants = useCallback((exclude: () => ContentId[]): void => {
-        const excludedIds = exclude();
-        void updateIssueDialogExcludedDependants(excludedIds);
-    }, []);
-
-    const handleExcludeInProgress = useCallback((): void => {
-        handleExcludeDependants(excludeInProgressPublishItems);
-    }, [handleExcludeDependants]);
-
-    const handleExcludeInvalid = useCallback((): void => {
-        handleExcludeDependants(excludeInvalidPublishItems);
-    }, [handleExcludeDependants]);
-
-    const handleExcludeNotPublishable = useCallback((): void => {
-        handleExcludeDependants(excludeNotPublishablePublishItems);
-    }, [handleExcludeDependants]);
-
-    const handleMarkAllAsReady = useCallback((): void => {
-        void (async () => {
-            await markAllAsReadyInProgressPublishItems();
-            if (issueData) {
-                await loadIssueDialogItems(issueData, { forceReload: true });
-            }
-        })();
-    }, [issueData, loadIssueDialogItems]);
 
     const handleBack = (): void => {
         setIssueDialogView('list');
@@ -702,28 +590,37 @@ export const IssueDialogDetailsContent = (): ReactElement => {
     const isAssigneesDisabled = !issueData || issueError || assigneesUpdating || statusUpdating || isClosed;
     const isItemsDisabled = !issueData || issueError || itemsUpdating || statusUpdating || isClosed;
     const hasScheduleErrors = !!scheduleFromError || !!scheduleToError;
+    const hasFailingChecks = invalidIds.length > 0 || inProgressIds.length > 0 || notPublishableIds.length > 0;
+    // With "online from" required by the config, a schedule without it cannot be published.
+    const isScheduleFromMissing = requiredPublishFrom && !!issuePublishTo && !issuePublishFrom;
     const isPublishDisabled =
-        !isPublishReady ||
-        // $isPublishReady only tracks the publish feature's own draft, which this dialog never
-        // diverges - a staged edit here has to be gated separately.
+        publishableCount === 0 ||
+        hasFailingChecks ||
+        // A staged edit is not what would be published: it has to be applied or cancelled first.
         !isSelectionSynced ||
         !canPublish ||
-        isPublishChecking ||
-        publishSubmitting ||
-        publishDialogOpen ||
+        publishing != null ||
         isItemsDisabled ||
         itemsError ||
         isClosed ||
         itemsLoading ||
         scheduleUpdating ||
-        hasScheduleErrors;
+        hasScheduleErrors ||
+        isScheduleFromMissing;
     const statusOptions = useMemo(
         () => getStatusOptions(openStatusLabel, closedStatusLabel),
         [openStatusLabel, closedStatusLabel],
     );
 
-    if (publishView === 'progress') {
-        return <PublishDialogProgressContent total={publishProgressTotal} progress={publishProgress} />;
+    if (publishing != null) {
+        return (
+            <PublicationProgress
+                data-component={ISSUE_PUBLISH_PROGRESS_NAME}
+                taskId={publishTaskId}
+                scheduled={publishing === 'schedule'}
+                publishableCount={publishableCount}
+            />
+        );
     }
 
     return (
@@ -814,35 +711,20 @@ export const IssueDialogDetailsContent = (): ReactElement => {
                         </TabContent>
 
                         <TabContent value="items" className="mt-0 min-h-0 flex flex-1 flex-col">
-                            {canEditSelection && (
+                            {canPublish && (
+                                <div className="mb-5">
+                                    <IssuePublishWarnings />
+                                </div>
+                            )}
+                            {canEditSelection && !canPublish && (
                                 <SelectionStatusBar
                                     className="mb-5"
-                                    loading={itemsLoading || (canShowSelectionStatusBar && isPublishChecking)}
-                                    failed={itemsError || isPublishFailedShown}
+                                    loading={itemsLoading}
+                                    failed={itemsError}
                                     editing={!isSelectionSynced}
-                                    showReady={canShowSelectionStatusBar && isPublishReady}
                                     onApply={handleApplySelection}
                                     onCancel={cancelDraftIssueDialogDetailsSelection}
-                                    onRetry={itemsError || isPublishFailedShown ? handleRetrySelection : undefined}
-                                    errors={
-                                        canShowSelectionStatusBar
-                                            ? {
-                                                  inProgress: {
-                                                      ...inProgress,
-                                                      onExclude: handleExcludeInProgress,
-                                                      onMarkAsReady: handleMarkAllAsReady,
-                                                  },
-                                                  invalid: {
-                                                      ...invalid,
-                                                      onExclude: handleExcludeInvalid,
-                                                  },
-                                                  noPermissions: {
-                                                      ...noPermissions,
-                                                      onExclude: handleExcludeNotPublishable,
-                                                  },
-                                              }
-                                            : undefined
-                                    }
+                                    onRetry={itemsError ? retryItems : undefined}
                                 />
                             )}
                             <div className="min-h-0 flex-1 overflow-y-auto px-1.5 -mx-1.5 rounded-sm outline-none focus:ring-2 focus:ring-ring/10 focus:ring-inset">
@@ -860,122 +742,41 @@ export const IssueDialogDetailsContent = (): ReactElement => {
                                             items={items}
                                             getItemId={(item) => item.getId()}
                                             disabled={isItemsDisabled || itemsLoading}
-                                            renderRow={(item) => {
-                                                const id = item.getContentId();
-                                                const includeChildren = !excludeChildrenSet.has(id.toString());
-                                                const hasUnpublishedChildrenForItem = itemsWithUnpublishedChildren
-                                                    ? itemsWithUnpublishedChildren.has(id.toString())
-                                                    : true;
-                                                const showChildrenCheckbox =
-                                                    hasUnpublishedChildrenForItem && item.hasChildren();
-
-                                                return (
-                                                    <>
-                                                        <ContentRow
-                                                            key={item.getId()}
-                                                            content={item}
-                                                            id={`main-${item.getId()}`}
-                                                            disabled={isItemsDisabled || itemsLoading}
-                                                        >
-                                                            <ContentRow.Label action="edit" variant="detailed" />
-                                                            <ContentRow.Status />
-                                                            <ContentRow.RemoveButton
-                                                                onRemove={() => handleItemRemoved(item.getContentId())}
-                                                                disabled={
-                                                                    isItemsDisabled ||
-                                                                    itemsLoading ||
-                                                                    items.length === 1
-                                                                }
-                                                            />
-                                                        </ContentRow>
-
-                                                        {showChildrenCheckbox && (
-                                                            <GridList.Row
-                                                                id={`${item.getId()}-children`}
-                                                                disabled={isItemsDisabled || itemsLoading}
-                                                                className="gap-3 px-2.5 -mt-1"
-                                                            >
-                                                                <GridList.Cell className="pl-2.5 flex items-center gap-2.5">
-                                                                    <CornerDownRight className="size-4 shrink-0" />
-                                                                    <GridList.Action>
-                                                                        <Checkbox
-                                                                            className="font-semibold"
-                                                                            checked={includeChildren}
-                                                                            onCheckedChange={(enabled) =>
-                                                                                handleIncludeChildrenChange(
-                                                                                    id,
-                                                                                    enabled === true,
-                                                                                )
-                                                                            }
-                                                                            disabled={isItemsDisabled || itemsLoading}
-                                                                            label={includeChildrenLabel}
-                                                                        />
-                                                                    </GridList.Action>
-                                                                </GridList.Cell>
-                                                            </GridList.Row>
-                                                        )}
-                                                    </>
-                                                );
-                                            }}
+                                            renderRow={(item) => (
+                                                <IssueItemRow
+                                                    item={item}
+                                                    disabled={isItemsDisabled || itemsLoading}
+                                                    locked={items.length === 1}
+                                                    blockers={canPublish ? getBlockers(item.getContentId()) : undefined}
+                                                    badgeHidden={isStatusColumnShown}
+                                                    childrenOffered={
+                                                        item.hasChildren() &&
+                                                        (itemsWithUnpublishedChildren?.has(item.getId()) ?? true)
+                                                    }
+                                                    childrenIncluded={!excludeChildrenSet.has(item.getId())}
+                                                    onRemove={handleItemRemoved}
+                                                    onChildrenIncludedChange={handleIncludeChildrenChange}
+                                                />
+                                            )}
                                         />
-                                        <DependantsSeparator
-                                            label={dependenciesLabel}
+                                        {/* The status column is for what can be published from here: an open request. */}
+                                        <PublicationDependants
+                                            items={visibleDependants}
+                                            hasDependencies={dependantIds.length > 0}
+                                            excludedIds={excludedDependantIds}
+                                            requiredIds={requiredDependantIds}
+                                            selection={dependantsSelection}
                                             hasExcluded={hasExcludedDependants && isSelectionSynced}
                                             showExcluded={showExcludedDependants}
+                                            loading={itemsLoading}
+                                            disabled={isItemsDisabled}
+                                            hasMore={hasMoreDependants}
+                                            getBlockers={canPublish ? getBlockers : undefined}
+                                            onIncludedChange={handleDependencyChange}
+                                            onToggleAll={toggleIssueDialogDetailsDependantsSelection}
                                             onToggleExcluded={toggleIssueDialogDetailsShowExcludedDependants}
-                                            hidden={visibleDependants.length === 0 && !hasExcludedDependants}
-                                            disabled={isItemsDisabled || itemsLoading}
+                                            onEndReached={loadMoreIssueDialogDependants}
                                         />
-
-                                        {(visibleDependants.length > 0 || hasExcludedDependants) && (
-                                            <div>
-                                                {dependantsSelection.count > 0 && (
-                                                    <DependantsSelectAll
-                                                        selection={dependantsSelection}
-                                                        onToggle={toggleIssueDialogDetailsDependantsSelection}
-                                                        disabled={isItemsDisabled || itemsLoading}
-                                                    />
-                                                )}
-
-                                                <SplitList.Secondary
-                                                    items={visibleDependants}
-                                                    getItemId={(item) => item.getId()}
-                                                    emptyMessage={
-                                                        hasExcludedDependants ? allExcludedMessage : undefined
-                                                    }
-                                                    disabled={isItemsDisabled || itemsLoading}
-                                                    loading={itemsLoading}
-                                                    hasMore={hasMoreDependants}
-                                                    onEndReached={loadMoreIssueDialogDependants}
-                                                    renderRow={(item) => {
-                                                        const id = item.getContentId();
-                                                        const isRequired = requiredDependantSet.has(id.toString());
-                                                        const included = !excludedDependantSet.has(id.toString());
-
-                                                        return (
-                                                            <ContentRow
-                                                                key={item.getId()}
-                                                                content={item}
-                                                                id={item.getId()}
-                                                                disabled={isItemsDisabled || itemsLoading}
-                                                            >
-                                                                <ContentRow.Checkbox
-                                                                    checked={included}
-                                                                    onCheckedChange={(checked) =>
-                                                                        handleDependencyChange(id, checked)
-                                                                    }
-                                                                    disabled={
-                                                                        isRequired || isItemsDisabled || itemsLoading
-                                                                    }
-                                                                />
-                                                                <ContentRow.Label action="edit" />
-                                                                <ContentRow.Status />
-                                                            </ContentRow>
-                                                        );
-                                                    }}
-                                                />
-                                            </div>
-                                        )}
                                     </SplitList>
                                 </div>
                                 {isPublishRequest && scheduleMode && (
@@ -1066,3 +867,65 @@ export const IssueDialogDetailsContent = (): ReactElement => {
 };
 
 IssueDialogDetailsContent.displayName = ISSUE_DIALOG_DETAILS_CONTENT_NAME;
+
+// *
+// * Internal
+// *
+
+type IssueItemRowProps = {
+    /** One of the items of the issue. */
+    item: ContentSummary;
+    /** Nothing of the row can be changed: the issue is closed, being saved or being resolved. */
+    disabled: boolean;
+    /** True when it is the only item: that one stays. */
+    locked: boolean;
+    /** What holds the item back. Only for an open publish request: without it there is no status column. */
+    blockers?: readonly PublishBlocker[];
+    /** True where the status column shows: it says more than the badge on the icon, which goes. */
+    badgeHidden: boolean;
+    /** True when "Include child items" shows under the item. */
+    childrenOffered: boolean;
+    /** State of "Include child items". */
+    childrenIncluded: boolean;
+    /** Takes the item off the issue. */
+    onRemove: (id: ContentId) => void;
+    /** Changes whether the children of the item come along. */
+    onChildrenIncludedChange: (id: ContentId, included: boolean) => void;
+};
+
+// The row of an item of the issue, and under it whether its children come along.
+function IssueItemRow({
+    item,
+    disabled,
+    locked,
+    blockers,
+    badgeHidden,
+    childrenOffered,
+    childrenIncluded,
+    onRemove,
+    onChildrenIncludedChange,
+}: IssueItemRowProps): ReactElement {
+    const id = item.getContentId();
+
+    return (
+        <>
+            <ContentRow content={item} id={`main-${item.getId()}`} disabled={disabled}>
+                <ContentRow.Label action="edit" variant="detailed" hideStatus={blockers != null && badgeHidden} />
+                {blockers != null && <PublicationItemStatusCell blockers={blockers} />}
+                <PublicationPublishStatusCell />
+                <ContentRow.RemoveButton onRemove={() => onRemove(id)} disabled={disabled || locked} />
+            </ContentRow>
+
+            {childrenOffered && (
+                <PublicationIncludeChildrenRow
+                    itemId={item.getId()}
+                    included={childrenIncluded}
+                    disabled={disabled}
+                    onIncludedChange={(included) => onChildrenIncludedChange(id, included)}
+                />
+            )}
+        </>
+    );
+}
+
+const retryItems = (): void => void reloadIssueDialogItems();
