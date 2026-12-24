@@ -5,6 +5,7 @@ import { CONTENT_TYPE } from '../../../../shared/lib/cms/schema/contentTypeName'
 const INVALID_TARGET_TYPES = [
     CONTENT_TYPE.MEDIA_IMAGE,
     CONTENT_TYPE.MEDIA,
+    CONTENT_TYPE.MEDIA_TEXT,
     CONTENT_TYPE.PAGE_TEMPLATE,
     CONTENT_TYPE.FRAGMENT,
     CONTENT_TYPE.MEDIA_DATA,
@@ -42,7 +43,7 @@ export const getFilterExactPaths = (paths: readonly ContentPath[]): ContentPath[
     return sameParent ? [firstParent] : [];
 };
 
-export const isInvalidTargetType = (item: ContentTreeSelectorItem): boolean => {
+export const isInvalidTargetType = (item: Pick<ContentTreeSelectorItem, 'getType'>): boolean => {
     const type = item.getType()?.toString();
     if (!type) {
         return false;

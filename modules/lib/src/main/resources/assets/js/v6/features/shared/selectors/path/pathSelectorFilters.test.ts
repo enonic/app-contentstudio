@@ -76,6 +76,10 @@ describe('getFilterExactPaths', () => {
 });
 
 describe('isInvalidTargetType', () => {
+    it('should return true for text media', () => {
+        expect(isInvalidTargetType(createMockItem('/a', CONTENT_TYPE.MEDIA_TEXT))).toBe(true);
+    });
+
     it('should return true for IMAGE type', () => {
         expect(isInvalidTargetType(createMockItem('/a', CONTENT_TYPE.MEDIA_IMAGE))).toBe(true);
     });

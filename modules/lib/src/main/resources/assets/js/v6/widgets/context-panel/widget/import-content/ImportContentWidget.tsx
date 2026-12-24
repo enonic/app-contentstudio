@@ -12,6 +12,7 @@ import { getImportContentWidgetKey } from '../../../../shared/lib/widget/import-
 import { ImportContentExportDialog } from './ImportContentExportDialog';
 import { ImportContentExportItem } from './ImportContentExportItem';
 import { ImportContentImportDialog } from './ImportContentImportDialog';
+import { useImportBlocked } from './useImportBlocked';
 
 const IMPORT_CONTENT_WIDGET_NAME = 'ImportContentWidget';
 
@@ -36,6 +37,7 @@ const ImportContentWidget = (): ReactElement | null => {
     const importLabel = useI18n('widget.import.button');
     const loadingLabel = useI18n('widget.import.status.loading');
     const listErrorLabel = useI18n('widget.import.status.error.list');
+    const blockedLabel = useI18n('widget.import.status.error.target');
 
     const [exports, setExports] = useState<string[]>([]);
     const [selected, setSelected] = useState<string>('');
@@ -65,6 +67,7 @@ const ImportContentWidget = (): ReactElement | null => {
 
     const contentId = content?.getContentId()?.toString();
     const hasContent = contentId != null;
+    const isImportBlocked = useImportBlocked(content);
     const canRender = isContextOpen && isActiveWidget;
 
     const refresh = useCallback(
@@ -119,9 +122,9 @@ const ImportContentWidget = (): ReactElement | null => {
     );
 
     const handleOpenImportDialog = useCallback(() => {
-        if (!selected) return;
+        if (!selected || isImportBlocked) return;
         setImportDialogOpen(true);
-    }, [selected]);
+    }, [selected, isImportBlocked]);
 
     const handleCloseImportDialog = useCallback(() => {
         setImportDialogOpen(false);
@@ -210,10 +213,12 @@ const ImportContentWidget = (): ReactElement | null => {
                         variant="outline"
                         label={importLabel}
                         startIcon={FolderInput}
-                        disabled={!selected || busy != null}
+                        disabled={!selected || isImportBlocked || busy != null}
                         onClick={handleOpenImportDialog}
                     />
                 </div>
+
+                {isImportBlocked && <span className="text-sm text-subtle shrink-0">{blockedLabel}</span>}
 
                 {status.kind !== 'idle' && (
                     <span
