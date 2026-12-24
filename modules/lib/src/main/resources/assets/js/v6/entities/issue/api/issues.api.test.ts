@@ -10,6 +10,7 @@ import {
     createIssueComment,
     deleteIssueComment,
     fetchIssue,
+    findIssueAssignees,
     findIssuesByContent,
     listIssueComments,
     listIssues,
@@ -63,6 +64,39 @@ beforeEach(() => {
 afterEach(() => {
     restoreFetch();
     setActiveProjectResolver(() => undefined);
+});
+
+describe('findIssueAssignees', () => {
+    it('should GET the assignees of the project with the query and size, and parse the users', async () => {
+        mockFetch.mockResolvedValue(
+            jsonResponse({ principals: [{ key: 'user:system:editor', displayName: 'Editor' }], totalSize: 1 }),
+        );
+
+        const result = await findIssueAssignees({ query: 'ed it', size: 20 });
+
+        const [url, init] = mockFetch.mock.calls[0];
+        expect(url).toContain('/rest-v2/cs/cms/test-project/issue/assignees?query=ed+it&size=20');
+        expect(init.method).toBe('GET');
+        expect(result._unsafeUnwrap().map((principal) => principal.key)).toEqual(['user:system:editor']);
+    });
+
+    it('should leave an empty query out', async () => {
+        mockFetch.mockResolvedValue(jsonResponse({ principals: [], totalSize: 0 }));
+
+        await findIssueAssignees({ query: '', size: 20 });
+
+        const [url] = mockFetch.mock.calls[0];
+        expect(url).toContain('/issue/assignees?size=20');
+    });
+
+    it('should return an AppError for non-ok responses', async () => {
+        mockFetch.mockResolvedValue(errorResponse(500, 'Server Error'));
+
+        const result = await findIssueAssignees({ size: 20 });
+
+        expect(result.isErr()).toBe(true);
+        expect(result._unsafeUnwrapErr()).toBeInstanceOf(AppError);
+    });
 });
 
 describe('listIssues', () => {
@@ -191,6 +225,46 @@ describe('createIssue', () => {
         const body = JSON.parse(mockFetch.mock.calls[0][1].body);
         expect(Object.keys(body)).toEqual(['title', 'description', 'publishRequest', 'type', 'schedule']);
         expect(body.type).toBe('PUBLISH_REQUEST');
+    });
+
+    it('should send the dates of the schedule', async () => {
+        mockFetch.mockResolvedValue(jsonResponse({ id: 'iss-new' }));
+
+        await createIssue({
+            title: 't',
+            description: '',
+            publishRequest: publishRequestStub,
+            schedule: { from: new Date('2030-01-01T08:00:00Z'), to: new Date('2030-02-01T08:00:00Z') },
+        });
+
+        expect(JSON.parse(mockFetch.mock.calls[0][1].body).schedule).toEqual({
+            from: '2030-01-01T08:00:00.000Z',
+            to: '2030-02-01T08:00:00.000Z',
+        });
+    });
+
+    it('should leave a date of the schedule empty when it is not given', async () => {
+        mockFetch.mockResolvedValue(jsonResponse({ id: 'iss-new' }));
+
+        await createIssue({
+            title: 't',
+            description: '',
+            publishRequest: publishRequestStub,
+            schedule: { to: new Date('2030-02-01T08:00:00Z') },
+        });
+
+        expect(JSON.parse(mockFetch.mock.calls[0][1].body).schedule).toEqual({
+            from: null,
+            to: '2030-02-01T08:00:00.000Z',
+        });
+    });
+
+    it('should send no schedule when it has no date', async () => {
+        mockFetch.mockResolvedValue(jsonResponse({ id: 'iss-new' }));
+
+        await createIssue({ title: 't', description: '', publishRequest: publishRequestStub, schedule: {} });
+
+        expect(JSON.parse(mockFetch.mock.calls[0][1].body).schedule).toBeNull();
     });
 });
 

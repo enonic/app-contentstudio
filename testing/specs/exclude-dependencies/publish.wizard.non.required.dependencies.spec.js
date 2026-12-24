@@ -1,17 +1,16 @@
 /**
- * Created on 16.07.2023  updated on 30.07.2027
+ * Created on 16.07.2023. updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
 const ContentBrowsePanel = require('../../page_objects/browsepanel/content.browse.panel');
 const studioUtils = require('../../libs/studio.utils.js');
 const contentBuilder = require('../../libs/content.builder');
-const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
+const ItemsPublicationStep = require('../../page_objects/publication-wizard/items.publication.step');
 const appConst = require('../../libs/app_const');
 const ContentWizard = require('../../page_objects/wizardpanel/content.wizard.panel');
 const PageComponentView = require('../../page_objects/wizardpanel/liveform/page.components.view');
 const CreateIssueDialog = require('../../page_objects/issue/create.issue.dialog');
-const CreateRequestPublishDialog = require('../../page_objects/issue/create.request.publish.dialog');
 const IssueDetailsDialog = require('../../page_objects/issue/issue.details.dialog');
 const IssueDetailsDialogItemsTab = require('../../page_objects/issue/issue.details.items.tab');
 const TextComponentInspectionPanel = require('../../page_objects/wizardpanel/liveform/inspection/text.component.inspect.panel');
@@ -65,66 +64,70 @@ describe('publish.wizard.non.required.dependencies.spec - tests for config with 
 
     it("GIVEN site with non-required dependency item is selected WHEN 'Publish wizard' is opened WHEN 'Hide excluded' button should be displayed in the modal dialog", async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         // 1. Select the existing site with a dependency click on 'Publish...' button, then click on 'Mark as ready' in the Publish dialog:
         await studioUtils.findAndSelectItem(SITE.displayName);
         await studioUtils.openPublishDialogAndMarkAsReady();
         // 2. Publish wizard should be loaded:
-        await contentPublishDialog.waitForDialogOpened();
+        await itemsPublicationStep.waitForLoaded();
         await studioUtils.saveScreenshot('publish_dlg_hide_excluded_shown');
         // 3. Verify that 'Hide excluded' button is displayed:
-        await contentPublishDialog.waitForHideExcludedItemsButtonDisplayed();
+        await itemsPublicationStep.dependantsControls.waitForHideExcludedItemsButtonDisplayed();
         // 4. Click on 'Hide excluded' button:
-        await contentPublishDialog.clickOnHideExcludedItemsButton();
+        await itemsPublicationStep.dependantsControls.clickOnHideExcludedItemsButton();
         // 5. Verify that 'Hide excluded' button is not displayed now:
         await studioUtils.saveScreenshot('publish_dlg_show_excluded_displayed');
-        await contentPublishDialog.waitForShowExcludedItemsButtonDisplayed();
-        await contentPublishDialog.waitForHideExcludedItemsButtonNotDisplayed();
-        // 6. Verify that the all dependency item are hidden:
-        await contentPublishDialog.waitForAllDependenciesExcludedAndHiddenMessageDisplayed();
+        await itemsPublicationStep.dependantsControls.waitForShowExcludedItemsButtonDisplayed();
+        await itemsPublicationStep.dependantsControls.waitForHideExcludedItemsButtonNotDisplayed();
+        // 6. Verify that all the dependency items and 'All' checkbox are hidden:
+        await itemsPublicationStep.waitForAllDependenciesExcludedMessageDisplayed();
+        await itemsPublicationStep.dependantsControls.waitForAllDependantsCheckboxNotDisplayed();
         // 7. Click on 'Include child items' toggle:
-        await contentPublishDialog.clickOnIncludeChildrenCheckbox();
+        await itemsPublicationStep.clickOnIncludeChildrenCheckbox();
+        await itemsPublicationStep.waitForItemsResolved();
         // 8. Verify that expected dependency item gets visible in the dialog:
-        await contentPublishDialog.waitForDependenciesListDisplayed();
-        let depItems = await contentPublishDialog.getDisplayNameInDependentItems();
+        let depItems = await itemsPublicationStep.dependantsControls.getDisplayNameInDependentItems();
         assert.equal(depItems.length, 1, 'non-required dependency should be displayed in the list');
         assert.ok(depItems[0].includes('_templates'), 'non-required dependency should be displayed in the list');
     });
 
     it("GIVEN 'Show excluded' button has been clicked in the 'Publish Wizard' WHEN 'Show excluded' has been pressed THEN non-required dependency item gets visible in the modal dialog", async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         // 1. Select the existing site with a dependency click on 'Mark as Ready' button::
         await studioUtils.findAndSelectItem(SITE.displayName);
         await contentBrowsePanel.clickOnPublishButton();
         // 2. Publish wizard should be automatically loaded:
-        await contentPublishDialog.waitForDialogOpened();
+        await itemsPublicationStep.waitForLoaded();
         await studioUtils.saveScreenshot('publish_dlg_show_excluded_shown');
         // 3. Click on 'hide excluded' button:
-        await contentPublishDialog.clickOnHideExcludedItemsButton();
+        await itemsPublicationStep.dependantsControls.clickOnHideExcludedItemsButton();
         // 5. Verify that 'Hide excluded' button is not displayed now:
-        await contentPublishDialog.clickOnShowExcludedItemsButton();
+        await itemsPublicationStep.dependantsControls.clickOnShowExcludedItemsButton();
         await studioUtils.saveScreenshot('publish_dlg_hide_excluded_shown_again');
         // 6. Verify that the dependency items are not shown in the list:
-        let depItems = await contentPublishDialog.getDisplayNameInDependentItems();
+        let depItems = await itemsPublicationStep.dependantsControls.getDisplayNameInDependentItems();
         assert.equal(depItems.length, 1, 'The only one dependent item should be in the dependencies list');
         // 7. Verify that the checkbox for the dependency item is not selected:
-        let isCheckboxSelected = await contentPublishDialog.isDependantCheckboxSelected(TEST_FOLDER.displayName);
+        let isCheckboxSelected = await itemsPublicationStep.dependantsControls.isDependantCheckboxSelected(
+            TEST_FOLDER.displayName,
+        );
         assert.ok(isCheckboxSelected === false, 'Checkbox for the dependent item should not be selected');
     });
 
     it("GIVEN 'Publish Wizard' dialog has been opened WHEN Include children has been checked THEN non-required dependency remains not checked in the dependencies block", async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         // 1. Select the existing site with a dependency click on 'Mark as Ready' button::
         await studioUtils.findAndSelectItem(SITE.displayName);
         await contentBrowsePanel.clickOnPublishButton();
         // 2. Publish wizard should be loaded:
-        await contentPublishDialog.waitForDialogOpened();
+        await itemsPublicationStep.waitForLoaded();
         // 3. Click on Include children checkbox:
-        await contentPublishDialog.clickOnIncludeChildrenCheckbox();
+        await itemsPublicationStep.clickOnIncludeChildrenCheckbox();
+        await itemsPublicationStep.waitForItemsResolved();
         // 4. Verify the dependent items:
-        let depItems = await contentPublishDialog.getDisplayNameInDependentItems();
+        let depItems = await itemsPublicationStep.dependantsControls.getDisplayNameInDependentItems();
         assert.ok(
             depItems[0].includes(TEST_FOLDER.displayName),
             'non-required dependency should be displayed in the list',
@@ -132,9 +135,9 @@ describe('publish.wizard.non.required.dependencies.spec - tests for config with 
         assert.equal(depItems.length, 2, 'child item should be displayed in the list');
         assert.ok(depItems[1].includes('_templates'), 'non-required dependency should be displayed in the list');
         // 5. Verify - 'hide excluded' button should be displayed:
-        await contentPublishDialog.waitForHideExcludedItemsButtonDisplayed();
+        await itemsPublicationStep.dependantsControls.waitForHideExcludedItemsButtonDisplayed();
         // 6. Non required item should be not checked
-        let result = await contentPublishDialog.isDependantCheckboxSelected(TEST_FOLDER.displayName);
+        let result = await itemsPublicationStep.dependantsControls.isDependantCheckboxSelected(TEST_FOLDER.displayName);
         assert.ok(result === false, 'The checkbox should not be checked');
     });
 
@@ -200,47 +203,6 @@ describe('publish.wizard.non.required.dependencies.spec - tests for config with 
         await createIssueDialog.waitForDependenciesListNotDisplayed();
     });
 
-    it.skip("GIVEN site with non-required dependency item is selected AND 'Request Publishing' dialog has been opened WHEN 'Hide excluded' then 'Show excluded' button has been clicked THEN dependent item gets visible and is not selected", async () => {
-        let contentBrowsePanel = new ContentBrowsePanel();
-        let createRequestPublishDialog = new CreateRequestPublishDialog();
-        // 1. Select the existing site with a dependency click on 'Request Publishing...' menu item:
-        await studioUtils.findAndSelectItem(SITE.displayName);
-        await contentBrowsePanel.openPublishMenuAndClickOnRequestPublish();
-        // 2. 'Request Publish' dialog should be loaded:
-        await createRequestPublishDialog.waitForDialogLoaded();
-        // 3. Click on 'Hide excluded' button:
-        await createRequestPublishDialog.clickOnHideExcludedItemsButton();
-        // 4. Click on 'show excluded' button:
-        await createRequestPublishDialog.clickOnShowExcludedItemsButton();
-        // 5. Verify that the only one dependency item is shown in the list:
-        let depItems = await createRequestPublishDialog.getDisplayNameInDependentItems();
-        assert.equal(depItems.length, 1, 'The only one dependent item should be in the dependencies list');
-        // 6. Verify that the checkbox for the dependency item is not selected:
-        let isCheckboxSelected = await createRequestPublishDialog.isDependantCheckboxSelected(TEST_FOLDER.displayName);
-        assert.ok(isCheckboxSelected === false, 'Checkbox for the dependent item should not be selected');
-    });
-
-    it.skip("GIVEN 'Request Publishing' dialog has been opened WHEN checkbox for non-required item has been clicked THEN 'Show/Hide' excluded buttons are not displayed", async () => {
-        let contentBrowsePanel = new ContentBrowsePanel();
-        let createRequestPublishDialog = new CreateRequestPublishDialog();
-        // 1. Select the existing site with a dependency click on 'Request Publishing...' menu item:
-        await studioUtils.findAndSelectItem(SITE.displayName);
-        await contentBrowsePanel.openPublishMenuAndClickOnRequestPublish();
-        // 2. 'Request Publish' dialog should be loaded:
-        await createRequestPublishDialog.waitForDialogLoaded();
-        // 3.  'Hide excluded' button should be displayed:
-        await createRequestPublishDialog.waitForHideExcludedItemsButtonDisplayed();
-        // 4. Click on the checkbox:
-        await createRequestPublishDialog.clickOnCheckboxInDependentItem(TEST_FOLDER.displayName);
-        await studioUtils.saveScreenshot('request_publish_apply_selection_btn');
-        // 5. Click on 'Apply selection' button
-        await createRequestPublishDialog.clickOnApplySelectionButton();
-        await studioUtils.saveScreenshot('request_publish_checkbox_applied');
-        // 6. Verify that Show/Hide excluded buttons are not displayed:
-        await createRequestPublishDialog.waitForShowExcludedItemsButtonNotDisplayed();
-        await createRequestPublishDialog.waitForHideExcludedItemsButtonNotDisplayed();
-    });
-
     it.skip("GIVEN a site with non-required dependant is selected AND new issue has been created WHEN 'Items tab' in 'Issue Details' has been opened THEN 'Hide Excluded' button should be visible in Items tab", async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
         let createIssueDialog = new CreateIssueDialog();
@@ -268,47 +230,6 @@ describe('publish.wizard.non.required.dependencies.spec - tests for config with 
         await issueDetailsDialogItemsTab.waitForDependenciesListDisplayed();
         let isSelected = await issueDetailsDialogItemsTab.isDependantCheckboxSelected(TEST_FOLDER.displayName);
         assert.ok(isSelected === false, 'The dependant item-checkbox should be unselected');
-    });
-
-    it.skip("GIVEN site with non-required dependency item is selected AND 'Request Publishing' dialog has been opened WHEN 'Hide excluded' them 'Show excluded' button has been clicked THEN dependent item gets visible and is not selected", async () => {
-        let contentBrowsePanel = new ContentBrowsePanel();
-        let createRequestPublishDialog = new CreateRequestPublishDialog();
-        // 1. Select the existing site with a dependency click on 'Request Publishing...' menu item:
-        await studioUtils.findAndSelectItem(SITE.displayName);
-        await contentBrowsePanel.openPublishMenuAndClickOnRequestPublish();
-        // 2. 'Request Publish' dialog should be loaded:
-        await createRequestPublishDialog.waitForDialogLoaded();
-        // 3. Click on 'Hide excluded' button:
-        await createRequestPublishDialog.clickOnHideExcludedItemsButton();
-        // 4. Verify that All checkbox is hidden
-        await createRequestPublishDialog.waitForAllDependantsCheckboxNotDisplayed();
-        // 5. Click on Show excluded:
-        await createRequestPublishDialog.clickOnShowExcludedItemsButton();
-        // 6. Verify that the only one dependency item is shown in the list:
-        let depItems = await createRequestPublishDialog.getDisplayNameInDependentItems();
-        assert.equal(depItems.length, 1, 'The only one dependent item should be in the dependencies list');
-        // 7. Verify that the checkbox for the dependency item is not selected:
-        let isCheckboxSelected = await createRequestPublishDialog.isDependantCheckboxSelected(TEST_FOLDER.displayName);
-        assert.ok(isCheckboxSelected === false, 'Checkbox for the dependent item should not be selected');
-    });
-
-    it.skip("GIVEN 'Request Publishing' dialog has been opened WHEN checkbox for non-required item has been clicked THEN 'Show/Hide' excluded buttons are not displayed", async () => {
-        let contentBrowsePanel = new ContentBrowsePanel();
-        let createRequestPublishDialog = new CreateRequestPublishDialog();
-        // 1. Select the existing site with a dependency click on 'Request Publishing...' menu item:
-        await studioUtils.findAndSelectItem(SITE.displayName);
-        await contentBrowsePanel.openPublishMenuAndClickOnRequestPublish();
-        // 2. 'Request Publish' dialog should be loaded:
-        await createRequestPublishDialog.waitForDialogLoaded();
-        // 4. Click on the checkbox:
-        await createRequestPublishDialog.clickOnCheckboxInDependentItem(TEST_FOLDER.displayName);
-        await studioUtils.saveScreenshot('request_publish_apply_selection_btn');
-        // 5. Click on 'Apply selection' button
-        await createRequestPublishDialog.clickOnApplySelectionButton();
-        await studioUtils.saveScreenshot('request_publish_checkbox_applied');
-        // 6. Verify that Show/Hide excluded buttons are not displayed:
-        await createRequestPublishDialog.waitForShowExcludedItemsButtonNotDisplayed();
-        await createRequestPublishDialog.waitForHideExcludedItemsButtonNotDisplayed();
     });
 
     beforeEach(() => studioUtils.navigateToContentStudioApp());

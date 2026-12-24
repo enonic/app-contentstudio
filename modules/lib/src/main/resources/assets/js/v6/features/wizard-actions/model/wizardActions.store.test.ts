@@ -44,7 +44,6 @@ const createSources = (): Record<WizardActionId, FakeSource> => ({
     publish: createSource('publish'),
     publishTree: createSource('publishTree'),
     unpublish: createSource('unpublish'),
-    requestPublish: createSource('requestPublish'),
     openRequest: createSource('openRequest'),
     createIssue: createSource('createIssue'),
 });
@@ -67,7 +66,7 @@ describe('wizardActions.store', () => {
 
         expect($wizardActions.get().save).toEqual({ label: 'Saved', enabled: true, visible: true });
         expect($wizardActions.get().move).toEqual({ label: 'move', enabled: false, visible: false });
-        expect(totalListeners(sources)).toBe(14);
+        expect(totalListeners(sources)).toBe(13);
     });
 
     it('should follow later changes of an action', () => {

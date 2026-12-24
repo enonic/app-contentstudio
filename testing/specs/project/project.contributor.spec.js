@@ -1,5 +1,5 @@
 /**
- * Created on 09.06.2020.  updated on 11.08.2026
+ * Created on 09.06.2020.  updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
@@ -9,7 +9,7 @@ const contentBuilder = require('../../libs/content.builder');
 const ContentBrowsePanel = require('../../page_objects/browsepanel/content.browse.panel');
 const ContentWizardPanel = require('../../page_objects/wizardpanel/content.wizard.panel');
 const PublishRequestDetailsDialog = require('../../page_objects/issue/publish.request.details.dialog');
-const CreateRequestPublishDialog = require('../../page_objects/issue/create.request.publish.dialog');
+const ItemsPublicationStep = require('../../page_objects/publication-wizard/items.publication.step');
 const ContentBrowseDetailsPanel = require('../../page_objects/browsepanel/detailspanel/browse.context.window.panel');
 const BrowseVersionsWidget = require('../../page_objects/browsepanel/detailspanel/browse.versions.widget');
 const WizardVersionsWidget = require('../../page_objects/wizardpanel/details/wizard.versions.widget');
@@ -25,6 +25,7 @@ describe(`project.contributor.spec - tests for a user with 'Contributor' role in
 
     let PROJECT_DISPLAY_NAME = studioUtils.generateRandomName('project');
     let USER;
+    let ASSIGNEE;
     let PASSWORD = appConst.PASSWORD.MEDIUM;
     let FOLDER_WORK_IN_PROGRESS;
     let FOLDER_READY_TO_PUBLISH;
@@ -33,13 +34,23 @@ describe(`project.contributor.spec - tests for a user with 'Contributor' role in
     const SITE_NAME = contentBuilder.generateRandomName('site');
     let SITE;
 
-    it(`Preconditions: new system user should be created via API`, async () => {
+    it(`Preconditions: new system users (contributor and assignee) should be created via API`, async () => {
         // Do Log in with 'SU', navigate to 'cs' and create new user:
         await studioUtils.navigateToContentStudioApp();
         let userName = contentBuilder.generateRandomName('contributor');
         let roles = [appConst.SYSTEM_ROLES.ADMIN_CONSOLE];
         USER = contentBuilder.buildUser(userName, PASSWORD, contentBuilder.generateEmail(userName), roles);
         await studioUtils.createSystemUserViaApi(USER);
+        // An assignee is required for a publish request, the user should be able to publish in the project:
+        let assigneeName = contentBuilder.generateRandomName('assignee');
+        let assigneeRoles = [appConst.SYSTEM_ROLES.ADMIN_CONSOLE, appConst.SYSTEM_ROLES.CM_ADMIN];
+        ASSIGNEE = contentBuilder.buildUser(
+            assigneeName,
+            PASSWORD,
+            contentBuilder.generateEmail(assigneeName),
+            assigneeRoles,
+        );
+        await studioUtils.createSystemUserViaApi(ASSIGNEE);
         await studioUtils.doCloseAllWindowTabsAndNavigateToHome();
     });
 
@@ -147,7 +158,7 @@ describe(`project.contributor.spec - tests for a user with 'Contributor' role in
         await wizardVersionsWidget.waitForRestoreButtonDisabled();
     });
 
-    it(`GIVEN the user with 'Contributor' role is logged in WHEN 'Ready for publishing' folder has been selected THEN 'Open' button should be enabled AND 'New', 'Delete' buttons should be disabled AND 'Create Issue' menu item should be enabled`, async () => {
+    it(`GIVEN the user with 'Contributor' role is logged in WHEN 'Ready for publishing' folder has been selected THEN 'Open' button should be enabled AND 'New', 'Delete' buttons should be disabled AND 'Publish' should be the default action AND 'Create Issue' menu item should be enabled`, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
         // 1. log in as the user-contributor and navigate to Content Browse Panel:
         await studioUtils.navigateToContentStudioApp(USER.displayName, PASSWORD);
@@ -157,16 +168,17 @@ describe(`project.contributor.spec - tests for a user with 'Contributor' role in
         await contentBrowsePanel.waitForOpenButtonEnabled();
         await contentBrowsePanel.waitForDeleteButtonDisabled();
         await contentBrowsePanel.waitForNewButtonDisabled();
-        // 4. Open Publish Menu:
+        // 4. Verify that 'Publish' is the default action, it opens Publication Wizard for requesting as well:
+        await contentBrowsePanel.waitForPublishButtonVisible();
+        // 5. Open Publish Menu and verify that 'Create Issue' menu item is enabled for Contributor role:
         await contentBrowsePanel.openPublishMenu();
         await studioUtils.saveScreenshot('project_contributor_3');
-        // 5. Verify that 'Create Issue' and 'Request Publishing' menu items are enabled for Contributor role:
         await contentBrowsePanel.waitForPublishMenuItemEnabled(appConst.PUBLISH_MENU.CREATE_ISSUE);
     });
 
-    // Verifies - https://github.com/enonic/app-contentstudio/issues/1984
-    // Request Publishing menu item should be disabled for contributor (content's status  is 'Work in progress')
-    it(`GIVEN the user with 'Contributor' role is logged in WHEN 'Work in progress' folder has been selected THEN 'New', 'Delete' buttons should be disabled AND 'Create Issue' menu item should be enabled AND 'Publish' should not be displayed in the toolbar and in the publish menu`, async () => {
+    // 'Publish' opens Publication Wizard for requesting as well, so it is enabled for users without 'Publish' permission:
+    it(`GIVEN the user with 'Contributor' role is logged in WHEN 'Work in progress' folder has been selected THEN 'New', 'Delete' buttons should be disabled AND 'Create Issue' menu item should be enabled AND 'Publish now' button should not be displayed in Publication Wizard`, async () => {
+        let itemsPublicationStep = new ItemsPublicationStep();
         let contentBrowsePanel = new ContentBrowsePanel();
         // 1. log in as the user-contributor and navigate to Content Browse Panel:
         await studioUtils.navigateToContentStudioApp(USER.displayName, PASSWORD);
@@ -176,21 +188,20 @@ describe(`project.contributor.spec - tests for a user with 'Contributor' role in
         await contentBrowsePanel.waitForOpenButtonEnabled();
         await contentBrowsePanel.waitForDeleteButtonDisabled();
         await contentBrowsePanel.waitForNewButtonDisabled();
-        // 4. Open Publish Menu:
-        await contentBrowsePanel.openPublishMenu();
+        // 4. 'Publish' is the default action, click on it and open Publication Wizard:
+        await contentBrowsePanel.clickOnPublishButton();
+        await itemsPublicationStep.waitForLoaded();
         await studioUtils.saveScreenshot('project_contributor_10');
-        // 5. Verify that 'Create Issue' and 'Request Publishing' menu items are enabled for Contributor role:
+        // 5. The folder is 'In progress', so 'Publish now' button is not displayed, but publishing can be requested:
+        let readiness = await itemsPublicationStep.getItemReadiness(FOLDER_WORK_IN_PROGRESS.displayName);
+        assert.equal(readiness, 'In progress', "'In progress' should be displayed for the folder");
+        await itemsPublicationStep.waitForPublishNowButtonNotDisplayed();
+        await itemsPublicationStep.waitForNextButtonEnabled();
+        await itemsPublicationStep.clickOnCloseButton();
+        await itemsPublicationStep.waitForDialogClosed();
+        // 6. Open Publish Menu and verify that 'Create Issue' menu item is enabled for Contributor role:
+        await contentBrowsePanel.openPublishMenu();
         await contentBrowsePanel.waitForPublishMenuItemEnabled(appConst.PUBLISH_MENU.CREATE_ISSUE);
-        // 6. verify issue#1984 - 'Request Publish' menu item should be disabled
-        // await contentBrowsePanel.waitForPublishMenuItemDisabled(appConst.PUBLISH_MENU.REQUEST_PUBLISH);
-        // 7. Verify that 'Publish' menu item should not be present in the menu for Contributor role:
-        let menuItems = await contentBrowsePanel.getPublishMenuItems();
-        assert.ok(
-            menuItems.includes(appConst.PUBLISH_MENU.PUBLISH) === false,
-            'Publish menu item should not be present',
-        );
-        // 8. Verify that 'Publish' is not the default action of the publish button (the default action is not listed in the menu):
-        await contentBrowsePanel.waitForPublishButtonNotDisplayed();
     });
 
     it(`GIVEN the user with 'Contributor' role is logged in WHEN 'Ready for publishing' folder has been opened by double click THEN 'Delete' and 'Duplicate' buttons should be disabled in the wizard AND the content form should be locked`, async () => {
@@ -209,9 +220,7 @@ describe(`project.contributor.spec - tests for a user with 'Contributor' role in
         await contentWizardPanel.waitForContentFormLocked();
     });
 
-    // Verifies - https://github.com/enonic/app-contentstudio/issues/1984
-    // Improvement: Request Publishing menu item should be disabled for contributor (content's status  is 'Work in progress')
-    it(`GIVEN the user with 'Contributor' role is logged in WHEN 'Work in progress' folder has been opened by double click THEN 'Request Publishing' should be the default action in the wizard toolbar`, async () => {
+    it(`GIVEN the user with 'Contributor' role is logged in WHEN 'Work in progress' folder has been opened by double click THEN 'Publish' should be the default action in the wizard toolbar`, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
         let contentWizardPanel = new ContentWizardPanel();
         // 1. Do log in with the user-contributor and navigate to Content Browse Panel:
@@ -221,33 +230,26 @@ describe(`project.contributor.spec - tests for a user with 'Contributor' role in
         await contentBrowsePanel.doubleClickOnRowByDisplayName(FOLDER_WORK_IN_PROGRESS.displayName);
         await studioUtils.doSwitchToNewWizard();
         await contentWizardPanel.pause(1000);
-        // 3. Verify that Request publishing is default action in publish menu:
-        await contentWizardPanel.waitForRequestPublishingButtonDisplayed();
+        // 3. Verify that 'Publish' is default action in publish menu:
+        await contentWizardPanel.waitForPublishButtonDisplayed();
     });
 
-    it.skip(`GIVEN the user with 'Contributor' role has created a publish request for 'Ready for publishing' folder WHEN the request has been opened THEN 'Publish Now' button should be disabled in 'Request Details' dialog`, async () => {
+    it(`GIVEN the user with 'Contributor' role has created a publish request for 'Ready for publishing' folder WHEN the request has been opened THEN 'Publish Now' button should be disabled in 'Request Details' dialog`, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
-        let createRequestPublishDialog = new CreateRequestPublishDialog();
         let publishRequestDetailsDialog = new PublishRequestDetailsDialog();
         let issueListDialog = new IssueListDialog();
         // 1. Do log in with the user-contributor and navigate to Content Browse Panel:
         await studioUtils.navigateToContentStudioApp(USER.displayName, PASSWORD);
-        // 2. Select the folder and open Request wizard:
+        // 2. Select the folder and create new request in Publication Wizard:
         await studioUtils.findAndSelectItem(FOLDER_READY_TO_PUBLISH.displayName);
-        await contentBrowsePanel.clickOnRequestPublishingButton();
-        await createRequestPublishDialog.waitForDialogLoaded();
-        await createRequestPublishDialog.typeInTitleInput('contributor request');
-        // 3. Click on 'Create Request' button:
-        await createRequestPublishDialog.clickOnCreateRequestButton();
-        // 4. Verify that Create Request dialog closes:
-        await publishRequestDetailsDialog.waitForClosed();
-        // 5. Click on issue-button and open the request:
+        await studioUtils.createPublishRequest('contributor request', ASSIGNEE.displayName);
+        // 3. Click on issue-button and open the request:
         await contentBrowsePanel.clickOnShowIssuesListButton();
         await issueListDialog.waitForDialogOpened();
         await issueListDialog.clickOnIssue('contributor request');
-        // 6. Verify that 'Request Details' dialog is loaded:
+        // 4. Verify that 'Request Details' dialog is loaded:
         await publishRequestDetailsDialog.waitForTabLoaded();
-        // 7. Verify that 'Publish Now' button is disabled:
+        // 5. Verify that 'Publish Now' button is disabled:
         await studioUtils.saveScreenshot('project_contributor_4');
         await publishRequestDetailsDialog.waitForPublishNowButtonDisabled();
     });

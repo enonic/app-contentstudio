@@ -1,5 +1,5 @@
 /**
- * Created on 04.10.2019. updated on 10.06.2026
+ * Created on 04.10.2019. updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
@@ -7,9 +7,8 @@ const ContentBrowsePanel = require('../../page_objects/browsepanel/content.brows
 const studioUtils = require('../../libs/studio.utils.js');
 const contentBuilder = require('../../libs/content.builder');
 const DeleteContentDialog = require('../../page_objects/delete.content.dialog');
-const PublishContentDialog = require('../../page_objects/content.publish.dialog');
+const ItemsPublicationStep = require('../../page_objects/publication-wizard/items.publication.step');
 const appConst = require('../../libs/app_const');
-const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
 
 describe('delete.content.dialog.spec:  tests for Delete Content Dialog', function () {
     this.timeout(appConst.SUITE_TIMEOUT);
@@ -46,18 +45,17 @@ describe('delete.content.dialog.spec:  tests for Delete Content Dialog', functio
 
     it(`GIVEN two folders are checked WHEN 'Publish Content Dialog' has been opened THEN expected number(2) should be present in the Publish button`, async () => {
         let contentBrowsePanel = new ContentBrowsePanel();
-        let publishContentDialog = new PublishContentDialog();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         // 1. Select 2 folders
         await studioUtils.findContentAndClickCheckBox(FOLDER1.displayName);
         await studioUtils.findContentAndClickCheckBox(FOLDER2.displayName);
         // 2. Click on 'Publish...' button, then click on 'Mark as ready' in the Publish dialog
         await studioUtils.openPublishDialogAndMarkAsReady();
         // 3. Publish Wizard remains opened
-        await contentPublishDialog.waitForDialogOpened();
+        await itemsPublicationStep.waitForLoaded();
         await studioUtils.saveScreenshot('2_folders_to_publish');
         // 3. Verify the number of items in 'Publish Now' button
-        let result = await publishContentDialog.getNumberItemsToPublish();
+        let result = await itemsPublicationStep.getNumberItemsToPublish();
         assert.equal(result, '2', "Expected number of content (2) should be present in the 'Publish now' button");
     });
 

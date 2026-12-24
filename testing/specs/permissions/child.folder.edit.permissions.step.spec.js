@@ -1,5 +1,5 @@
 /**
- * Created on 11.06.2025 updated on 31.07.2026
+ * Created on 11.06.2025. updated on 16.12.2026
  */
 const assert = require('node:assert');
 const webDriverHelper = require('../../libs/WebDriverHelper');
@@ -9,7 +9,7 @@ const EditPermissionsGeneralStep = require('../../page_objects/permissions/edit.
 const EditPermissionsSummaryStep = require('../../page_objects/permissions/edit.permissions.summary.step');
 const EditPermissionsChooseApplyChangesStep = require('../../page_objects/permissions/edit.permissions.choose.apply.changes.step');
 const appConst = require('../../libs/app_const');
-const PublishContentDialog = require('../../page_objects/content.publish.dialog');
+const ItemsPublicationStep = require('../../page_objects/publication-wizard/items.publication.step');
 const ContentBrowsePanel = require('../../page_objects/browsepanel/content.browse.panel');
 const ConfirmationDialog = require('../../page_objects/confirmation.dialog');
 
@@ -192,16 +192,17 @@ describe('Child and parent content, replace existing permissions in child conten
     });
 
     it(`Precondition: child folder and its parent - should be published`, async () => {
-        let publishContentDialog = new PublishContentDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         let contentBrowsePanel = new ContentBrowsePanel();
         let editPermissionsGeneralStep = new EditPermissionsGeneralStep();
         // 1. Select the folder and open Details Panel:
         await studioUtils.findAndSelectItem(IMPORTED_CHILD_FOLDER_NAME);
         await contentBrowsePanel.clickOnPublishButton();
-        await publishContentDialog.waitForDialogOpened();
-        await publishContentDialog.clickOnMarkAsReadyButton();
-        await publishContentDialog.clickOnPublishNowButton();
-        await publishContentDialog.waitForDialogClosed();
+        await itemsPublicationStep.waitForLoaded();
+        await itemsPublicationStep.clickOnMarkAsReadyButton();
+        await itemsPublicationStep.waitForItemsResolved();
+        await itemsPublicationStep.clickOnPublishNowButton();
+        await itemsPublicationStep.waitForDialogClosed();
     });
 
     it(`GIVEN clicks 'Children Only Radio' Button  and 'Replace All Child Permissions' checkbox have been clicked WHEN 'Cancel' clicked in Confirmation dialog THEN 'Replace child permissions- No'  should be in the summary step`, async () => {

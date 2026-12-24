@@ -1,11 +1,11 @@
 /**
- * Created on 15.11.2023  updated on 01.07.2026
+ * Created on 15.11.2023. updated on 16.12.2026
  */
 const webDriverHelper = require('../../libs/WebDriverHelper');
 const studioUtils = require('../../libs/studio.utils.js');
 const appConst = require('../../libs/app_const');
 const ContentBrowsePanel = require('../../page_objects/browsepanel/content.browse.panel');
-const ContentPublishDialog = require('../../page_objects/content.publish.dialog');
+const ItemsPublicationStep = require('../../page_objects/publication-wizard/items.publication.step');
 const ContentWizard = require('../../page_objects/wizardpanel/content.wizard.panel');
 const ContentDuplicateDialog = require('../../page_objects/content.duplicate.dialog');
 const PageComponentView = require('../../page_objects/wizardpanel/liveform/page.components.view');
@@ -62,7 +62,7 @@ describe('publish.wizard.deleted.dependencies.spec: tests for dependant items', 
     it(`GIVEN outbound dependency has been deleted WHEN shortcut with outbound dependency has been selected AND Publish menu item has been clicked THEN Publish wizard should be loaded with Outbound dependencies are not required for publishing AND outbound reference to a deleted item should not prevent publishing.
 `, async () => {
         let deleteContentDialog = new DeleteContentDialog();
-        let contentPublishDialog = new ContentPublishDialog();
+        let itemsPublicationStep = new ItemsPublicationStep();
         let contentBrowsePanel = new ContentBrowsePanel();
         // 1. Delete the image (outbound dependency in the site)
         await studioUtils.findAndSelectItem(TEST_IMAGE_PATH);
@@ -75,10 +75,10 @@ describe('publish.wizard.deleted.dependencies.spec: tests for dependant items', 
         await studioUtils.findAndSelectItem(IMPORTED_SHORTCUT_NAME);
         // 3. Click on Publish button
         await contentBrowsePanel.clickOnPublishButton();
-        await contentPublishDialog.waitForDialogOpened();
+        await itemsPublicationStep.waitForLoaded();
         await studioUtils.saveScreenshot('publish_outbound_item_deleted');
         // 4. Verify that Publish Now button is enabled
-        await contentPublishDialog.waitForPublishNowButtonEnabled();
+        await itemsPublicationStep.waitForPublishNowButtonEnabled();
     });
 
     beforeEach(() => studioUtils.navigateToContentStudioApp());
