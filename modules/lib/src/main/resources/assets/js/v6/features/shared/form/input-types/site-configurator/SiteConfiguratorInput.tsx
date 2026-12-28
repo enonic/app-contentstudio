@@ -20,7 +20,7 @@ import { ProjectHelper } from '../../../../../../app/settings/data/project/Proje
 import { useI18n } from '../../../../../shared/lib/hooks/useI18n';
 import {
     $applications,
-    isSettledApplicationChange,
+    affectsApplicationListing,
     loadApplications,
     onApplicationEvent,
     reloadApplications,
@@ -217,9 +217,7 @@ export const SiteConfiguratorInput = (props: SelfManagedComponentProps<SiteConfi
     useEffect(
         () =>
             onApplicationEvent((change) => {
-                if (!isSettledApplicationChange(change)) {
-                    return;
-                }
+                if (!affectsApplicationListing(change)) return;
 
                 void reloadApplications();
             }),

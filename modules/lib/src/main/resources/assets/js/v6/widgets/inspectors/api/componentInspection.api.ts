@@ -6,6 +6,7 @@ import { Descriptor } from '../../../../app/page/Descriptor';
 import type { DescriptorJson } from '../../../../app/page/DescriptorJson';
 import { ComponentType } from '../../../../app/page/region/ComponentType';
 import { getCmsProjectUrl, getCmsRestUri } from '../../../shared/lib/url/cms';
+import { clearDescriptorCache } from './descriptorCache';
 
 /**
  * Load component descriptors available for a given content, filtered by component type.
@@ -29,6 +30,14 @@ export function loadComponentDescriptors(
 
 // Cache for component descriptors (same pattern as pageInspection.api.ts)
 const descriptorCache = new Map<string, ResultAsync<Descriptor, AppError>>();
+
+/**
+ * Forgets the cached component descriptors of the application, or all of them.
+ * Used by: app/applicationCaches.service.
+ */
+export function clearComponentDescriptorCache(applicationKey?: string): void {
+    clearDescriptorCache(descriptorCache, applicationKey);
+}
 
 /**
  * Load a single component descriptor by key and type.

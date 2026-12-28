@@ -8,6 +8,7 @@ import { Descriptor } from '../../../../app/page/Descriptor';
 import type { DescriptorJson } from '../../../../app/page/DescriptorJson';
 import { getCmsApiUrl, getCmsProjectUrl, getCmsRestUri } from '../../../shared/lib/url/cms';
 import { type ContentTypeName } from '../../../shared/lib/cms/schema/contentTypeName';
+import { clearDescriptorCache } from './descriptorCache';
 
 /**
  * Load page templates that can render the given content type within a site.
@@ -44,6 +45,14 @@ export function loadPageControllers(contentId: ContentId, signal?: AbortSignal):
 
 // Cache for page descriptors (same pattern as details.api.ts)
 const descriptorCache = new Map<string, ResultAsync<Descriptor, AppError>>();
+
+/**
+ * Forgets the cached page descriptors of the application, or all of them.
+ * Used by: app/applicationCaches.service.
+ */
+export function clearPageDescriptorCache(applicationKey?: string): void {
+    clearDescriptorCache(descriptorCache, applicationKey);
+}
 
 /**
  * Load a single page descriptor by key.

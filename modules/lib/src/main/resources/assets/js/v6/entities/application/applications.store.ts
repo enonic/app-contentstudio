@@ -2,7 +2,7 @@ import { handleError } from '../../shared/notifications';
 import { map } from 'nanostores';
 import { fetchSiteApplications } from './api/applications.api';
 import { type Application } from './lib/application';
-import { type ApplicationEventKind, onApplicationEvent } from './lib/applicationEvents';
+import { affectsApplicationListing, onApplicationEvent } from './lib/applicationEvents';
 
 //
 // * Types
@@ -74,17 +74,8 @@ async function fetchApplications(): Promise<void> {
 // * Initialization
 //
 
-const TRACKED_EVENT_KINDS = new Set<ApplicationEventKind>([
-    'installed',
-    'uninstalled',
-    'started',
-    'stopped',
-    'updated',
-]);
+onApplicationEvent((change) => {
+    if (!affectsApplicationListing(change)) return;
 
-onApplicationEvent(({ kind }) => {
-    if (!TRACKED_EVENT_KINDS.has(kind)) {
-        return;
-    }
     void reloadApplications();
 });
