@@ -815,6 +815,15 @@ describe('publication dialog load commands', () => {
 
             expect(mockResolvePublishDependencies).toHaveBeenCalledOnce();
         });
+
+        it('should not load while the items are marked as ready', () => {
+            $publicationDialog.setKey('markingAsReady', true);
+
+            loadPublicationDialogDataDebounced();
+            vi.advanceTimersByTime(200);
+
+            expect(mockResolvePublishDependencies).not.toHaveBeenCalled();
+        });
     });
 
     describe('loadMorePublicationDependants', () => {

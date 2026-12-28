@@ -1,5 +1,5 @@
 import { ResultAsync, errAsync, okAsync } from 'neverthrow';
-import { requestJson, requestOptionalJson } from '@enonic/ui-utils/request';
+import { requestJson } from '@enonic/ui-utils/request';
 import { AppError } from '@enonic/ui-utils';
 import { ContentId } from '../../../../app/content/ContentId';
 import { type ResolvePublishContentResultJson } from '../../../../app/resource/json/ResolvePublishContentResultJson';
@@ -75,11 +75,12 @@ export function findIdsByParents(contentIds: ContentId[]): ResultAsync<Map<strin
 
 /**
  * Mark content items as ready for publishing.
- * Used by: features/publication/model/commands/checks, features/issues/model/commands/checks.
+ * Returns a task id that can be tracked for progress.
+ * Used by: features/shared/publication/markAsReadyTask.
  */
-export function markAsReady(contentIds: ContentId[]): ResultAsync<void, AppError> {
+export function markAsReady(contentIds: ContentId[]): ResultAsync<string, AppError> {
     if (contentIds.length === 0) {
-        return okAsync(undefined);
+        return errAsync(new AppError('No content to mark as ready'));
     }
 
     const url = getCmsApiUrl('markAsReady');
@@ -88,8 +89,7 @@ export function markAsReady(contentIds: ContentId[]): ResultAsync<void, AppError
         contentIds: contentIds.map((id) => id.toString()),
     };
 
-    // The endpoint answer carries no data the caller needs, so tolerate an empty body.
-    return requestOptionalJson(url, { method: 'POST', body: payload }).map(() => undefined);
+    return requestJson<{ taskId: string }>(url, { method: 'POST', body: payload }).map(({ taskId }) => taskId);
 }
 
 /**

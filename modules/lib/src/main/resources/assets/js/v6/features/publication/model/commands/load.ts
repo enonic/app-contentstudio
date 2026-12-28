@@ -164,6 +164,9 @@ export async function loadPublicationDialogData(): Promise<void> {
  * the commands behind a click run the load directly.
  */
 export const loadPublicationDialogDataDebounced = createDebounce(() => {
+    // The task that marks as ready changes many items: the load at its end answers for them all.
+    if ($publicationDialog.get().markingAsReady) return;
+
     void loadPublicationDialogData();
 }, 100);
 

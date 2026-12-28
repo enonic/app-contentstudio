@@ -1,10 +1,8 @@
 // Commands behind the buttons of the check warnings of the publication dialog.
 
 import type { ContentId } from '../../../../../app/content/ContentId';
-import { markAsReady } from '../../../../entities/content/api/publish.api';
-import { i18n } from '../../../../shared/i18n';
 import { uniqueIds } from '../../../../shared/lib/cms/content/ids';
-import { notifyError, notifyInfo } from '../../../../shared/notifications';
+import { startMarkAsReadyTask } from '../../../shared/publication/markAsReadyTask';
 import {
     $publicationDialog,
     getPublicationExcludableIds,
@@ -29,29 +27,34 @@ export function excludePublicationNotPublishable(): void {
 }
 
 /**
- * Marks the in progress items as ready, tells the outcome in a toast and resolves again.
- * The dialog shows as loading from the start, so nothing else can be changed meanwhile.
+ * Marks the in progress items as ready in a task on the server, which tells the outcome in a
+ * toast, and resolves again once it ends. The dialog shows as loading from the start, so
+ * nothing else can be changed meanwhile.
  */
 export async function markPublicationInProgressAsReady(): Promise<void> {
-    const { inProgressIds, loading } = $publicationDialog.get();
+    const state = $publicationDialog.get();
+    const { inProgressIds, loading } = state;
     if (loading || inProgressIds.length === 0) return;
 
     const sessionId = getPublicationDialogSessionId();
-    $publicationDialog.setKey('loading', true);
-
-    const result = await markAsReady(inProgressIds);
-
     // The dialog was closed or opened again meanwhile: its state is no longer ours to touch.
-    if (sessionId !== getPublicationDialogSessionId()) return;
+    const isSameSession = (): boolean => sessionId === getPublicationDialogSessionId();
 
-    if (result.isErr()) {
-        notifyError(i18n('notify.item.markedAsReady.error', inProgressIds.length));
-        $publicationDialog.setKey('loading', false);
-        return;
+    $publicationDialog.set({ ...state, loading: true, markingAsReady: true });
+
+    const taskId = await startMarkAsReadyTask(inProgressIds, {
+        listed: [...state.items, ...getPublicationListedSummaries(state)],
+        onEnd: () => {
+            if (!isSameSession()) return;
+
+            $publicationDialog.setKey('markingAsReady', false);
+            void loadPublicationDialogData();
+        },
+    });
+
+    if (taskId == null && isSameSession()) {
+        $publicationDialog.set({ ...$publicationDialog.get(), loading: false, markingAsReady: false });
     }
-
-    notifyInfo(getMarkedAsReadyMessage(inProgressIds));
-    await loadPublicationDialogData();
 }
 
 // *
@@ -71,17 +74,4 @@ function excludeDependants(ids: ContentId[]): void {
         appliedExcludedDependantIds: uniqueIds([...state.appliedExcludedDependantIds, ...excludableIds]),
     });
     void loadPublicationDialogData();
-}
-
-// Names the item when it is a single one, else tells how many were marked.
-function getMarkedAsReadyMessage(ids: ContentId[]): string {
-    if (ids.length > 1) return i18n('notify.item.markedAsReady.multiple', ids.length);
-
-    const state = $publicationDialog.get();
-    const item = [...state.items, ...getPublicationListedSummaries(state)].find((summary) =>
-        summary.getContentId().equals(ids[0]),
-    );
-    const label = item?.getDisplayName() || item?.getPath()?.toString() || ids[0].toString();
-
-    return i18n('notify.item.markedAsReady', label);
 }

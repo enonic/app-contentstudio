@@ -53,7 +53,7 @@ import {
 const {
     mockFetchContentSummaries,
     mockResolvePublishDependencies,
-    mockMarkAsReady,
+    mockStartMarkAsReadyTask,
     mockShowError,
     mockShowFeedback,
     mockIssueServerEventsHandler,
@@ -65,7 +65,7 @@ const {
 } = vi.hoisted(() => ({
     mockFetchContentSummaries: vi.fn(),
     mockResolvePublishDependencies: vi.fn(),
-    mockMarkAsReady: vi.fn(),
+    mockStartMarkAsReadyTask: vi.fn(),
     mockShowError: vi.fn(),
     mockShowFeedback: vi.fn(),
     mockIssueServerEventsHandler: {
@@ -87,7 +87,6 @@ vi.mock('../../../entities/content/lib/contentSummaries', () => ({
 
 vi.mock('../../../entities/content/api/publish.api', () => ({
     resolvePublishDependencies: mockResolvePublishDependencies,
-    markAsReady: mockMarkAsReady,
 }));
 
 vi.mock('../../../../app/issue/event/IssueServerEventsHandler', () => ({
@@ -104,6 +103,10 @@ vi.mock('../../../entities/issue/api/issues.api', () => ({
     createIssueComment: () => okAsync(undefined),
     updateIssueComment: () => okAsync(undefined),
     deleteIssueComment: () => okAsync(true),
+}));
+
+vi.mock('../../shared/publication/markAsReadyTask', () => ({
+    startMarkAsReadyTask: mockStartMarkAsReadyTask,
 }));
 
 vi.mock('../../shared/publication/publishTask', () => ({
@@ -195,7 +198,7 @@ describe('issueDialogDetails.store', () => {
         closeIssueDialog();
         mockFetchContentSummaries.mockReset().mockResolvedValue([]);
         mockResolvePublishDependencies.mockReset().mockResolvedValue(createResolveResult({}));
-        mockMarkAsReady.mockReset().mockReturnValue(okAsync(undefined));
+        mockStartMarkAsReadyTask.mockReset().mockResolvedValue('task-1');
         mockStartPublishTask.mockReset().mockResolvedValue('task-1');
         mockTrackPublishTask.mockReset();
         mockShowError.mockReset();
@@ -1109,29 +1112,61 @@ describe('issueDialogDetails.store', () => {
             expect(mockResolvePublishDependencies).toHaveBeenCalled();
         });
 
-        it('should mark the in progress items as ready and resolve again', async () => {
+        it('should mark the in progress items as ready and resolve again once the task ends', async () => {
             await openWithChecks({ inProgress: [dep1] });
             mockResolvePublishDependencies.mockClear();
             mockResolvePublishDependencies.mockResolvedValue(createResolveResult({ dependants: [dep1, dep2] }));
 
             await markIssueDialogInProgressAsReady();
 
-            expect(mockMarkAsReady).toHaveBeenCalledWith([dep1]);
-            expect(mockShowFeedback).toHaveBeenCalledWith('notify.item.markedAsReady');
+            expect(mockStartMarkAsReadyTask.mock.calls[0][0]).toEqual([dep1]);
+            expect($issueDialogDetails.get().itemsUpdating).toBe(true);
+            expect(mockResolvePublishDependencies).not.toHaveBeenCalled();
+
+            mockStartMarkAsReadyTask.mock.calls[0][1].onEnd();
+            await flushPromises();
+
             expect(mockResolvePublishDependencies).toHaveBeenCalledTimes(1);
             expect($issueDialogDetails.get().inProgressIds).toEqual([]);
+            expect($issueDialogDetails.get().itemsUpdating).toBe(false);
             expect($issueDialogDetails.get().itemsLoading).toBe(false);
         });
 
-        it('should tell the error and keep the checks when marking as ready fails', async () => {
+        it('should hold a resolve asked for while the items are marked until the task ends', async () => {
+            await openWithChecks({ inProgress: [dep1] });
+            mockResolvePublishDependencies.mockClear();
+
+            await markIssueDialogInProgressAsReady();
+            await reloadIssueDialogItems();
+
+            expect(mockResolvePublishDependencies).not.toHaveBeenCalled();
+
+            mockStartMarkAsReadyTask.mock.calls[0][1].onEnd();
+            await flushPromises();
+
+            expect(mockResolvePublishDependencies).toHaveBeenCalledTimes(1);
+        });
+
+        it('should keep the checks and stop waiting when the task cannot be started', async () => {
             await openWithChecks({ inProgress: [dep1, dep2] });
-            mockMarkAsReady.mockReturnValue(errAsync(new Error('nope')));
+            mockStartMarkAsReadyTask.mockResolvedValue(undefined);
 
             await markIssueDialogInProgressAsReady();
 
-            expect(mockShowError).toHaveBeenCalledWith('notify.item.markedAsReady.error');
             expect(toStrings($issueDialogDetails.get().inProgressIds)).toEqual(['dep-1', 'dep-2']);
+            expect($issueDialogDetails.get().itemsUpdating).toBe(false);
             expect($issueDialogDetails.get().itemsLoading).toBe(false);
+        });
+
+        it('should leave another issue alone when the task ends after the view moved to it', async () => {
+            await openWithChecks({ inProgress: [dep1] });
+
+            await markIssueDialogInProgressAsReady();
+            resetIssueDialogDetails('other-issue');
+            $issueDialogDetails.setKey('itemsUpdating', true);
+            mockStartMarkAsReadyTask.mock.calls[0][1].onEnd();
+
+            expect($issueDialogDetails.get().itemsUpdating).toBe(true);
         });
 
         it('should mark nothing when no item is in progress', async () => {
@@ -1139,7 +1174,7 @@ describe('issueDialogDetails.store', () => {
 
             await markIssueDialogInProgressAsReady();
 
-            expect(mockMarkAsReady).not.toHaveBeenCalled();
+            expect(mockStartMarkAsReadyTask).not.toHaveBeenCalled();
         });
     });
 

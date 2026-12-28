@@ -1,16 +1,14 @@
 // Commands behind the buttons of the check warnings of a publish request.
 
-import { type ContentId } from '../../../../../app/content/ContentId';
-import { markAsReady } from '../../../../entities/content/api/publish.api';
-import { i18n } from '../../../../shared/i18n';
 import {
     filterExcludableIds,
     getFailingIds,
     type PublicationCheck,
 } from '../../../../shared/lib/cms/content/publishChecks';
-import { notifyError, notifyInfo } from '../../../../shared/notifications';
+import { startMarkAsReadyTask } from '../../../shared/publication/markAsReadyTask';
 import { $issueDialogDetails, getIssueContext } from '../issueDialogDetails.store';
-import { loadIssueDialogItems } from './load';
+import { flushQueuedIssueDialogItemsReload, queueIssueDialogItemsReload } from './load';
+import { getIssueMutationGeneration, isCurrentIssueMutation } from './save';
 import { excludeIssueDialogDependants } from './selection';
 
 /** Unticks the dependencies failing the given check that can be unticked, and saves the request. */
@@ -27,42 +25,36 @@ export const excludeIssueDialogFailingDependants = (check: PublicationCheck): Pr
 };
 
 /**
- * Marks the in progress items as ready, tells the outcome in a toast and resolves again.
- * The items show as loading from the start, so nothing else can be changed meanwhile.
+ * Marks the in progress items as ready in a task on the server, which tells the outcome in a
+ * toast, and resolves again once it ends. The request shows as being saved meanwhile, so
+ * nothing else can be changed and what changes on the server waits for the end of the task.
  */
 export const markIssueDialogInProgressAsReady = async (): Promise<void> => {
-    const { inProgressIds, itemsLoading } = $issueDialogDetails.get();
+    const { inProgressIds, itemsLoading, items, dependants } = $issueDialogDetails.get();
     const context = getIssueContext('itemsUpdating');
     if (!context || itemsLoading || inProgressIds.length === 0) return;
 
-    $issueDialogDetails.setKey('itemsLoading', true);
+    const { issueId } = context;
+    const generation = getIssueMutationGeneration();
+    // Ends the wait, unless the view moved to another issue or closed: its state is not ours then.
+    const endUpdating = (): boolean => {
+        if (!isCurrentIssueMutation(issueId, generation)) return false;
 
-    const result = await markAsReady(inProgressIds);
+        $issueDialogDetails.setKey('itemsUpdating', false);
+        return true;
+    };
 
-    // Another issue was opened meanwhile: its state is not ours to touch.
-    if ($issueDialogDetails.get().issueId !== context.issueId) return;
+    $issueDialogDetails.setKey('itemsUpdating', true);
 
-    if (result.isErr()) {
-        notifyError(i18n('notify.item.markedAsReady.error', inProgressIds.length));
-        $issueDialogDetails.setKey('itemsLoading', false);
-        return;
-    }
+    const taskId = await startMarkAsReadyTask(inProgressIds, {
+        listed: [...items, ...dependants],
+        onEnd: () => {
+            if (!endUpdating()) return;
 
-    notifyInfo(getMarkedAsReadyMessage(inProgressIds));
-    await loadIssueDialogItems(context.issue, { forceReload: true });
-};
+            queueIssueDialogItemsReload(issueId);
+            void flushQueuedIssueDialogItemsReload(issueId);
+        },
+    });
 
-// *
-// * Internal
-// *
-
-// Names the item when it is a single one, else tells how many were marked.
-const getMarkedAsReadyMessage = (ids: ContentId[]): string => {
-    if (ids.length > 1) return i18n('notify.item.markedAsReady.multiple', ids.length);
-
-    const { items, dependants } = $issueDialogDetails.get();
-    const item = [...items, ...dependants].find((summary) => summary.getContentId().equals(ids[0]));
-    const label = item?.getDisplayName() || item?.getPath()?.toString() || ids[0].toString();
-
-    return i18n('notify.item.markedAsReady', label);
+    if (taskId == null && endUpdating()) void flushQueuedIssueDialogItemsReload(issueId);
 };
