@@ -20,6 +20,7 @@ import { groupDescendantsByRoot } from '../../../../shared/lib/cms/content/desce
 import { hasContentIdInIds, uniqueIds } from '../../../../shared/lib/cms/content/ids';
 import { resolvePublishChecks } from '../../../../shared/lib/cms/content/publishChecks';
 import { createDebounce } from '../../../../shared/lib/timing/createDebounce';
+import { joinMarkAsReadyTask } from '../../../shared/publication/markAsReadyTask';
 import {
     $publicationDialog,
     getPublicationIncludedItems,
@@ -153,6 +154,7 @@ export async function loadPublicationDialogData(): Promise<void> {
             schedulable: minResult.isSchedulable(),
             ...pruneExclusions(allListedIds, dependantIds, requiredDependantIds, moreExcludedIds),
         });
+        followRunningMarkAsReadyTask();
     } catch (error) {
         console.error(error);
         if (currentRun === runId) markLoadFailed();
@@ -213,6 +215,24 @@ function patchDialog(patch: Partial<PublicationDialogStore>): void {
 
 function markLoadFailed(): void {
     patchDialog({ loading: false, failed: true });
+}
+
+// A task started from an earlier run of the dialog may still mark these items: the dialog waits
+// for it as for one it started.
+function followRunningMarkAsReadyTask(): void {
+    const { inProgressIds, markingAsReady } = $publicationDialog.get();
+    if (markingAsReady) return;
+
+    const taskId = joinMarkAsReadyTask(inProgressIds, () => {
+        const { markingAsReady, markAsReadyTaskId } = $publicationDialog.get();
+        // Closed meanwhile, or ended already for a run that waited for the same task.
+        if (!markingAsReady || markAsReadyTaskId !== taskId) return;
+
+        patchDialog({ markingAsReady: false });
+        void loadPublicationDialogData();
+    });
+
+    if (taskId != null) patchDialog({ loading: true, markingAsReady: true, markAsReadyTaskId: taskId });
 }
 
 // Ticks the children of the items waiting for it, on screen and in the applied selection.

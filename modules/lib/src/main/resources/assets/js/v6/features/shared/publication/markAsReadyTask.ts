@@ -1,5 +1,6 @@
-// The task that marks content as ready, for a dialog that starts one and waits for it: starting
-// it, and following it to its end, where a toast tells how it went.
+// The task that marks content as ready, for a dialog that starts one and waits for it, or comes
+// to wait for one that runs: starting it, and following it to its end, where a toast tells how
+// it went.
 
 import type { ContentId } from '../../../../app/content/ContentId';
 import type { ContentSummary } from '../../../../app/content/ContentSummary';
@@ -33,18 +34,36 @@ export async function startMarkAsReadyTask(
     }
 
     const taskId = result.value;
+    const task = { keys: new Set(ids.map(String)), onEnds: [onEnd] };
+    runningTasks.set(taskId, task);
 
     trackTask(taskId, {
         onComplete: (state: TaskResultState, text: string) => {
             notifyOutcome(state, text, successText, ids.length);
             cleanupTask(taskId);
-            endedTaskKeys.set(taskId, new Set(ids.map(String)));
+            runningTasks.delete(taskId);
+            endedTaskKeys.set(taskId, task.keys);
             setTimeout(() => endedTaskKeys.delete(taskId), ECHO_MS);
-            onEnd();
+            task.onEnds.forEach((end) => end());
         },
     });
 
     return taskId;
+}
+
+/**
+ * Waits for a running task that marks any of the items: `onEnd` is called at its end, after the
+ * toast. Answers the id of the task, or nothing when none does.
+ */
+export function joinMarkAsReadyTask(ids: readonly ContentId[], onEnd: () => void): string | undefined {
+    for (const [taskId, { keys, onEnds }] of runningTasks) {
+        if (!ids.some((id) => keys.has(id.toString()))) continue;
+
+        onEnds.push(onEnd);
+        return taskId;
+    }
+
+    return undefined;
 }
 
 /** Whether a change of these items is only what the given task, ended a moment ago, did to them. */
@@ -60,6 +79,9 @@ export function isMarkAsReadyEcho(taskId: string | undefined, changedIds: readon
 
 // The events of the items a task marked come about a second after its end.
 const ECHO_MS = 3000;
+
+// The tasks that run: the ids of their items, and who waits for their end.
+const runningTasks = new Map<string, { keys: Set<string>; onEnds: (() => void)[] }>();
 
 // The ids of the items of the tasks that ended within `ECHO_MS`, by task.
 const endedTaskKeys = new Map<string, Set<string>>();

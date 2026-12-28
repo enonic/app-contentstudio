@@ -21,6 +21,7 @@ import { isDraftSelectionSynced } from '../../../../shared/lib/cms/content/draft
 import { hasContentIdInIds, isIdsEqual, uniqueIds } from '../../../../shared/lib/cms/content/ids';
 import { resolvePublishChecks, type PublishChecks } from '../../../../shared/lib/cms/content/publishChecks';
 import { notifyError } from '../../../../shared/notifications';
+import { joinMarkAsReadyTask } from '../../../shared/publication/markAsReadyTask';
 import {
     $issueDialogDetails,
     $issueDialogDetailsIssue,
@@ -202,6 +203,7 @@ export const loadIssueDialogItems = async (issue?: Issue, options: IssueDialogIt
             itemsError: false,
         });
         syncShowExcludedDependants();
+        followRunningMarkAsReadyTask();
     } catch (error) {
         if (requestId !== dependenciesRequestId) {
             return;
@@ -307,6 +309,31 @@ const NO_CHECKS: PublishChecks & Pick<IssueDialogDetailsStore, 'publishableIds' 
 
 let dependenciesRequestId = 0;
 let queuedIssueDialogItemsReloadIssueId: string | undefined;
+
+// A task started before the view came back to the issue may still mark these items: the request
+// waits for it as for one it started.
+function followRunningMarkAsReadyTask(): void {
+    const { inProgressIds, itemsUpdating } = $issueDialogDetails.get();
+    if (itemsUpdating) return;
+
+    const taskId = joinMarkAsReadyTask(inProgressIds, () => {
+        const state = $issueDialogDetails.get();
+        // The view left meanwhile, or ended already for a visit that waited for the same task.
+        if (!state.issueId || !state.markingAsReady || state.markAsReadyTaskId !== taskId) return;
+
+        $issueDialogDetails.set({ ...state, itemsUpdating: false, markingAsReady: false });
+        queueIssueDialogItemsReload(state.issueId);
+        void flushQueuedIssueDialogItemsReload(state.issueId);
+    });
+    if (taskId == null) return;
+
+    $issueDialogDetails.set({
+        ...$issueDialogDetails.get(),
+        itemsUpdating: true,
+        markingAsReady: true,
+        markAsReadyTaskId: taskId,
+    });
+}
 
 function sortByIdOrder<T extends ContentIdProvider>(items: T[], order: ContentId[]): T[] {
     if (items.length === 0 || order.length === 0) {

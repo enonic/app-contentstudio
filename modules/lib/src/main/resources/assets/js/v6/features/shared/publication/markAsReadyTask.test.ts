@@ -2,7 +2,7 @@ import { errAsync, okAsync } from 'neverthrow';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ContentId } from '../../../../app/content/ContentId';
 import type { ContentSummary } from '../../../../app/content/ContentSummary';
-import { isMarkAsReadyEcho, startMarkAsReadyTask } from './markAsReadyTask';
+import { isMarkAsReadyEcho, joinMarkAsReadyTask, startMarkAsReadyTask } from './markAsReadyTask';
 
 const mocks = vi.hoisted(() => ({
     mockMarkAsReady: vi.fn(),
@@ -184,6 +184,48 @@ describe('markAsReadyTask', () => {
             vi.advanceTimersByTime(3000);
 
             expect(isMarkAsReadyEcho(taskId, toIds('a'))).toBe(false);
+        });
+    });
+
+    describe('joinMarkAsReadyTask', () => {
+        // Ends the task started last.
+        const endLastTask = (): void => mockTrackTask.mock.calls.at(-1)[1].onComplete('SUCCESS', '');
+
+        beforeEach(() => {
+            mockMarkAsReady.mockReturnValue(okAsync(`join-${++echoRun}`));
+        });
+
+        it('should answer the running task that marks one of the items and tell its end', async () => {
+            const onStarterEnd = await start('a', 'b');
+            const onEnd = vi.fn();
+
+            const taskId = joinMarkAsReadyTask(toIds('x', 'b'), onEnd);
+
+            expect(taskId).toBe(`join-${echoRun}`);
+            expect(onEnd).not.toHaveBeenCalled();
+
+            endLastTask();
+
+            expect(onStarterEnd).toHaveBeenCalledOnce();
+            expect(onEnd).toHaveBeenCalledOnce();
+        });
+
+        it('should answer nothing when no running task marks any of the items', async () => {
+            await start('a', 'b');
+            const onEnd = vi.fn();
+
+            expect(joinMarkAsReadyTask(toIds('x'), onEnd)).toBeUndefined();
+
+            endLastTask();
+
+            expect(onEnd).not.toHaveBeenCalled();
+        });
+
+        it('should answer nothing once the task has ended', async () => {
+            await start('a');
+            endLastTask();
+
+            expect(joinMarkAsReadyTask(toIds('a'), vi.fn())).toBeUndefined();
         });
     });
 });

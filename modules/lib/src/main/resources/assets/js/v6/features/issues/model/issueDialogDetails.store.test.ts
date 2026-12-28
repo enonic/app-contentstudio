@@ -55,6 +55,7 @@ const {
     mockResolvePublishDependencies,
     mockStartMarkAsReadyTask,
     mockIsMarkAsReadyEcho,
+    mockJoinMarkAsReadyTask,
     mockShowError,
     mockShowFeedback,
     mockIssueServerEventsHandler,
@@ -68,6 +69,7 @@ const {
     mockResolvePublishDependencies: vi.fn(),
     mockStartMarkAsReadyTask: vi.fn(),
     mockIsMarkAsReadyEcho: vi.fn(),
+    mockJoinMarkAsReadyTask: vi.fn(),
     mockShowError: vi.fn(),
     mockShowFeedback: vi.fn(),
     mockIssueServerEventsHandler: {
@@ -110,6 +112,7 @@ vi.mock('../../../entities/issue/api/issues.api', () => ({
 vi.mock('../../shared/publication/markAsReadyTask', () => ({
     startMarkAsReadyTask: mockStartMarkAsReadyTask,
     isMarkAsReadyEcho: mockIsMarkAsReadyEcho,
+    joinMarkAsReadyTask: mockJoinMarkAsReadyTask,
 }));
 
 vi.mock('../../shared/publication/publishTask', () => ({
@@ -203,6 +206,7 @@ describe('issueDialogDetails.store', () => {
         mockResolvePublishDependencies.mockReset().mockResolvedValue(createResolveResult({}));
         mockStartMarkAsReadyTask.mockReset().mockResolvedValue('task-1');
         mockIsMarkAsReadyEcho.mockReset().mockReturnValue(false);
+        mockJoinMarkAsReadyTask.mockReset();
         mockStartPublishTask.mockReset().mockResolvedValue('task-1');
         mockTrackPublishTask.mockReset();
         mockShowError.mockReset();
@@ -1157,6 +1161,41 @@ describe('issueDialogDetails.store', () => {
                 markAsReadyTaskId: 'task-1',
             });
             expect($issueDialogDetails.get().itemsLoading).toBe(false);
+        });
+
+        it('should wait for a running task that marks the in progress items, and resolve at its end', async () => {
+            mockJoinMarkAsReadyTask.mockReturnValue('task-9');
+
+            await openWithChecks({ inProgress: [dep1] });
+
+            expect(mockJoinMarkAsReadyTask.mock.calls[0][0]).toEqual([dep1]);
+            expect($issueDialogDetails.get()).toMatchObject({
+                itemsUpdating: true,
+                markingAsReady: true,
+                markAsReadyTaskId: 'task-9',
+            });
+
+            mockResolvePublishDependencies.mockClear();
+            mockResolvePublishDependencies.mockResolvedValue(createResolveResult({ dependants: [dep1, dep2] }));
+            mockJoinMarkAsReadyTask.mockReturnValue(undefined);
+            mockJoinMarkAsReadyTask.mock.calls[0][1]();
+            await flushPromises();
+
+            expect(mockResolvePublishDependencies).toHaveBeenCalledTimes(1);
+            expect($issueDialogDetails.get()).toMatchObject({ itemsUpdating: false, markingAsReady: false });
+            expect($issueDialogDetails.get().inProgressIds).toEqual([]);
+        });
+
+        it('should leave the view alone when the task ends after it moved to another issue', async () => {
+            mockJoinMarkAsReadyTask.mockReturnValue('task-9');
+            await openWithChecks({ inProgress: [dep1] });
+            resetIssueDialogDetails('other-issue');
+            mockResolvePublishDependencies.mockClear();
+
+            mockJoinMarkAsReadyTask.mock.calls[0][1]();
+            await flushPromises();
+
+            expect(mockResolvePublishDependencies).not.toHaveBeenCalled();
         });
 
         it('should hold a resolve asked for while the items are marked until the task ends', async () => {

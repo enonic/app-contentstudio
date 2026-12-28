@@ -16,11 +16,13 @@ import {
     loadPublicationDialogDataDebounced,
 } from './load';
 
-const { mockResolvePublishDependencies, mockFindIdsByParents, mockFetchContentSummaries } = vi.hoisted(() => ({
-    mockResolvePublishDependencies: vi.fn(),
-    mockFindIdsByParents: vi.fn(),
-    mockFetchContentSummaries: vi.fn(),
-}));
+const { mockResolvePublishDependencies, mockFindIdsByParents, mockFetchContentSummaries, mockJoinMarkAsReadyTask } =
+    vi.hoisted(() => ({
+        mockJoinMarkAsReadyTask: vi.fn(),
+        mockResolvePublishDependencies: vi.fn(),
+        mockFindIdsByParents: vi.fn(),
+        mockFetchContentSummaries: vi.fn(),
+    }));
 
 vi.mock('../../../../entities/content/api/publish.api', () => ({
     resolvePublishDependencies: mockResolvePublishDependencies,
@@ -30,6 +32,8 @@ vi.mock('../../../../entities/content/api/publish.api', () => ({
 vi.mock('../../../../entities/content', () => ({
     fetchContentSummaries: mockFetchContentSummaries,
 }));
+
+vi.mock('../../../shared/publication/markAsReadyTask', () => ({ joinMarkAsReadyTask: mockJoinMarkAsReadyTask }));
 
 // Online when its id starts with "online".
 vi.mock('../../../../shared/lib/cms/content/status', () => ({
@@ -107,6 +111,7 @@ const exclude = (applied: ContentId[], staged: ContentId[] = applied): void => {
 describe('publication dialog load commands', () => {
     beforeEach(() => {
         mockResolvePublishDependencies.mockReset();
+        mockJoinMarkAsReadyTask.mockReset();
         mockFetchContentSummaries.mockReset();
         mockFetchContentSummaries.mockImplementation((ids: ContentId[]) => Promise.resolve(toItems(ids)));
         mockFindIdsByParents.mockReset();
@@ -334,6 +339,40 @@ describe('publication dialog load commands', () => {
             await loadPublicationDialogData();
 
             expect($publicationDialog.get().requiredDependantIds).toEqual([ids[1]]);
+        });
+
+        it('should wait for a running task that marks the in progress items, and load again at its end', async () => {
+            const ids = createIds(2);
+            mockResolvePublishDependencies.mockReturnValue(okAsync(createResolved(ids, [], [ids[0]])));
+            mockJoinMarkAsReadyTask.mockReturnValue('task-1');
+
+            await loadPublicationDialogData();
+
+            expect(mockJoinMarkAsReadyTask.mock.calls[0][0]).toEqual([ids[0]]);
+            expect($publicationDialog.get()).toMatchObject({
+                loading: true,
+                markingAsReady: true,
+                markAsReadyTaskId: 'task-1',
+            });
+
+            mockResolvePublishDependencies.mockClear();
+            mockJoinMarkAsReadyTask.mockReturnValue(undefined);
+            mockJoinMarkAsReadyTask.mock.calls[0][1]();
+
+            expect($publicationDialog.get().markingAsReady).toBe(false);
+            expect(mockResolvePublishDependencies).toHaveBeenCalled();
+        });
+
+        it('should leave the dialog alone when the task ends after it was closed', async () => {
+            mockResolved(createIds(1));
+            mockJoinMarkAsReadyTask.mockReturnValue('task-1');
+            await loadPublicationDialogData();
+            $publicationDialog.set({ ...INITIAL_PUBLICATION_DIALOG_STATE });
+            mockResolvePublishDependencies.mockClear();
+
+            mockJoinMarkAsReadyTask.mock.calls[0][1]();
+
+            expect(mockResolvePublishDependencies).not.toHaveBeenCalled();
         });
 
         it('should store which items are in progress, from the answer for the applied selection', async () => {
