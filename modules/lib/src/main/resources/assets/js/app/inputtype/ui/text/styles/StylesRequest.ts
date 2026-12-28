@@ -65,12 +65,14 @@ export class StylesRequest extends ResourceRequest<Styles> {
         }
 
         const generation = Styles.getGeneration();
-        StylesRequest.requests[this.contentId] = this.send().then((response: JsonResponse<GetStylesResponse>) => {
-            delete StylesRequest.requests[this.contentId];
+        // Captured so that completion after `clearPending` does not evict a replacement request from the new table.
+        const requests = StylesRequest.requests;
+        requests[this.contentId] = this.send().then((response: JsonResponse<GetStylesResponse>) => {
+            delete requests[this.contentId];
             return this.fromJson(this.contentId, response.getResult(), generation);
         });
 
-        return StylesRequest.requests[this.contentId];
+        return requests[this.contentId];
     }
 
     /**

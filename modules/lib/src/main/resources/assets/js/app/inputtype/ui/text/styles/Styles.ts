@@ -15,8 +15,6 @@ export class Styles {
     constructor(contentId: string, json: StylesJson) {
         this.css = json.css;
         this.styles = (json.styles || []).map((styleJson: StyleJson) => new Style(styleJson));
-
-        Styles.INSTANCES[contentId] = this;
     }
 
     public static getInstance(contentId: string): Styles {
@@ -34,11 +32,12 @@ export class Styles {
 
     /**
      * Registers the styles for the content unless the cache was cleared after
-     * `generation` was read, in which case the stale result is dropped again.
+     * `generation` was read: a stale result is returned to its caller but never
+     * cached, and never displaces what a later fetch has registered.
      */
     public static register(contentId: string, styles: Styles, generation: number): Styles {
-        if (generation !== Styles.generation) {
-            delete Styles.INSTANCES[contentId];
+        if (generation === Styles.generation) {
+            Styles.INSTANCES[contentId] = styles;
         }
         return styles;
     }

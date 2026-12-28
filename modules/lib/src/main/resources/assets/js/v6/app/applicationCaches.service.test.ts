@@ -96,6 +96,20 @@ describe('applicationCaches.service', () => {
         expect(caches.mimeTypes).toHaveBeenCalledTimes(1);
     });
 
+    it('should drop everything of the application when its cms descriptor is deleted', () => {
+        emit({ ...updated('CMS'), action: 'deleted' });
+
+        descriptorMocks.forEach((clear) => expect(clear).toHaveBeenCalledWith('com.app'));
+        expect(caches.styles).toHaveBeenCalledTimes(1);
+        expect(caches.mimeTypes).toHaveBeenCalledTimes(1);
+    });
+
+    it('should drop nothing when the cms descriptor is only updated', () => {
+        emit(updated('CMS'));
+
+        Object.values(caches).forEach((clear) => expect(clear).not.toHaveBeenCalled());
+    });
+
     it('should drop everything of the application on an update of an unknown kind', () => {
         emit({ applicationKey: 'com.app', kind: 'updated', action: 'updated' });
 

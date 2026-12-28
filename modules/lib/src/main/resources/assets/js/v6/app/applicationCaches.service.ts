@@ -40,11 +40,16 @@ const clearDescriptors = (applicationKey?: string): void => {
     clearComponentDescriptorCache(applicationKey);
 };
 
+// Deleting the CMS descriptor removes the whole schema of the application: content types, components and styles.
+const isSchemaRemoval = (change: ApplicationChange): boolean =>
+    change.schemaKind === 'CMS' && change.action === 'deleted';
+
 const handleApplicationChange = (change: ApplicationChange): void => {
     if (!isSettledApplicationChange(change) || change.kind === 'progress') return;
 
-    // A lifecycle change, or an update of a kind this client does not know, can have changed anything.
-    if (change.kind !== 'updated' || change.schemaKind == null) {
+    // A lifecycle change, an update of a kind this client does not know, or the removal of the whole schema
+    // can have changed anything.
+    if (change.kind !== 'updated' || change.schemaKind == null || isSchemaRemoval(change)) {
         clearDescriptors(change.applicationKey);
         clearStylesCache();
         clearMimeTypesCache();

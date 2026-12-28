@@ -144,4 +144,39 @@ describe('clearStylesCache', () => {
         await Promise.all([pending, fresh]);
         expect(mockFetch).toHaveBeenCalledTimes(2);
     });
+
+    it('should keep the fresh styles when a fetch started before the clear settles later', async () => {
+        let respondStale: (response: Response) => void = () => undefined;
+        mockFetch.mockImplementationOnce(() => new Promise<Response>((resolve) => (respondStale = resolve)));
+        const pending = fetchStyles('styles-clear-4');
+
+        clearStylesCache();
+        mockFetch.mockImplementation(() => Promise.resolve(stylesResponse(['fresh.css'])));
+        const fresh = await fetchStyles('styles-clear-4');
+
+        respondStale(stylesResponse(['stale.css']));
+        await pending;
+
+        expect(Styles.getInstance('styles-clear-4')).toBe(fresh._unsafeUnwrap());
+        expect(Styles.getCssPaths('styles-clear-4')).toEqual(['fresh.css']);
+    });
+
+    it('should keep deduping onto the fresh request when a fetch started before the clear settles first', async () => {
+        let respondStale: (response: Response) => void = () => undefined;
+        let respondFresh: (response: Response) => void = () => undefined;
+        mockFetch.mockImplementationOnce(() => new Promise<Response>((resolve) => (respondStale = resolve)));
+        const pending = fetchStyles('styles-clear-5');
+
+        clearStylesCache();
+        mockFetch.mockImplementationOnce(() => new Promise<Response>((resolve) => (respondFresh = resolve)));
+        const fresh = fetchStyles('styles-clear-5');
+
+        respondStale(stylesResponse(['stale.css']));
+        await pending;
+
+        expect(fetchStyles('styles-clear-5')).toBe(fresh);
+        respondFresh(stylesResponse(['fresh.css']));
+        await fresh;
+        expect(mockFetch).toHaveBeenCalledTimes(2);
+    });
 });
