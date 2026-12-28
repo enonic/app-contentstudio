@@ -4,6 +4,7 @@
 
 import { useStore } from '@nanostores/preact';
 import { type ReactElement } from 'react';
+import { $taskStore } from '../../../../entities/task';
 import type { PublicationCheck } from '../../../../shared/lib/cms/content/publishChecks';
 import { PublicationStatusEntries } from '../../../shared/publication/warnings/PublicationStatusEntries';
 import {
@@ -23,18 +24,34 @@ import {
 const ISSUE_PUBLISH_WARNINGS_NAME = 'IssuePublishWarnings';
 
 export const IssuePublishWarnings = (): ReactElement => {
-    const { itemsLoading, itemsUpdating, itemsError, inProgressIds, invalidIds, notPublishableIds, publishableIds } =
-        useStore($issueDialogDetails, {
-            keys: [
-                'itemsLoading',
-                'itemsUpdating',
-                'itemsError',
-                'inProgressIds',
-                'invalidIds',
-                'notPublishableIds',
-                'publishableIds',
-            ],
-        });
+    const {
+        itemsLoading,
+        itemsUpdating,
+        itemsError,
+        inProgressIds,
+        invalidIds,
+        notPublishableIds,
+        publishableIds,
+        markingAsReady,
+        markAsReadyTaskId,
+    } = useStore($issueDialogDetails, {
+        keys: [
+            'itemsLoading',
+            'itemsUpdating',
+            'itemsError',
+            'inProgressIds',
+            'invalidIds',
+            'notPublishableIds',
+            'publishableIds',
+            'markingAsReady',
+            'markAsReadyTaskId',
+        ],
+    });
+    // ? Read, not tracked here: the command tracks the task, and goes on doing so when the
+    // ? view moves away. Nothing until the server has taken the task.
+    const { tasks } = useStore($taskStore);
+    const markAsReadyTask = markAsReadyTaskId != null ? tasks.get(markAsReadyTaskId) : undefined;
+    const markAsReadyProgress = markingAsReady ? (markAsReadyTask?.progress ?? 0) : undefined;
     const isInProgressExcludable = useStore($isIssueDialogDetailsInProgressExcludable);
     const isInvalidExcludable = useStore($isIssueDialogDetailsInvalidExcludable);
     const isNotPublishableExcludable = useStore($isIssueDialogDetailsNotPublishableExcludable);
@@ -59,6 +76,7 @@ export const IssuePublishWarnings = (): ReactElement => {
             publishableCount={publishableIds.length}
             onExclude={excludeCheck}
             onMarkAsReady={markAsReady}
+            markAsReadyProgress={markAsReadyProgress}
             onApply={apply}
             onCancel={cancelDraftIssueDialogDetailsSelection}
             onRetry={retry}

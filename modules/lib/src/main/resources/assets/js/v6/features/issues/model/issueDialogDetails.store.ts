@@ -93,6 +93,11 @@ export type IssueDialogDetailsStore = {
     // The publish running from the request: whether it schedules, and its task once that started.
     publishing: 'publish' | 'schedule' | undefined;
     publishTaskId: string | undefined;
+
+    // The in progress items are being marked as ready, in a task on the server, known by its id
+    // once the server has taken it. The request shows as being saved meanwhile.
+    markingAsReady: boolean;
+    markAsReadyTaskId: string | undefined;
 };
 
 type DeleteCommentConfirmation = {
@@ -137,6 +142,8 @@ export const INITIAL_ISSUE_DIALOG_DETAILS_STATE: IssueDialogDetailsStore = {
     serverExcludedDependantIds: [],
     publishing: undefined,
     publishTaskId: undefined,
+    markingAsReady: false,
+    markAsReadyTaskId: undefined,
 };
 
 export const $issueDialogDetails = map<IssueDialogDetailsStore>(structuredClone(INITIAL_ISSUE_DIALOG_DETAILS_STATE));

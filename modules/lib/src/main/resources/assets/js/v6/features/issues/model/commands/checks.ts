@@ -27,7 +27,8 @@ export const excludeIssueDialogFailingDependants = (check: PublicationCheck): Pr
 /**
  * Marks the in progress items as ready in a task on the server, which tells the outcome in a
  * toast, and resolves again once it ends. The request shows as being saved meanwhile, so
- * nothing else can be changed and what changes on the server waits for the end of the task.
+ * nothing else can be changed and what changes on the server waits for the end of the task,
+ * and the progress of the task shows once the server took it.
  */
 export const markIssueDialogInProgressAsReady = async (): Promise<void> => {
     const { inProgressIds, itemsLoading, items, dependants } = $issueDialogDetails.get();
@@ -36,15 +37,21 @@ export const markIssueDialogInProgressAsReady = async (): Promise<void> => {
 
     const { issueId } = context;
     const generation = getIssueMutationGeneration();
+    const isCurrent = (): boolean => isCurrentIssueMutation(issueId, generation);
     // Ends the wait, unless the view moved to another issue or closed: its state is not ours then.
     const endUpdating = (): boolean => {
-        if (!isCurrentIssueMutation(issueId, generation)) return false;
+        if (!isCurrent()) return false;
 
-        $issueDialogDetails.setKey('itemsUpdating', false);
+        $issueDialogDetails.set({
+            ...$issueDialogDetails.get(),
+            itemsUpdating: false,
+            markingAsReady: false,
+            markAsReadyTaskId: undefined,
+        });
         return true;
     };
 
-    $issueDialogDetails.setKey('itemsUpdating', true);
+    $issueDialogDetails.set({ ...$issueDialogDetails.get(), itemsUpdating: true, markingAsReady: true });
 
     const taskId = await startMarkAsReadyTask(inProgressIds, {
         listed: [...items, ...dependants],
@@ -56,5 +63,10 @@ export const markIssueDialogInProgressAsReady = async (): Promise<void> => {
         },
     });
 
-    if (taskId == null && endUpdating()) void flushQueuedIssueDialogItemsReload(issueId);
+    if (taskId == null) {
+        if (endUpdating()) void flushQueuedIssueDialogItemsReload(issueId);
+        return;
+    }
+
+    if (isCurrent()) $issueDialogDetails.setKey('markAsReadyTaskId', taskId);
 };

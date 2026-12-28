@@ -1120,7 +1120,11 @@ describe('issueDialogDetails.store', () => {
             await markIssueDialogInProgressAsReady();
 
             expect(mockStartMarkAsReadyTask.mock.calls[0][0]).toEqual([dep1]);
-            expect($issueDialogDetails.get().itemsUpdating).toBe(true);
+            expect($issueDialogDetails.get()).toMatchObject({
+                itemsUpdating: true,
+                markingAsReady: true,
+                markAsReadyTaskId: 'task-1',
+            });
             expect(mockResolvePublishDependencies).not.toHaveBeenCalled();
 
             mockStartMarkAsReadyTask.mock.calls[0][1].onEnd();
@@ -1128,7 +1132,11 @@ describe('issueDialogDetails.store', () => {
 
             expect(mockResolvePublishDependencies).toHaveBeenCalledTimes(1);
             expect($issueDialogDetails.get().inProgressIds).toEqual([]);
-            expect($issueDialogDetails.get().itemsUpdating).toBe(false);
+            expect($issueDialogDetails.get()).toMatchObject({
+                itemsUpdating: false,
+                markingAsReady: false,
+                markAsReadyTaskId: undefined,
+            });
             expect($issueDialogDetails.get().itemsLoading).toBe(false);
         });
 
@@ -1154,7 +1162,7 @@ describe('issueDialogDetails.store', () => {
             await markIssueDialogInProgressAsReady();
 
             expect(toStrings($issueDialogDetails.get().inProgressIds)).toEqual(['dep-1', 'dep-2']);
-            expect($issueDialogDetails.get().itemsUpdating).toBe(false);
+            expect($issueDialogDetails.get()).toMatchObject({ itemsUpdating: false, markingAsReady: false });
             expect($issueDialogDetails.get().itemsLoading).toBe(false);
         });
 
@@ -1166,7 +1174,7 @@ describe('issueDialogDetails.store', () => {
             $issueDialogDetails.setKey('itemsUpdating', true);
             mockStartMarkAsReadyTask.mock.calls[0][1].onEnd();
 
-            expect($issueDialogDetails.get().itemsUpdating).toBe(true);
+            expect($issueDialogDetails.get()).toMatchObject({ itemsUpdating: true, markingAsReady: false });
         });
 
         it('should mark nothing when no item is in progress', async () => {
