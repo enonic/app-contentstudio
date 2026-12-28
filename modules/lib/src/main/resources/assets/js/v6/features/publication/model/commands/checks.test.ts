@@ -196,7 +196,7 @@ describe('publication dialog checks commands', () => {
 
             endMarkAsReadyTask();
 
-            expect($publicationDialog.get()).toMatchObject({ markingAsReady: false, markAsReadyTaskId: undefined });
+            expect($publicationDialog.get()).toMatchObject({ markingAsReady: false, markAsReadyTaskId: 'task-1' });
             expect(mockLoad).toHaveBeenCalledOnce();
         });
 

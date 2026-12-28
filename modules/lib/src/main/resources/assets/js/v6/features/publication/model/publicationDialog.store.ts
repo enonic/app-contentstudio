@@ -81,7 +81,7 @@ export type PublicationDialogStore = {
 
     // The in progress items are being marked as ready, in a task on the server, known by its id
     // once the server has taken it. The dialog shows as loading meanwhile, and what changes on
-    // the server waits for the end of the task.
+    // the server waits for the end of the task. The id stays after it.
     markingAsReady: boolean;
     markAsReadyTaskId: string | undefined;
 

@@ -54,6 +54,7 @@ const {
     mockFetchContentSummaries,
     mockResolvePublishDependencies,
     mockStartMarkAsReadyTask,
+    mockIsMarkAsReadyEcho,
     mockShowError,
     mockShowFeedback,
     mockIssueServerEventsHandler,
@@ -66,6 +67,7 @@ const {
     mockFetchContentSummaries: vi.fn(),
     mockResolvePublishDependencies: vi.fn(),
     mockStartMarkAsReadyTask: vi.fn(),
+    mockIsMarkAsReadyEcho: vi.fn(),
     mockShowError: vi.fn(),
     mockShowFeedback: vi.fn(),
     mockIssueServerEventsHandler: {
@@ -107,6 +109,7 @@ vi.mock('../../../entities/issue/api/issues.api', () => ({
 
 vi.mock('../../shared/publication/markAsReadyTask', () => ({
     startMarkAsReadyTask: mockStartMarkAsReadyTask,
+    isMarkAsReadyEcho: mockIsMarkAsReadyEcho,
 }));
 
 vi.mock('../../shared/publication/publishTask', () => ({
@@ -199,6 +202,7 @@ describe('issueDialogDetails.store', () => {
         mockFetchContentSummaries.mockReset().mockResolvedValue([]);
         mockResolvePublishDependencies.mockReset().mockResolvedValue(createResolveResult({}));
         mockStartMarkAsReadyTask.mockReset().mockResolvedValue('task-1');
+        mockIsMarkAsReadyEcho.mockReset().mockReturnValue(false);
         mockStartPublishTask.mockReset().mockResolvedValue('task-1');
         mockTrackPublishTask.mockReset();
         mockShowError.mockReset();
@@ -246,6 +250,21 @@ describe('issueDialogDetails.store', () => {
 
         expect($issueDialogDetails.get().items[0].getDisplayName()).toBe('Updated');
         expect(mockResolvePublishDependencies).toHaveBeenCalledTimes(2);
+    });
+
+    it('should take the update and not resolve for what the mark as ready task just did', async () => {
+        const issue = createMockIssue('issue-1', [new ContentId('item-1')]);
+        mockFetchContentSummaries.mockResolvedValue([createMockContent('item-1', { displayName: 'Original' })]);
+        await openListBackedIssueDetails(issue);
+        $issueDialogDetails.setKey('markAsReadyTaskId', 'task-1');
+        mockIsMarkAsReadyEcho.mockReturnValue(true);
+
+        emitContentUpdated([createMockContent('item-1', { displayName: 'Updated' })]);
+        await flushPromises();
+
+        expect(mockIsMarkAsReadyEcho.mock.calls[0][0]).toBe('task-1');
+        expect($issueDialogDetails.get().items[0].getDisplayName()).toBe('Updated');
+        expect(mockResolvePublishDependencies).toHaveBeenCalledTimes(1);
     });
 
     it('reloads list-backed issue details when content is created below a tracked item', async () => {
@@ -1135,7 +1154,7 @@ describe('issueDialogDetails.store', () => {
             expect($issueDialogDetails.get()).toMatchObject({
                 itemsUpdating: false,
                 markingAsReady: false,
-                markAsReadyTaskId: undefined,
+                markAsReadyTaskId: 'task-1',
             });
             expect($issueDialogDetails.get().itemsLoading).toBe(false);
         });

@@ -38,6 +38,8 @@ export async function startMarkAsReadyTask(
         onComplete: (state: TaskResultState, text: string) => {
             notifyOutcome(state, text, successText, ids.length);
             cleanupTask(taskId);
+            endedTaskKeys.set(taskId, new Set(ids.map(String)));
+            setTimeout(() => endedTaskKeys.delete(taskId), ECHO_MS);
             onEnd();
         },
     });
@@ -45,9 +47,22 @@ export async function startMarkAsReadyTask(
     return taskId;
 }
 
+/** Whether a change of these items is only what the given task, ended a moment ago, did to them. */
+export function isMarkAsReadyEcho(taskId: string | undefined, changedIds: readonly ContentId[]): boolean {
+    const keys = taskId != null ? endedTaskKeys.get(taskId) : undefined;
+
+    return keys != null && changedIds.every((id) => keys.has(id.toString()));
+}
+
 // *
 // * Internal
 // *
+
+// The events of the items a task marked come about a second after its end.
+const ECHO_MS = 3000;
+
+// The ids of the items of the tasks that ended within `ECHO_MS`, by task.
+const endedTaskKeys = new Map<string, Set<string>>();
 
 // The task tells how many items were marked and how many failed when not all of them were.
 function notifyOutcome(state: TaskResultState, text: string, successText: string, count: number): void {

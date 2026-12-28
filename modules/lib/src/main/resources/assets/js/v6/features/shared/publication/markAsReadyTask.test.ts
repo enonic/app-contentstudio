@@ -2,7 +2,7 @@ import { errAsync, okAsync } from 'neverthrow';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ContentId } from '../../../../app/content/ContentId';
 import type { ContentSummary } from '../../../../app/content/ContentSummary';
-import { startMarkAsReadyTask } from './markAsReadyTask';
+import { isMarkAsReadyEcho, startMarkAsReadyTask } from './markAsReadyTask';
 
 const mocks = vi.hoisted(() => ({
     mockMarkAsReady: vi.fn(),
@@ -34,6 +34,8 @@ const createItem = (id: string, name: string): ContentSummary =>
 const LISTED = [createItem('a', 'Item A'), createItem('b', 'Item B')];
 
 const toIds = (...ids: string[]): ContentId[] => ids.map((id) => new ContentId(id));
+
+let echoRun = 0;
 
 // Starts the task for the given items. Answers what the caller is told at its end.
 const start = async (...ids: string[]): Promise<ReturnType<typeof vi.fn>> => {
@@ -143,5 +145,45 @@ describe('markAsReadyTask', () => {
         expect(mockCleanupTask).toHaveBeenCalledExactlyOnceWith('task-1');
         expect(onEnd).toHaveBeenCalledOnce();
         expect(mockCleanupTask.mock.invocationCallOrder[0]).toBeLessThan(onEnd.mock.invocationCallOrder[0]);
+    });
+
+    describe('isMarkAsReadyEcho', () => {
+        // A task of its own for every test: an ended one is remembered for a moment.
+        let taskId = '';
+
+        beforeEach(() => {
+            vi.useFakeTimers();
+            taskId = `echo-${++echoRun}`;
+            mockMarkAsReady.mockReturnValue(okAsync(taskId));
+        });
+
+        it('should tell a change of the items of a task that has just ended', async () => {
+            await start('a', 'b');
+
+            expect(isMarkAsReadyEcho(taskId, toIds('a'))).toBe(false);
+
+            endTask('SUCCESS');
+
+            expect(isMarkAsReadyEcho(taskId, toIds('a'))).toBe(true);
+            expect(isMarkAsReadyEcho(taskId, toIds('a', 'b'))).toBe(true);
+        });
+
+        it('should not tell a change that has another item, nor one for another task', async () => {
+            await start('a', 'b');
+            endTask('SUCCESS');
+
+            expect(isMarkAsReadyEcho(taskId, toIds('a', 'x'))).toBe(false);
+            expect(isMarkAsReadyEcho('other', toIds('a'))).toBe(false);
+            expect(isMarkAsReadyEcho(undefined, toIds('a'))).toBe(false);
+        });
+
+        it('should forget the task a moment after its end', async () => {
+            await start('a');
+            endTask('SUCCESS');
+
+            vi.advanceTimersByTime(3000);
+
+            expect(isMarkAsReadyEcho(taskId, toIds('a'))).toBe(false);
+        });
     });
 });

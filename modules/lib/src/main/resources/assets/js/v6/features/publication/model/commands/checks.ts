@@ -47,11 +47,8 @@ export async function markPublicationInProgressAsReady(): Promise<void> {
         onEnd: () => {
             if (!isSameSession()) return;
 
-            $publicationDialog.set({
-                ...$publicationDialog.get(),
-                markingAsReady: false,
-                markAsReadyTaskId: undefined,
-            });
+            // The id of the task stays: it tells its late events apart.
+            $publicationDialog.setKey('markingAsReady', false);
             void loadPublicationDialogData();
         },
     });

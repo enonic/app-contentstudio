@@ -95,7 +95,7 @@ export type IssueDialogDetailsStore = {
     publishTaskId: string | undefined;
 
     // The in progress items are being marked as ready, in a task on the server, known by its id
-    // once the server has taken it. The request shows as being saved meanwhile.
+    // once the server has taken it. The request shows as being saved meanwhile. The id stays after.
     markingAsReady: boolean;
     markAsReadyTaskId: string | undefined;
 };

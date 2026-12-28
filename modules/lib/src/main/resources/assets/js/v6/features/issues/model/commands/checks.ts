@@ -42,12 +42,8 @@ export const markIssueDialogInProgressAsReady = async (): Promise<void> => {
     const endUpdating = (): boolean => {
         if (!isCurrent()) return false;
 
-        $issueDialogDetails.set({
-            ...$issueDialogDetails.get(),
-            itemsUpdating: false,
-            markingAsReady: false,
-            markAsReadyTaskId: undefined,
-        });
+        // The id of the task stays: it tells its late events apart.
+        $issueDialogDetails.set({ ...$issueDialogDetails.get(), itemsUpdating: false, markingAsReady: false });
         return true;
     };
 
