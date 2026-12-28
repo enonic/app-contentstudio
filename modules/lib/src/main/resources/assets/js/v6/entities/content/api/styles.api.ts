@@ -3,6 +3,7 @@ import { requestJson } from '@enonic/ui-utils/request';
 import type { AppError } from '@enonic/ui-utils';
 import { type StyleJson } from '../../../../app/inputtype/ui/text/styles/StylesDescriptor';
 import { Styles } from '../../../../app/inputtype/ui/text/styles/Styles';
+import { StylesRequest } from '../../../../app/inputtype/ui/text/styles/StylesRequest';
 import { $config } from '../../../shared/config/config.store';
 import { resolveActiveProjectName } from '../../../shared/lib/url/cms';
 
@@ -42,12 +43,25 @@ export function fetchStyles(contentId: string, projectName?: string): ResultAsyn
         return pending;
     }
 
+    const generation = Styles.getGeneration();
     const request = requestJson<GetStylesJson>(getStylesUrl(contentId, projectName))
-        .map((json) => new Styles(contentId, json))
+        .map((json) => Styles.register(contentId, new Styles(contentId, json), generation))
         .andTee(() => inFlight.delete(contentId))
         .orTee(() => inFlight.delete(contentId));
 
     inFlight.set(contentId, request);
 
     return request;
+}
+
+/**
+ * Forgets the styles of every content, pending fetches included, so the next
+ * `fetchStyles` reads them anew and a fetch started before the clear is not
+ * cached once it settles.
+ * Used by: app/applicationCaches.service.
+ */
+export function clearStylesCache(): void {
+    Styles.clear();
+    inFlight.clear();
+    StylesRequest.clearPending();
 }

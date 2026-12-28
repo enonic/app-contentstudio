@@ -64,15 +64,24 @@ export class StylesRequest extends ResourceRequest<Styles> {
             return deferred.promise;
         }
 
+        const generation = Styles.getGeneration();
         StylesRequest.requests[this.contentId] = this.send().then((response: JsonResponse<GetStylesResponse>) => {
             delete StylesRequest.requests[this.contentId];
-            return this.fromJson(this.contentId, response.getResult());
+            return this.fromJson(this.contentId, response.getResult(), generation);
         });
 
         return StylesRequest.requests[this.contentId];
     }
 
-    private fromJson(contentId: string, json: GetStylesResponse): Styles {
-        return new Styles(contentId, json);
+    /**
+     * Forgets the pending requests, so a later call fetches anew instead of
+     * joining a request started before the styles changed.
+     */
+    static clearPending(): void {
+        StylesRequest.requests = {};
+    }
+
+    private fromJson(contentId: string, json: GetStylesResponse, generation: number): Styles {
+        return Styles.register(contentId, new Styles(contentId, json), generation);
     }
 }

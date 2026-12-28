@@ -11,6 +11,7 @@ import { type DescriptorJson } from '../../../../app/page/DescriptorJson';
 import { getCmsApiUrl, getCmsRestUri } from '../../../shared/lib/url/cms';
 import { parseContent } from '../../../entities/content/lib/parseContent';
 import { type ContentTypeName } from '../../../shared/lib/cms/schema/contentTypeName';
+import { clearDescriptorCache } from './descriptorCache';
 
 export { parseContent };
 
@@ -26,6 +27,14 @@ export function loadPageTemplate(contentId: ContentId): ResultAsync<PageTemplate
 
 // Cache for component descriptors
 const descriptorCache = new Map<string, ResultAsync<Descriptor, AppError>>();
+
+/**
+ * Forgets the cached page descriptors of the application, or all of them.
+ * Used by: app/applicationCaches.service.
+ */
+export function clearDetailsDescriptorCache(applicationKey?: string): void {
+    clearDescriptorCache(descriptorCache, applicationKey);
+}
 
 function fetchComponentDescriptor(cacheKey: string, descriptorKey: string): ResultAsync<Descriptor, AppError> {
     const url = `${getCmsRestUri('content/page/descriptor')}?key=${encodeURIComponent(descriptorKey)}`;

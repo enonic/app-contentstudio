@@ -1,4 +1,17 @@
 export { $applications, loadApplications, reloadApplications } from './applications.store';
-export { isSettledApplicationChange, onApplicationEvent } from './lib/applicationEvents';
+export {
+    affectsApplicationListing,
+    isSchemaChange,
+    isSettledApplicationChange,
+    onApplicationEvent,
+    parseApplicationChange,
+    startApplicationEvents,
+    stopApplicationEvents,
+} from './lib/applicationEvents';
 export type { Application } from './lib/application';
-export type { ApplicationChange, ApplicationEventKind } from './lib/applicationEvents';
+export type {
+    ApplicationChange,
+    ApplicationChangeAction,
+    ApplicationEventKind,
+    ApplicationSchemaKind,
+} from './lib/applicationChange';
