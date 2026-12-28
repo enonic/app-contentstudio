@@ -1,6 +1,7 @@
-// Label of a field on the publication dialog's second step: its name, a red mark
+// Label of a field on the publication dialog's second step: its name, a required indicator
 // when it must be filled, and its help line. For the fields that can be required.
 
+import { RequiredFieldIndicator } from '@enonic/ui';
 import { type ReactElement } from 'react';
 
 export type PublicationFieldLabelProps = {
@@ -15,7 +16,7 @@ export type PublicationFieldLabelProps = {
 
 const PUBLICATION_FIELD_LABEL_NAME = 'PublicationFieldLabel';
 
-const NAME_CLASS_NAME = 'block text-base font-semibold text-main';
+const NAME_CLASS_NAME = 'block text-base font-semibold text-main [overflow-wrap:anywhere]';
 
 export const PublicationFieldLabel = ({
     label,
@@ -24,12 +25,7 @@ export const PublicationFieldLabel = ({
     htmlFor,
     helpId,
 }: PublicationFieldLabelProps): ReactElement => {
-    // ? Hidden from screen readers: the control itself says that it is required.
-    const mark = required && (
-        <span className="text-error" aria-hidden>
-            {' *'}
-        </span>
-    );
+    const mark = required && <RequiredFieldIndicator />;
 
     return (
         <div data-component={PUBLICATION_FIELD_LABEL_NAME}>

@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, renderHook, screen } from '@testing-library/preact';
+import { IdProvider } from '@enonic/ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     HtmlAreaLinkDialogProvider,
@@ -61,10 +62,12 @@ function openDialog(protocol: UrlProtocol = '', address = '', project?: Project)
     const openRef = { current: undefined as ((params: OpenHtmlAreaLinkDialogParams) => void) | undefined };
     const { result } = renderHook(useHtmlAreaLinkDialogContext, {
         wrapper: ({ children }) => (
-            <HtmlAreaLinkDialogProvider openRef={openRef}>
-                {children}
-                <UrlTabPanel />
-            </HtmlAreaLinkDialogProvider>
+            <IdProvider prefix="HtmlAreaLinkDialog">
+                <HtmlAreaLinkDialogProvider openRef={openRef}>
+                    {children}
+                    <UrlTabPanel />
+                </HtmlAreaLinkDialogProvider>
+            </IdProvider>
         ),
     });
     act(() => openRef.current({ ckeDialog, ckeEditor, project }));
@@ -145,6 +148,17 @@ describe('content link with a project', () => {
 });
 
 describe('link URL input integration', () => {
+    it('connects the visible URL label to the prefixed input inside the dialog', () => {
+        const { input } = openDialog();
+        const label = screen.getByText('dialog.link.formitem.url', { selector: 'label' }) as HTMLLabelElement;
+
+        expect(input.id.startsWith('HtmlAreaLinkDialog-')).toBe(true);
+        expect(label.htmlFor).toBe(input.id);
+        expect(label.control).toBe(input);
+        expect(screen.getByRole('textbox', { name: 'dialog.link.formitem.url' })).toBe(input);
+        expect(input.getAttribute('aria-required')).toBe('true');
+    });
+
     it.each(['https://', 'http://', 'ftp://', 'tel:', ''] as UrlProtocol[])(
         'shows %s in the selector without touching the empty address',
         (protocol) => {

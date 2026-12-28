@@ -82,7 +82,12 @@ export const ContentTypeFilterInput = ({
                         <Combobox.Control>
                             <Combobox.Search>
                                 <Combobox.SearchIcon />
-                                <Combobox.Input placeholder={placeholder} />
+                                <Combobox.Input
+                                    data-mobile-focus-target
+                                    aria-label={input.getLabel() || input.getName()}
+                                    aria-required={occurrences.minimumBreached(selection.length) || undefined}
+                                    placeholder={placeholder}
+                                />
                                 {resolvedSelectionMode === 'staged' && <Combobox.Apply label={applyLabel} />}
                                 <Combobox.Toggle />
                             </Combobox.Search>

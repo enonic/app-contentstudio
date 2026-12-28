@@ -1,5 +1,5 @@
-import { Selector } from '@enonic/ui';
-import { type ReactElement } from 'react';
+import { RequiredFieldIndicator, Selector } from '@enonic/ui';
+import { type ReactElement, useId } from 'react';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
 import { useHtmlAreaLinkDialogContext } from './HtmlAreaLinkDialogContext';
 
@@ -12,12 +12,21 @@ export const AnchorTabPanel = (): ReactElement => {
         setAnchorValue,
     } = useHtmlAreaLinkDialogContext();
 
+    const labelId = useId();
     const anchorLabel = useI18n('dialog.link.tabname.anchor');
 
     return (
         <div data-component={COMPONENT_NAME} className="flex flex-col gap-4 pt-4">
+            <div id={labelId} className="font-semibold [overflow-wrap:anywhere]">
+                {anchorLabel}
+                <RequiredFieldIndicator />
+            </div>
             <Selector.Root value={anchorValue} onValueChange={setAnchorValue}>
-                <Selector.Trigger className={errors.anchor ? 'border-enonic-red-500' : ''}>
+                <Selector.Trigger
+                    aria-labelledby={labelId}
+                    aria-required={true}
+                    className={errors.anchor ? 'border-enonic-red-500' : ''}
+                >
                     <Selector.Value placeholder={anchorLabel} />
                     <Selector.Icon />
                 </Selector.Trigger>

@@ -118,6 +118,7 @@ vi.mock('@enonic/ui', () => {
         ListItem: MockListItem,
         Toggle: createMockComponent('toggle'),
         Tooltip: createMockComponent('tooltip'),
+        RequiredFieldIndicator: createMockComponent('required-field-indicator'),
         VirtualizedTreeList: MockVirtualizedTreeList,
         cn: (...args: unknown[]) => args.filter(Boolean).join(' '),
         useCombobox: () => ({

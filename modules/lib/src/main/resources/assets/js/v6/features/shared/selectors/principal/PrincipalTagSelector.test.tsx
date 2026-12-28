@@ -14,6 +14,7 @@ const OPTIONS: PrincipalOption[] = [
 
 type HarnessProps = {
     initial?: string[];
+    options?: PrincipalOption[];
     optionsQuery?: string;
     ariaRequired?: boolean;
     ariaDescribedBy?: string;
@@ -23,6 +24,7 @@ type HarnessProps = {
 // Holds the selection, as the dialog's store does.
 const Harness = ({
     initial = [],
+    options = OPTIONS,
     optionsQuery,
     ariaRequired,
     ariaDescribedBy,
@@ -37,7 +39,7 @@ const Harness = ({
                 ariaRequired={ariaRequired}
                 ariaDescribedBy={ariaDescribedBy}
                 placeholder="Add person"
-                options={OPTIONS}
+                options={options}
                 optionsQuery={optionsQuery}
                 selection={selection}
                 onSelectionChange={setSelection}
@@ -147,6 +149,20 @@ describe('PrincipalTagSelector', () => {
         fireEvent.keyDown(getInput(), { key: 'Enter' });
 
         expect(getSelection()).toBe('user:system:ann');
+    });
+
+    it('should select the matching assignee after its search results replace the initial options', () => {
+        const { rerender } = render(<Harness optionsQuery="" />);
+        fireEvent.input(getInput(), { target: { value: 'Bob Ray' } });
+        fireEvent.keyDown(getInput(), { key: 'Enter' });
+        expect(getSelection()).toBe('');
+
+        rerender(<Harness optionsQuery="Bob Ray" options={[OPTIONS[1]]} />);
+        fireEvent.keyDown(getInput(), { key: 'Enter' });
+
+        expect(getSelection()).toBe('user:system:bob');
+        expect(queryTags().map((tag) => tag.textContent)).toEqual([expect.stringContaining('Bob Ray')]);
+        expect(getInput().value).toBe('');
     });
 
     it('should pick a clicked option, and keep the list open and the focus in the input', () => {

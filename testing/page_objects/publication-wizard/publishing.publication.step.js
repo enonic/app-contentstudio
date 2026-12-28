@@ -2,7 +2,8 @@
  * Created on 16.12.2026
  */
 const BasePublicationStep = require('./base.publication.step');
-const { BUTTONS, COMMON } = require('../../libs/elements');
+const { BUTTONS, COMMON, DROPDOWN } = require('../../libs/elements');
+const appConst = require('../../libs/app_const');
 const AssigneeSelectorDropdown = require('../components/selectors/assignee.selector.dropdown');
 const DateTimePickerPopup = require('../wizardpanel/time/date.time.picker.popup');
 
@@ -279,7 +280,7 @@ class PublishingPublicationStep extends BasePublicationStep {
         }
     }
 
-    // Returns 'Assign to *', the label is displayed without the checkbox when assigning is required
+    // Returns 'Assign to (Required)', the label is displayed without the checkbox when assigning is required
     async getRequiredAssignToLabel() {
         await this.waitForElementDisplayed(this.requiredAssignToLabel);
         return await this.getText(this.requiredAssignToLabel);
@@ -305,8 +306,26 @@ class PublishingPublicationStep extends BasePublicationStep {
         try {
             await this.waitForAssigneesInputDisplayed();
             await this.typeTextInInput(this.assigneesInput, userDisplayName);
-            let assigneeSelector = new AssigneeSelectorDropdown();
-            await assigneeSelector.clickOnOptionByDisplayName(userDisplayName);
+            const selectedTags = this.container + XPATH.assignField + XPATH.assigneeTagLabel;
+            // Filtering can move an option between mouse-down and mouse-up. Enter waits for the
+            // selector's current search results; confirm the tag before leaving the field.
+            await this.browser.waitUntil(
+                async () => {
+                    if ((await this.getTextInDisplayedElements(selectedTags)).includes(userDisplayName)) {
+                        return true;
+                    }
+                    if (!(await this.isElementDisplayed(DROPDOWN.optionByDisplayName(userDisplayName)))) {
+                        return false;
+                    }
+                    await this.browser.keys('Enter');
+                    return (await this.getTextInDisplayedElements(selectedTags)).includes(userDisplayName);
+                },
+                {
+                    timeout: appConst.mediumTimeout,
+                    interval: 100,
+                    timeoutMsg: `Publishing step, '${userDisplayName}' should be selected in Assignees`,
+                },
+            );
             // The list of options stays open after a pick and can cover the fields below, click outside to close it:
             await this.clickOnElement(this.dialogTitle);
             return await this.pause(300);
@@ -385,7 +404,7 @@ class PublishingPublicationStep extends BasePublicationStep {
         return await this.waitForElementNotDisplayed(this.titleInput);
     }
 
-    // Returns 'Title *'
+    // Returns 'Title (Required)'
     async getTitleLabel() {
         await this.waitForElementDisplayed(this.titleLabel);
         return await this.getText(this.titleLabel);
@@ -436,7 +455,7 @@ class PublishingPublicationStep extends BasePublicationStep {
         return await this.getTextInInput(this.commentInput);
     }
 
-    // Returns 'Description' or 'Comment', followed by ' *' when the field is required
+    // Returns 'Description' or 'Comment', followed by ' (Required)' when the field is required
     async getCommentLabel() {
         await this.waitForElementDisplayed(this.commentLabel);
         return await this.getText(this.commentLabel);

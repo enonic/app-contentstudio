@@ -42,6 +42,8 @@ export const ContentSelectorInput = (props: SelfManagedComponentProps<ContentSel
             {canAdd && (
                 <div className="flex items-center">
                     <ContentCombobox
+                        aria-required={props.occurrences.minimumBreached(selection.length) || undefined}
+                        aria-label={props.input.getLabel() || props.input.getName()}
                         selection={selection}
                         onSelectionChange={handleSelectionChange}
                         selectionMode={selectionMode}
