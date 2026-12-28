@@ -36,10 +36,10 @@ import { publishIssueDialogItems } from './commands/publish';
 import {
     applyDraftIssueDialogDetailsSelection,
     cancelDraftIssueDialogDetailsSelection,
+    excludeIssueDialogDependants,
     setIssueDialogDetailsDependantIncluded,
     toggleIssueDialogDetailsDependantsSelection,
     toggleIssueDialogDetailsShowExcludedDependants,
-    updateIssueDialogExcludedDependants,
 } from './commands/selection';
 import {
     createDeferredPromise,
@@ -801,7 +801,7 @@ describe('issueDialogDetails.store', () => {
             await applyDraftIssueDialogDetailsSelection();
             await setIssueDialogDetailsItemIncludeChildren(item1, false);
 
-            await updateIssueDialogExcludedDependants([dep2]);
+            await excludeIssueDialogDependants([dep2]);
             expect(mockUpdateIssue.mock.calls[2][0].publishRequest.getExcludeIds()).toEqual([dep2, dep1]);
 
             await setIssueDialogDetailsItemIncludeChildren(item1, true);
@@ -915,7 +915,7 @@ describe('issueDialogDetails.store', () => {
             await openWithDependants();
 
             setIssueDialogDetailsDependantIncluded(dep2, false);
-            await updateIssueDialogExcludedDependants([dep1]);
+            await excludeIssueDialogDependants([dep1]);
             await flushPromises();
 
             const { publishRequest } = mockUpdateIssue.mock.calls[0][0];
@@ -1050,11 +1050,30 @@ describe('issueDialogDetails.store', () => {
 
         it('should add to the applied exclusions', async () => {
             await openWithChecks({ invalid: [dep2] });
-            await updateIssueDialogExcludedDependants([dep1]);
+            await excludeIssueDialogDependants([dep1]);
 
             await excludeIssueDialogFailingDependants('invalid');
 
             expect(toStrings(mockUpdateIssue.mock.calls[1][0].publishRequest.getExcludeIds())).toEqual([
+                'dep-2',
+                'dep-1',
+            ]);
+        });
+
+        it('should keep the exclusion of a check when the next one waited behind the same save', async () => {
+            await openWithChecks({ inProgress: [dep1], invalid: [dep2] });
+            const titleSave = createDeferredPromise<Result<Issue, Error>>();
+            mockUpdateIssue.mockImplementationOnce(() => titleSave.promise);
+
+            const titleUpdate = updateIssueDialogTitle('Renamed');
+            const first = excludeIssueDialogFailingDependants('inProgress');
+            const second = excludeIssueDialogFailingDependants('invalid');
+
+            titleSave.resolve(ok(createMockIssue('issue-1', [item1], { title: 'Renamed' })));
+            await Promise.all([titleUpdate, first, second]);
+
+            expect(mockUpdateIssue).toHaveBeenCalledTimes(3);
+            expect(toStrings(mockUpdateIssue.mock.calls[2][0].publishRequest.getExcludeIds())).toEqual([
                 'dep-2',
                 'dep-1',
             ]);

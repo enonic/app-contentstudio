@@ -46,8 +46,9 @@ export const cancelDraftIssueDialogDetailsSelection = (): void => {
     $issueDialogDetails.set({ ...state, ...revertDraftSelection(state) });
 };
 
-export const updateIssueDialogExcludedDependants = (nextExcludedIds: ContentId[]): Promise<void> =>
-    serializeIssueMutation(undefined, () => updateIssueDialogExcludedDependantsNow(nextExcludedIds));
+/** Unticks the given dependencies on top of the applied selection, and saves the request. */
+export const excludeIssueDialogDependants = (ids: ContentId[]): Promise<void> =>
+    serializeIssueMutation(undefined, () => excludeIssueDialogDependantsNow(ids));
 
 export const toggleIssueDialogDetailsShowExcludedDependants = (): void => {
     $showIssueDialogDetailsExcludedDependants.set(!$showIssueDialogDetailsExcludedDependants.get());
@@ -129,7 +130,7 @@ const applyDraftIssueDialogDetailsSelectionNow = async (): Promise<void> => {
     });
 };
 
-const updateIssueDialogExcludedDependantsNow = async (nextExcludedIds: ContentId[]): Promise<void> => {
+const excludeIssueDialogDependantsNow = async (ids: ContentId[]): Promise<void> => {
     const context = getIssueContext('itemsUpdating');
     if (!context) {
         return;
@@ -142,7 +143,8 @@ const updateIssueDialogExcludedDependantsNow = async (nextExcludedIds: ContentId
     }
 
     const state = $issueDialogDetails.get();
-    const nextApplied = uniqueIds(nextExcludedIds);
+    // Added to the applied ones as they are now: a save this one waited for may have changed them.
+    const nextApplied = uniqueIds([...state.appliedExcludedDependantIds, ...ids]);
     // The error-bar exclusions apply immediately, so the banner never appears for them; anything
     // the user has staged separately stays staged.
     const nextDraft = uniqueIds([...state.excludedDependantIds, ...nextApplied]);

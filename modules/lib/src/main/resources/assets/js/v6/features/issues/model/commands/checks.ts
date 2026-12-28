@@ -3,7 +3,6 @@
 import { type ContentId } from '../../../../../app/content/ContentId';
 import { markAsReady } from '../../../../entities/content/api/publish.api';
 import { i18n } from '../../../../shared/i18n';
-import { uniqueIds } from '../../../../shared/lib/cms/content/ids';
 import {
     filterExcludableIds,
     getFailingIds,
@@ -12,7 +11,7 @@ import {
 import { notifyError, notifyInfo } from '../../../../shared/notifications';
 import { $issueDialogDetails, getIssueContext } from '../issueDialogDetails.store';
 import { loadIssueDialogItems } from './load';
-import { updateIssueDialogExcludedDependants } from './selection';
+import { excludeIssueDialogDependants } from './selection';
 
 /** Unticks the dependencies failing the given check that can be unticked, and saves the request. */
 export const excludeIssueDialogFailingDependants = (check: PublicationCheck): Promise<void> => {
@@ -24,7 +23,7 @@ export const excludeIssueDialogFailingDependants = (check: PublicationCheck): Pr
     );
     if (excludableIds.length === 0) return Promise.resolve();
 
-    return updateIssueDialogExcludedDependants(uniqueIds([...state.appliedExcludedDependantIds, ...excludableIds]));
+    return excludeIssueDialogDependants(excludableIds);
 };
 
 /**
