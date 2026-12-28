@@ -79,9 +79,11 @@ export type PublicationDialogStore = {
     failed: boolean;
     loaded: boolean;
 
-    // The in progress items are being marked as ready, in a task on the server. The dialog
-    // shows as loading meanwhile, and what changes on the server waits for the end of the task.
+    // The in progress items are being marked as ready, in a task on the server, known by its id
+    // once the server has taken it. The dialog shows as loading meanwhile, and what changes on
+    // the server waits for the end of the task.
     markingAsReady: boolean;
+    markAsReadyTaskId: string | undefined;
 
     // Dependencies of the items, loaded a window at a time. Listed while the server reaches
     // them with the applied selection, or while the user keeps them unticked.
@@ -161,6 +163,7 @@ export const INITIAL_PUBLICATION_DIALOG_STATE: PublicationDialogStore = {
 
     // The in progress items are being marked as ready, in a task on the server
     markingAsReady: false,
+    markAsReadyTaskId: undefined,
 
     // Dependencies of the items, loaded a window at a time. Listed while the server reaches
     // them with the applied selection, or while the user keeps them unticked.

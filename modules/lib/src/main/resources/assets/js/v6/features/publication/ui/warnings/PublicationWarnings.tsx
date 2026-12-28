@@ -3,6 +3,7 @@
 
 import { useStore } from '@nanostores/preact';
 import { type ReactElement } from 'react';
+import { $taskStore } from '../../../../entities/task';
 import type { PublicationCheck } from '../../../../shared/lib/cms/content/publishChecks';
 import { PublicationStatusEntries } from '../../../shared/publication/warnings/PublicationStatusEntries';
 import {
@@ -28,7 +29,14 @@ import {
 const PUBLICATION_WARNINGS_NAME = 'PublicationWarnings';
 
 export const PublicationWarnings = (): ReactElement => {
-    const { loading, failed } = useStore($publicationDialog, { keys: ['loading', 'failed'] });
+    const { loading, failed, markingAsReady, markAsReadyTaskId } = useStore($publicationDialog, {
+        keys: ['loading', 'failed', 'markingAsReady', 'markAsReadyTaskId'],
+    });
+    // ? Read, not tracked here: the command tracks the task, and goes on doing so when the
+    // ? dialog is closed. Nothing until the server has taken the task.
+    const { tasks } = useStore($taskStore);
+    const markAsReadyTask = markAsReadyTaskId != null ? tasks.get(markAsReadyTaskId) : undefined;
+    const markAsReadyProgress = markingAsReady ? (markAsReadyTask?.progress ?? 0) : undefined;
     // A user who can only request publishing is not held back by what they cannot publish:
     // that check counts nothing for them.
     const counts = useStore($publicationCheckCounts);
@@ -53,6 +61,7 @@ export const PublicationWarnings = (): ReactElement => {
             publishableCount={publishableCount}
             onExclude={excludeCheck}
             onMarkAsReady={markAsReady}
+            markAsReadyProgress={markAsReadyProgress}
             onApply={applyPublicationSelection}
             onCancel={cancelPublicationSelection}
             onRetry={retry}

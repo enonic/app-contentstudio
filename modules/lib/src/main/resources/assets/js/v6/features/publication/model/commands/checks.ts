@@ -29,7 +29,7 @@ export function excludePublicationNotPublishable(): void {
 /**
  * Marks the in progress items as ready in a task on the server, which tells the outcome in a
  * toast, and resolves again once it ends. The dialog shows as loading from the start, so
- * nothing else can be changed meanwhile.
+ * nothing else can be changed meanwhile, and the progress of the task once the server took it.
  */
 export async function markPublicationInProgressAsReady(): Promise<void> {
     const state = $publicationDialog.get();
@@ -47,14 +47,22 @@ export async function markPublicationInProgressAsReady(): Promise<void> {
         onEnd: () => {
             if (!isSameSession()) return;
 
-            $publicationDialog.setKey('markingAsReady', false);
+            $publicationDialog.set({
+                ...$publicationDialog.get(),
+                markingAsReady: false,
+                markAsReadyTaskId: undefined,
+            });
             void loadPublicationDialogData();
         },
     });
+    if (!isSameSession()) return;
 
-    if (taskId == null && isSameSession()) {
+    if (taskId == null) {
         $publicationDialog.set({ ...$publicationDialog.get(), loading: false, markingAsReady: false });
+        return;
     }
+
+    $publicationDialog.setKey('markAsReadyTaskId', taskId);
 }
 
 // *

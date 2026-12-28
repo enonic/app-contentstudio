@@ -187,13 +187,25 @@ describe('publication dialog checks commands', () => {
 
             await markPublicationInProgressAsReady();
 
-            expect($publicationDialog.get()).toMatchObject({ loading: true, markingAsReady: true });
+            expect($publicationDialog.get()).toMatchObject({
+                loading: true,
+                markingAsReady: true,
+                markAsReadyTaskId: 'task-1',
+            });
             expect(mockLoad).not.toHaveBeenCalled();
 
             endMarkAsReadyTask();
 
-            expect($publicationDialog.get().markingAsReady).toBe(false);
+            expect($publicationDialog.get()).toMatchObject({ markingAsReady: false, markAsReadyTaskId: undefined });
             expect(mockLoad).toHaveBeenCalledOnce();
+        });
+
+        it('should show as marking before the server has taken the task', () => {
+            $publicationDialog.setKey('inProgressIds', toIds('d0'));
+
+            void markPublicationInProgressAsReady();
+
+            expect($publicationDialog.get()).toMatchObject({ markingAsReady: true, markAsReadyTaskId: undefined });
         });
 
         it('should stop loading when the task cannot be started', async () => {

@@ -32,6 +32,11 @@ export type PublicationStatusEntriesProps = {
     onExclude: (check: PublicationCheck) => void;
     /** Marks the in progress items as ready. */
     onMarkAsReady: () => void;
+    /**
+     * How far the task that marks the in progress items as ready has got, 0 to 100. While given,
+     * only their entry shows, whatever else is told.
+     */
+    markAsReadyProgress?: number;
     /** Applies the selection on screen. */
     onApply: () => void;
     /** Puts the selection on screen back to the applied one. */
@@ -53,6 +58,7 @@ export const PublicationStatusEntries = ({
     publishableCount,
     onExclude,
     onMarkAsReady,
+    markAsReadyProgress,
     onApply,
     onCancel,
     onRetry,
@@ -63,6 +69,17 @@ export const PublicationStatusEntries = ({
     const hasNotPublishable = counts.notPublishable > 0;
     const hasChecks = hasInProgress || hasInvalid || hasNotPublishable;
 
+    const inProgressWarning = (
+        <PublicationInProgressWarning
+            count={counts.inProgress}
+            excludable={excludable.inProgress}
+            onExclude={() => onExclude('inProgress')}
+            onMarkAsReady={onMarkAsReady}
+            markAsReadyProgress={markAsReadyProgress}
+        />
+    );
+
+    if (markAsReadyProgress != null) return inProgressWarning;
     if (loading) return <LoadingEntry />;
     if (failed) return <PublicationFailedWarning onRetry={onRetry} />;
     if (!synced) return <PublicationApplyWarning onApply={onApply} onCancel={onCancel} />;
@@ -72,14 +89,7 @@ export const PublicationStatusEntries = ({
     // The checks are about different items, so they show together.
     return (
         <div data-component={PUBLICATION_STATUS_ENTRIES_NAME} className="flex flex-col gap-2">
-            {hasInProgress && (
-                <PublicationInProgressWarning
-                    count={counts.inProgress}
-                    excludable={excludable.inProgress}
-                    onExclude={() => onExclude('inProgress')}
-                    onMarkAsReady={onMarkAsReady}
-                />
-            )}
+            {hasInProgress && inProgressWarning}
             {hasInvalid && (
                 <PublicationInvalidWarning
                     count={counts.invalid}
