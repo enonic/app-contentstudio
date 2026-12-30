@@ -1,0 +1,69 @@
+// A warning of the status area over a list of items to publish: how many of them fail one
+// check. Its owner gives what shows after the text, e.g. the buttons.
+
+import { type ReactElement, type ReactNode } from 'react';
+import type { PublicationCheck, PublishBlocker } from '../../../../shared/lib/cms/content/publishChecks';
+import { useI18n } from '../../../../shared/lib/hooks/useI18n';
+import { StatusIcon } from '../../../../shared/ui/icons/StatusIcon';
+import { PublicationStatusEntry } from './PublicationStatusEntry';
+
+export type PublicationCheckWarningProps = {
+    /** The check the items fail. */
+    check: PublicationCheck;
+    /** How many items fail it. */
+    count: number;
+    children?: ReactNode;
+};
+
+const PUBLICATION_CHECK_WARNING_NAME = 'PublicationCheckWarning';
+
+export const PublicationCheckWarning = ({ check, count, children }: PublicationCheckWarningProps): ReactElement => {
+    const { name, status, textKey, className } = CHECK_LOOKS[check];
+    const text = useI18n(textKey);
+
+    return (
+        <PublicationStatusEntry data-component={name} className={className}>
+            <StatusIcon className="size-6" status={status} />
+            <span className="text-sm font-semibold">
+                {text} ({count})
+            </span>
+            {children}
+        </PublicationStatusEntry>
+    );
+};
+
+PublicationCheckWarning.displayName = PUBLICATION_CHECK_WARNING_NAME;
+
+// *
+// * Internal
+// *
+
+type CheckLook = {
+    /** Told as `data-component`: the UI tests find the warning by it. */
+    name: string;
+    status: PublishBlocker;
+    textKey: string;
+    /** The background, and the same colour around the focus ring of what is inside. */
+    className: string;
+};
+
+const CHECK_LOOKS: Record<PublicationCheck, CheckLook> = {
+    inProgress: {
+        name: 'PublicationInProgressWarning',
+        status: 'in-progress',
+        textKey: 'dialog.publication.item.inProgress',
+        className: 'bg-surface-warn [--color-ring-offset:var(--color-surface-warn)]',
+    },
+    invalid: {
+        name: 'PublicationInvalidWarning',
+        status: 'invalid',
+        textKey: 'dialog.publication.item.invalid',
+        className: 'bg-surface-error [--color-ring-offset:var(--color-surface-error)]',
+    },
+    notPublishable: {
+        name: 'PublicationPermissionsWarning',
+        status: 'no-permission',
+        textKey: 'dialog.publication.item.noPermission',
+        className: 'bg-surface-primary [--color-ring-offset:var(--color-surface-primary)]',
+    },
+};

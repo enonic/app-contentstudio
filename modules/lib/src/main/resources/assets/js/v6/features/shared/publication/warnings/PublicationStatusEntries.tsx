@@ -1,19 +1,21 @@
 // The status area over a list of items to publish: what stands in the way of publishing them,
-// or the ready entry when nothing does. Decides which entries show; each one lives in its own
-// file in this folder. Its owner tells the state and what each button does.
+// or the ready entry when nothing does. Decides which entries show, and the buttons of the
+// checks; each entry lives in its own file in this folder. Its owner tells the state and what
+// each button does.
 
+import { useStore } from '@nanostores/preact';
 import { LoaderCircle } from 'lucide-react';
 import { type ReactElement } from 'react';
+import { $config } from '../../../../shared/config';
 import type { PublicationCheck } from '../../../../shared/lib/cms/content/publishChecks';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
+import { ProgressBar } from '../../../../shared/ui/primitives/ProgressBar';
 import { PublicationApplyWarning } from './PublicationApplyWarning';
+import { PublicationCheckWarning } from './PublicationCheckWarning';
 import { PublicationFailedWarning } from './PublicationFailedWarning';
-import { PublicationInProgressWarning } from './PublicationInProgressWarning';
-import { PublicationInvalidWarning } from './PublicationInvalidWarning';
 import { PublicationNothingToPublishWarning } from './PublicationNothingToPublishWarning';
-import { PublicationPermissionsWarning } from './PublicationPermissionsWarning';
 import { PublicationReadyEntry } from './PublicationReadyEntry';
-import { PublicationStatusEntry } from './PublicationStatusEntry';
+import { PublicationStatusEntry, PublicationStatusEntryButton } from './PublicationStatusEntry';
 
 export type PublicationStatusEntriesProps = {
     /** The dependencies are being resolved: nothing else shows. */
@@ -64,22 +66,38 @@ export const PublicationStatusEntries = ({
     onRetry,
     onPublishNow,
 }: PublicationStatusEntriesProps): ReactElement => {
+    const { allowContentUpdate } = useStore($config, { keys: ['allowContentUpdate'] });
+    const excludeLabel = useI18n('action.exclude');
+    const markAsReadyLabel = useI18n('action.markAsReady');
+
+    const isMarkingAsReady = markAsReadyProgress != null;
     const hasInProgress = counts.inProgress > 0;
     const hasInvalid = counts.invalid > 0;
     const hasNotPublishable = counts.notPublishable > 0;
     const hasChecks = hasInProgress || hasInvalid || hasNotPublishable;
 
+    // The progress of the task takes the place of the buttons while it runs.
     const inProgressWarning = (
-        <PublicationInProgressWarning
-            count={counts.inProgress}
-            excludable={excludable.inProgress}
-            onExclude={() => onExclude('inProgress')}
-            onMarkAsReady={onMarkAsReady}
-            markAsReadyProgress={markAsReadyProgress}
-        />
+        <PublicationCheckWarning check="inProgress" count={counts.inProgress}>
+            {isMarkingAsReady && (
+                <ProgressBar
+                    className="col-span-full md:col-auto h-3 md:w-48"
+                    value={markAsReadyProgress}
+                    aria-label={markAsReadyLabel}
+                />
+            )}
+            {!isMarkingAsReady && excludable.inProgress && (
+                <PublicationStatusEntryButton onClick={() => onExclude('inProgress')}>
+                    {excludeLabel}
+                </PublicationStatusEntryButton>
+            )}
+            {!isMarkingAsReady && allowContentUpdate && (
+                <PublicationStatusEntryButton onClick={onMarkAsReady}>{markAsReadyLabel}</PublicationStatusEntryButton>
+            )}
+        </PublicationCheckWarning>
     );
 
-    if (markAsReadyProgress != null) return inProgressWarning;
+    if (isMarkingAsReady) return inProgressWarning;
     if (loading) return <LoadingEntry />;
     if (failed) return <PublicationFailedWarning onRetry={onRetry} />;
     if (!synced) return <PublicationApplyWarning onApply={onApply} onCancel={onCancel} />;
@@ -91,18 +109,22 @@ export const PublicationStatusEntries = ({
         <div data-component={PUBLICATION_STATUS_ENTRIES_NAME} className="flex flex-col gap-2">
             {hasInProgress && inProgressWarning}
             {hasInvalid && (
-                <PublicationInvalidWarning
-                    count={counts.invalid}
-                    excludable={excludable.invalid}
-                    onExclude={() => onExclude('invalid')}
-                />
+                <PublicationCheckWarning check="invalid" count={counts.invalid}>
+                    {excludable.invalid && (
+                        <PublicationStatusEntryButton onClick={() => onExclude('invalid')}>
+                            {excludeLabel}
+                        </PublicationStatusEntryButton>
+                    )}
+                </PublicationCheckWarning>
             )}
             {hasNotPublishable && (
-                <PublicationPermissionsWarning
-                    count={counts.notPublishable}
-                    excludable={excludable.notPublishable}
-                    onExclude={() => onExclude('notPublishable')}
-                />
+                <PublicationCheckWarning check="notPublishable" count={counts.notPublishable}>
+                    {excludable.notPublishable && (
+                        <PublicationStatusEntryButton onClick={() => onExclude('notPublishable')}>
+                            {excludeLabel}
+                        </PublicationStatusEntryButton>
+                    )}
+                </PublicationCheckWarning>
             )}
         </div>
     );
