@@ -13,6 +13,7 @@ import {
     $issueDialogDetailsExcludableCounts,
 } from '../../model/issueDialogDetails.store';
 import { excludeIssueDialogFailingDependants, markIssueDialogInProgressAsReady } from '../../model/commands/checks';
+import { toggleIssueDialogCheckFilter } from '../../model/commands/filter';
 import { reloadIssueDialogItems } from '../../model/commands/load';
 import {
     applyDraftIssueDialogDetailsSelection,
@@ -30,6 +31,7 @@ export const IssuePublishWarnings = (): ReactElement => {
         invalidIds,
         notPublishableIds,
         publishableIds,
+        checkFilter,
         markingAsReady,
         markAsReadyTaskId,
     } = useStore($issueDialogDetails, {
@@ -41,6 +43,7 @@ export const IssuePublishWarnings = (): ReactElement => {
             'invalidIds',
             'notPublishableIds',
             'publishableIds',
+            'checkFilter',
             'markingAsReady',
             'markAsReadyTaskId',
         ],
@@ -66,6 +69,8 @@ export const IssuePublishWarnings = (): ReactElement => {
             }}
             excludableCounts={excludableCounts}
             publishableCount={publishableIds.length}
+            filter={checkFilter}
+            onFilterToggle={toggleIssueDialogCheckFilter}
             onExclude={excludeCheck}
             onMarkAsReady={markAsReady}
             markAsReadyProgress={markAsReadyProgress}

@@ -12,7 +12,12 @@ import { IssueType } from '../../../../shared/lib/cms/issue/IssueType';
 import { fromLegacyPrincipalKey } from '../../../../shared/lib/cms/security/legacy';
 import { notifyError, notifyInfo } from '../../../../shared/notifications';
 import { $issueDialog, loadIssueDialogList } from '../issueDialog.store';
-import { $issueDialogDetails, type IssueDialogDetailsStore, type IssueDialogState } from '../issueDialogDetails.store';
+import {
+    $issueDialogDetails,
+    NO_CHECK_FILTER,
+    type IssueDialogDetailsStore,
+    type IssueDialogState,
+} from '../issueDialogDetails.store';
 import { flushQueuedIssueDialogItemsReload, loadIssueDialogItems } from './load';
 
 export type IssueAssignees = ReturnType<IssueWithAssignees['getAssignees']>;
@@ -91,13 +96,14 @@ export const applyUpdatedIssue = (
     }
 
     const latestState = $issueDialogDetails.get();
-    // A staged draft has no Apply button once the issue closes; drop it rather than strand it.
+    // A staged draft has no Apply button once the issue closes, and a filter no warning to end
+    // it from; drop them rather than strand them.
     const isClosing = updatedIssue.getIssueStatus() === IssueStatus.CLOSED;
 
     $issueDialogDetails.set({
         ...latestState,
         issue: updatedIssue,
-        ...(isClosing && revertDraftSelection(latestState)),
+        ...(isClosing && { ...revertDraftSelection(latestState), ...NO_CHECK_FILTER }),
         ...detailsUpdates,
     });
 };

@@ -1,7 +1,6 @@
 // Command behind the filter of the check warnings of the publication dialog.
 
-import type { ContentSummary } from '../../../../../app/content/ContentSummary';
-import { DEPENDANT_LOAD_SIZE } from '../../../../entities/content/lib/dependantWindow';
+import { DEPENDANT_LOAD_SIZE, takeLoadedWindow } from '../../../../entities/content/lib/dependantWindow';
 import type { PublicationCheck } from '../../../../shared/lib/cms/content/publishChecks';
 import {
     $publicationDialog,
@@ -27,15 +26,7 @@ export function togglePublicationCheckFilter(check: PublicationCheck): void {
 
     // What is loaded already shows at once; the rest of the first window is asked for.
     const ids = getPublicationFilteredIds({ ...state, checkFilter: check });
-    const loadedById = new Map(getPublicationListedSummaries(state).map((item) => [item.getId(), item]));
-    const filtered: ContentSummary[] = [];
-
-    for (const id of ids) {
-        const item = loadedById.get(id.toString());
-        if (item == null) break;
-
-        filtered.push(item);
-    }
+    const filtered = takeLoadedWindow(ids, getPublicationListedSummaries(state));
 
     $publicationDialog.set({ ...state, checkFilter: check, filtered, filteredWindow: filtered.length });
 

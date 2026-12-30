@@ -9,6 +9,7 @@ import { IssueType } from '../../../shared/lib/cms/issue/IssueType';
 import {
     calcDependantsSelection,
     filterShownDependantIds,
+    filterShownDependants,
     hasHideableExcludedDependants,
 } from '../../../shared/lib/cms/content/dependantsSelection';
 import { isDraftSelectionSynced } from '../../../shared/lib/cms/content/draftSelection';
@@ -89,6 +90,11 @@ export type IssueDialogDetailsStore = {
     publishableIds: ContentId[];
     // The checks of every row, ticked or not: what its status column tells.
     rowChecks: PublishChecks;
+    // The check whose failing items alone are listed, if any: the rows of its dependencies
+    // loaded so far, and how many of them.
+    checkFilter: PublicationCheck | undefined;
+    filtered: ContentSummary[];
+    filteredWindow: number;
 
     // The publish running from the request: whether it schedules, and its task once that started.
     publishing: 'publish' | 'schedule' | undefined;
@@ -98,6 +104,13 @@ export type IssueDialogDetailsStore = {
     // once the server has taken it. The request shows as being saved meanwhile. The id stays after.
     markingAsReady: boolean;
     markAsReadyTaskId: string | undefined;
+};
+
+/** No filter: every item is listed. */
+export const NO_CHECK_FILTER: Pick<IssueDialogDetailsStore, 'checkFilter' | 'filtered' | 'filteredWindow'> = {
+    checkFilter: undefined,
+    filtered: [],
+    filteredWindow: 0,
 };
 
 type DeleteCommentConfirmation = {
@@ -136,6 +149,7 @@ export const INITIAL_ISSUE_DIALOG_DETAILS_STATE: IssueDialogDetailsStore = {
     notPublishableIds: [],
     publishableIds: [],
     rowChecks: { invalidIds: [], inProgressIds: [], notPublishableIds: [] },
+    ...NO_CHECK_FILTER,
     appliedExcludeChildrenIds: [],
     appliedExcludedDependantIds: [],
     serverExcludeChildrenIds: [],
@@ -192,25 +206,56 @@ export const $canIssueDialogDetailsEditSelection = computed(
 
 export const $isIssueDialogDetailsSelectionSynced = computed($issueDialogDetails, isDraftSelectionSynced);
 
-export const $issueDialogDetailsHasMoreDependants = computed(
-    $issueDialogDetails,
-    ({ dependantIds, dependantWindow }) => dependantWindow < dependantIds.length,
+/** The ids of the dependencies the filter lists, in the order of the list. None without a filter. */
+export function getIssueDialogDetailsFilteredIds(
+    state: Pick<IssueDialogDetailsStore, 'dependantIds'> & FilterState,
+): ContentId[] {
+    return state.checkFilter != null ? state.dependantIds.filter(createFilterTest(state)) : [];
+}
+
+/** The items the list shows: with a filter, the ones failing its check. */
+export const $issueDialogDetailsShownItems = computed($issueDialogDetails, (state): ContentSummary[] =>
+    state.items.filter((item) => createFilterTest(state)(item.getContentId())),
 );
 
+/** The dependencies the list shows: what is loaded of the ones failing the check of the filter, or of all. */
+export const $issueDialogDetailsShownDependants = computed(
+    [$issueDialogDetails, $showIssueDialogDetailsExcludedDependants],
+    ({ dependants, appliedExcludedDependantIds, checkFilter, filtered }, showExcluded): ContentSummary[] =>
+        checkFilter != null ? filtered : filterShownDependants(dependants, appliedExcludedDependantIds, showExcluded),
+);
+
+/** True when the dependencies show. With a filter: once one of them fails its check. */
+export const $hasIssueDialogDetailsDependants = computed(
+    [$issueDialogDetails, $issueDialogDetailsShownDependants],
+    ({ dependantIds, checkFilter }, shownDependants): boolean =>
+        checkFilter != null ? shownDependants.length > 0 : dependantIds.length > 0,
+);
+
+export const $issueDialogDetailsHasMoreDependants = computed($issueDialogDetails, (state): boolean =>
+    state.checkFilter != null
+        ? state.filteredWindow < getIssueDialogDetailsFilteredIds(state).length
+        : state.dependantWindow < state.dependantIds.length,
+);
+
+// Not with a filter: it lists items of the applied selection only.
 export const $issueDialogDetailsHasExcludedDependants = computed(
     $issueDialogDetails,
-    ({ dependantIds, appliedExcludedDependantIds }) =>
-        hasHideableExcludedDependants(dependantIds, appliedExcludedDependantIds),
+    ({ dependantIds, appliedExcludedDependantIds, checkFilter }) =>
+        checkFilter == null && hasHideableExcludedDependants(dependantIds, appliedExcludedDependantIds),
 );
 
-// From the full id set, not the loaded window, and filtered by the "show excluded" toggle.
+// From the full id set, not the loaded window, and filtered by the check filter or, without
+// one, by the "show excluded" toggle.
 export const $issueDialogDetailsDependantsSelection = computed(
     [$issueDialogDetails, $showIssueDialogDetailsExcludedDependants],
-    ({ dependantIds, requiredDependantIds, excludedDependantIds, appliedExcludedDependantIds }, showExcluded) =>
+    (state, showExcluded) =>
         calcDependantsSelection(
-            filterShownDependantIds(dependantIds, appliedExcludedDependantIds, showExcluded),
-            requiredDependantIds,
-            excludedDependantIds,
+            state.checkFilter != null
+                ? getIssueDialogDetailsFilteredIds(state)
+                : filterShownDependantIds(state.dependantIds, state.appliedExcludedDependantIds, showExcluded),
+            state.requiredDependantIds,
+            state.excludedDependantIds,
         ),
 );
 
@@ -287,6 +332,17 @@ type IssueContext = {
     issueWithAssignees?: IssueWithAssignees;
     issue: Issue;
 };
+
+type FilterState = Pick<IssueDialogDetailsStore, 'checkFilter' | keyof PublishChecks>;
+
+// Tells whether the filter lists the given id. Without a filter every id is listed.
+function createFilterTest(state: FilterState): (id: ContentId) => boolean {
+    if (state.checkFilter == null) return () => true;
+
+    const keys = new Set(getFailingIds(state, state.checkFilter).map((id) => id.toString()));
+
+    return (id) => keys.has(id.toString());
+}
 
 // How many of the items failing the given check are dependencies that can be unticked.
 function countExcludableDependants(state: IssueDialogDetailsStore, check: PublicationCheck): number {

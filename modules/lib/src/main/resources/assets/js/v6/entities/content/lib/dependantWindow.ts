@@ -38,6 +38,21 @@ export const mergeDependantWindow = (
     return orderSummariesByIds([...byId.values()], currentIds);
 };
 
+/** The summaries of the given ids, in their order, up to the first one that is not loaded. */
+export const takeLoadedWindow = (ids: ContentId[], loaded: ContentSummary[]): ContentSummary[] => {
+    const loadedById = new Map(loaded.map((item) => [item.getId(), item]));
+    const summaries: ContentSummary[] = [];
+
+    for (const id of ids) {
+        const item = loadedById.get(id.toString());
+        if (item == null) break;
+
+        summaries.push(item);
+    }
+
+    return summaries;
+};
+
 export type DependantWindowSlice = {
     summaries: ContentSummary[];
     failed: boolean;

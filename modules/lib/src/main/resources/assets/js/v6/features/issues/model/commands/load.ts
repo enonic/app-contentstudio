@@ -19,17 +19,24 @@ import {
 } from '../../../../shared/lib/cms/content/dependantsSelection';
 import { isDraftSelectionSynced } from '../../../../shared/lib/cms/content/draftSelection';
 import { hasContentIdInIds, isIdsEqual, uniqueIds } from '../../../../shared/lib/cms/content/ids';
-import { resolvePublishChecks, type PublishChecks } from '../../../../shared/lib/cms/content/publishChecks';
+import {
+    getFailingIds,
+    resolvePublishChecks,
+    type PublishChecks,
+} from '../../../../shared/lib/cms/content/publishChecks';
 import { notifyError } from '../../../../shared/notifications';
 import { joinMarkAsReadyTask } from '../../../shared/publication/markAsReadyTask';
 import {
     $issueDialogDetails,
     $issueDialogDetailsIssue,
     $showIssueDialogDetailsExcludedDependants,
+    NO_CHECK_FILTER,
     getIssueContext,
+    getIssueDialogDetailsFilteredIds,
     type IssueDialogDetailsStore,
 } from '../issueDialogDetails.store';
 
+// A filter stays over a resolve, with its first window loaded, until nothing fails its check.
 export const loadIssueDialogItems = async (issue?: Issue, options: IssueDialogItemsOptions = {}): Promise<void> => {
     const { forceReload = false, allowWhileUpdating = false } = options;
     const state = $issueDialogDetails.get();
@@ -64,6 +71,7 @@ export const loadIssueDialogItems = async (issue?: Issue, options: IssueDialogIt
             excludedDependantIds: [],
             requiredDependantIds: [],
             ...NO_CHECKS,
+            ...NO_CHECK_FILTER,
             appliedExcludeChildrenIds: [],
             appliedExcludedDependantIds: [],
             serverExcludeChildrenIds: [],
@@ -154,12 +162,19 @@ export const loadIssueDialogItems = async (issue?: Issue, options: IssueDialogIt
         const hiddenIds = findUnreachedIds(maxDependantIds, minResult.getDependants(), serverExcludedDependantIds);
         const allDependantIds = maxDependantIds.filter((id) => !hasContentIdInIds(id, hiddenIds));
 
-        const firstWindow = await fetchDependantWindowSlice(allDependantIds, 0);
+        const checks = resolvePublishChecks(minResult);
+        const { checkFilter } = $issueDialogDetails.get();
+        const filteredIds = getIssueDialogDetailsFilteredIds({ checkFilter, dependantIds: allDependantIds, ...checks });
+
+        const [firstWindow, filtered] = await Promise.all([
+            fetchDependantWindowSlice(allDependantIds, 0),
+            fetchDependantWindowSlice(filteredIds, 0),
+        ]);
         if (requestId !== dependenciesRequestId) {
             return;
         }
 
-        if (firstWindow.failed) {
+        if (firstWindow.failed || filtered.failed) {
             $issueDialogDetails.set({
                 ...$issueDialogDetails.get(),
                 itemsLoading: false,
@@ -182,9 +197,11 @@ export const loadIssueDialogItems = async (issue?: Issue, options: IssueDialogIt
             dependantIds: allDependantIds,
             dependantWindow: Math.min(DEPENDANT_LOAD_SIZE, allDependantIds.length),
             requiredDependantIds,
-            ...resolvePublishChecks(minResult),
+            ...checks,
             publishableIds: minResult.getPublishable(),
             rowChecks: resolvePublishChecks(maxResult),
+            filtered: orderSummariesByIds(filtered.summaries, filteredIds),
+            filteredWindow: Math.min(DEPENDANT_LOAD_SIZE, filteredIds.length),
             excludeChildrenIds: latestState.excludeChildrenIds.filter((id) => hasContentIdInIds(id, itemIds)),
             appliedExcludeChildrenIds: latestState.appliedExcludeChildrenIds.filter((id) =>
                 hasContentIdInIds(id, itemIds),
@@ -202,6 +219,7 @@ export const loadIssueDialogItems = async (issue?: Issue, options: IssueDialogIt
             itemsLoading: false,
             itemsError: false,
         });
+        dropSpentCheckFilter();
         syncShowExcludedDependants();
         followRunningMarkAsReadyTask();
     } catch (error) {
@@ -218,10 +236,22 @@ export const loadIssueDialogItems = async (issue?: Issue, options: IssueDialogIt
     }
 };
 
-export const loadMoreIssueDialogDependants = createDependantWindowLoader(
-    $issueDialogDetails,
-    () => dependenciesRequestId,
-);
+/**
+ * Loads the next window of dependencies. Called when the list is scrolled to its end.
+ * With a filter: the next window of what it lists.
+ */
+export function loadMoreIssueDialogDependants(): Promise<void> {
+    return $issueDialogDetails.get().checkFilter != null ? loadMoreFiltered() : loadMoreDependants();
+}
+
+/**
+ * Makes the answer of a filtered window that is still loading be ignored: the filter changed.
+ * The next window does not wait for it.
+ */
+export function cancelIssueDialogFilteredLoad(): void {
+    filterRunId += 1;
+    loadMoreFiltered = createFilteredWindowLoader();
+}
 
 /** Resolves the items of the open issue again, though nothing of it changed. */
 export function reloadIssueDialogItems(): Promise<void> {
@@ -309,6 +339,44 @@ const NO_CHECKS: PublishChecks & Pick<IssueDialogDetailsStore, 'publishableIds' 
 
 let dependenciesRequestId = 0;
 let queuedIssueDialogItemsReloadIssueId: string | undefined;
+
+// Number of the latest change of filter. Added to the one above, it dates a filtered window.
+let filterRunId = 0;
+
+const loadMoreDependants = createDependantWindowLoader($issueDialogDetails, () => dependenciesRequestId);
+
+let loadMoreFiltered = createFilteredWindowLoader();
+
+function createFilteredWindowLoader(): () => Promise<void> {
+    return createDependantWindowLoader(
+        {
+            get: () => {
+                const state = $issueDialogDetails.get();
+
+                return {
+                    dependants: state.filtered,
+                    dependantIds: getIssueDialogDetailsFilteredIds(state),
+                    dependantWindow: state.filteredWindow,
+                };
+            },
+            set: ({ dependants, dependantWindow }) =>
+                $issueDialogDetails.set({
+                    ...$issueDialogDetails.get(),
+                    filtered: dependants,
+                    filteredWindow: dependantWindow,
+                }),
+        },
+        () => dependenciesRequestId + filterRunId,
+    );
+}
+
+// The warning of the filter goes with the last item it counts, and the filter with it.
+function dropSpentCheckFilter(): void {
+    const state = $issueDialogDetails.get();
+    if (state.checkFilter == null || getFailingIds(state, state.checkFilter).length > 0) return;
+
+    $issueDialogDetails.set({ ...state, ...NO_CHECK_FILTER });
+}
 
 // A task started before the view came back to the issue may still mark these items: the request
 // waits for it as for one it started.

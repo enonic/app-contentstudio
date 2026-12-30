@@ -3,7 +3,6 @@
 // the checks go; each entry lives in its own file in this folder. Its owner tells the state
 // and what each button does.
 
-import { cn } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
 import { LoaderCircle } from 'lucide-react';
 import { type ReactElement } from 'react';
@@ -32,9 +31,9 @@ export type PublicationStatusEntriesProps = {
     /** How many items have something to publish. None, with no failing check, is told as such. */
     publishableCount: number;
     /** The check the list is filtered by, if any. */
-    filter?: PublicationCheck;
-    /** Called with the check of a warning to filter by it, or to end its filter. Without it there is no filter. */
-    onFilterToggle?: (check: PublicationCheck) => void;
+    filter: PublicationCheck | undefined;
+    /** Called with the check of a warning to filter by it, or to end its filter. */
+    onFilterToggle: (check: PublicationCheck) => void;
     /** Unticks the items failing the given check that can be unticked. */
     onExclude: (check: PublicationCheck) => void;
     /** Marks the in progress items as ready. */
@@ -75,8 +74,7 @@ export const PublicationStatusEntries = ({
 }: PublicationStatusEntriesProps): ReactElement => {
     const failingChecks = CHECKS.filter((check) => counts[check] > 0);
     const hasChecks = failingChecks.length > 0;
-    const isFilterable = onFilterToggle != null;
-    const isActionsBelow = isFilterable && failingChecks.length > 1;
+    const isActionsBelow = failingChecks.length > 1;
     const actionsProps = { counts, excludableCounts, onExclude, onMarkAsReady };
 
     if (markAsReadyProgress != null) {
@@ -88,11 +86,11 @@ export const PublicationStatusEntries = ({
     if (!hasChecks && publishableCount === 0) return <PublicationNothingToPublishWarning />;
     if (!hasChecks) return <PublicationReadyEntry publishableCount={publishableCount} onPublishNow={onPublishNow} />;
 
-    // The checks are about different items, so they show together: with a filter, side by side
-    // from `md` up. Several of them leave their buttons out, and those of the filter show below.
+    // The checks are about different items, so they show together, side by side from `md` up.
+    // Several of them leave their buttons out, and those of the filter show below.
     return (
         <div data-component={PUBLICATION_STATUS_ENTRIES_NAME} className="flex flex-col gap-2">
-            <div className={cn('grid gap-2', isFilterable && 'md:grid-flow-col md:auto-cols-fr')}>
+            <div className="grid gap-2 md:grid-flow-col md:auto-cols-fr">
                 {failingChecks.map((check) => (
                     <PublicationCheckWarning
                         key={check}

@@ -17,16 +17,20 @@ import {
 import { $issueDialog, closeIssueDialog, openIssueDialogDetails } from './issueDialog.store';
 import { start as startIssueDialogDetailsService } from './issueDialogDetails.service';
 import {
+    $hasIssueDialogDetailsDependants,
     $issueDialogDetailsExcludableCounts,
     $isIssueDialogDetailsSelectionSynced,
     $issueDialogDetails,
     $issueDialogDetailsDependantsSelection,
     $issueDialogDetailsHasExcludedDependants,
     $issueDialogDetailsHasMoreDependants,
+    $issueDialogDetailsShownDependants,
+    $issueDialogDetailsShownItems,
     $showIssueDialogDetailsExcludedDependants,
 } from './issueDialogDetails.store';
 import { excludeIssueDialogFailingDependants, markIssueDialogInProgressAsReady } from './commands/checks';
-import { updateIssueDialogTitle } from './commands/fields';
+import { updateIssueDialogStatus, updateIssueDialogTitle } from './commands/fields';
+import { toggleIssueDialogCheckFilter } from './commands/filter';
 import { resetIssueDialogDetails } from './commands/issue';
 import { setIssueDialogDetailsItemIncludeChildren, updateIssueDialogItems } from './commands/items';
 import { loadIssueDialogItems, loadMoreIssueDialogDependants, reloadIssueDialogItems } from './commands/load';
@@ -1241,6 +1245,158 @@ describe('issueDialogDetails.store', () => {
             await markIssueDialogInProgressAsReady();
 
             expect(mockStartMarkAsReadyTask).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('check filter', () => {
+        const item1 = new ContentId('item-1');
+        const deps = Array.from({ length: 40 }, (_, index) => new ContentId(`dep-${index}`));
+        const toStrings = (items: { getId(): string }[]): string[] => items.map((item) => item.getId());
+
+        async function openWithChecks(checks: Parameters<typeof createResolveResult>[0]): Promise<void> {
+            mockResolvePublishDependencies.mockResolvedValue(createResolveResult({ dependants: deps, ...checks }));
+            mockFetchContentSummaries.mockImplementation((contentIds: ContentId[]) =>
+                contentIds.map((id) => createMockContent(id.toString())),
+            );
+
+            await openListBackedIssueDetails(createMockIssue('issue-1', [item1]));
+            await flushPromises();
+        }
+
+        it('should list only the items failing the check, and all of them again on a second toggle', async () => {
+            await openWithChecks({ invalid: [item1, deps[1]], inProgress: [deps[2]] });
+
+            toggleIssueDialogCheckFilter('inProgress');
+
+            expect($issueDialogDetailsShownItems.get()).toEqual([]);
+            expect(toStrings($issueDialogDetailsShownDependants.get())).toEqual(['dep-2']);
+
+            toggleIssueDialogCheckFilter('invalid');
+
+            expect(toStrings($issueDialogDetailsShownItems.get())).toEqual(['item-1']);
+            expect(toStrings($issueDialogDetailsShownDependants.get())).toEqual(['dep-1']);
+
+            toggleIssueDialogCheckFilter('invalid');
+
+            expect($issueDialogDetails.get().checkFilter).toBeUndefined();
+            expect($issueDialogDetailsShownItems.get()).toHaveLength(1);
+            expect($issueDialogDetailsShownDependants.get()).toHaveLength(36);
+        });
+
+        it('should show the dependencies only once one of them fails the check', async () => {
+            await openWithChecks({ invalid: [item1] });
+
+            toggleIssueDialogCheckFilter('invalid');
+
+            expect($hasIssueDialogDetailsDependants.get()).toBe(false);
+            expect($issueDialogDetailsHasExcludedDependants.get()).toBe(false);
+        });
+
+        it('should fetch what the loaded window does not have', async () => {
+            await openWithChecks({ inProgress: deps.slice(34) });
+            mockFetchContentSummaries.mockClear();
+
+            toggleIssueDialogCheckFilter('inProgress');
+
+            expect(toStrings($issueDialogDetailsShownDependants.get())).toEqual(['dep-34', 'dep-35']);
+
+            await flushPromises();
+
+            expect(mockFetchContentSummaries).toHaveBeenCalledTimes(1);
+            expect($issueDialogDetailsShownDependants.get()).toHaveLength(6);
+            expect($issueDialogDetailsHasMoreDependants.get()).toBe(false);
+        });
+
+        it('should load the filtered list a window at a time', async () => {
+            await openWithChecks({ inProgress: deps });
+
+            toggleIssueDialogCheckFilter('inProgress');
+
+            expect($issueDialogDetailsShownDependants.get()).toHaveLength(36);
+            expect($issueDialogDetailsHasMoreDependants.get()).toBe(true);
+
+            await loadMoreIssueDialogDependants();
+
+            expect($issueDialogDetailsShownDependants.get()).toHaveLength(40);
+            expect($issueDialogDetailsHasMoreDependants.get()).toBe(false);
+            expect($issueDialogDetails.get().dependants).toHaveLength(36);
+        });
+
+        it('should count in "All" the dependencies of the filter only', async () => {
+            await openWithChecks({ inProgress: [deps[0], deps[39]], required: [deps[0]] });
+
+            toggleIssueDialogCheckFilter('inProgress');
+
+            expect($issueDialogDetailsDependantsSelection.get()).toMatchObject({ count: 2, selectionType: 'all' });
+            expect($issueDialogDetailsDependantsSelection.get().selectableIds).toEqual([deps[39]]);
+        });
+
+        it('should keep the filter over a resolve, with what fails the check by then', async () => {
+            await openWithChecks({ inProgress: [deps[0], deps[39]] });
+            toggleIssueDialogCheckFilter('inProgress');
+            await flushPromises();
+
+            mockResolvePublishDependencies.mockResolvedValue(
+                createResolveResult({ dependants: deps, inProgress: [deps[39]] }),
+            );
+            await reloadIssueDialogItems();
+
+            expect($issueDialogDetails.get().checkFilter).toBe('inProgress');
+            expect(toStrings($issueDialogDetailsShownDependants.get())).toEqual(['dep-39']);
+        });
+
+        it('should end the filter when a resolve tells nothing fails its check', async () => {
+            await openWithChecks({ inProgress: [deps[0]] });
+            toggleIssueDialogCheckFilter('inProgress');
+
+            mockResolvePublishDependencies.mockResolvedValue(createResolveResult({ dependants: deps }));
+            await reloadIssueDialogItems();
+
+            expect($issueDialogDetails.get()).toMatchObject({
+                checkFilter: undefined,
+                filtered: [],
+                filteredWindow: 0,
+            });
+            expect($issueDialogDetailsShownDependants.get()).toHaveLength(36);
+        });
+
+        it('should end the filter when the request is closed', async () => {
+            await openWithChecks({ inProgress: [deps[0]] });
+            toggleIssueDialogCheckFilter('inProgress');
+
+            mockUpdateIssue.mockImplementation(({ id }) =>
+                okAsync({ ...createMockIssue(id, [item1]), getIssueStatus: () => IssueStatus.CLOSED }),
+            );
+            await updateIssueDialogStatus(IssueStatus.CLOSED);
+
+            expect($issueDialogDetails.get().checkFilter).toBeUndefined();
+        });
+
+        it('should not toggle while the items are being resolved', async () => {
+            await openWithChecks({ inProgress: [deps[0]] });
+            $issueDialogDetails.setKey('itemsLoading', true);
+
+            toggleIssueDialogCheckFilter('inProgress');
+
+            expect($issueDialogDetails.get().checkFilter).toBeUndefined();
+        });
+
+        it('should not wait for the window of a filter that changed, and should drop its answer', async () => {
+            await openWithChecks({ inProgress: deps.slice(36), invalid: [deps[38]] });
+            const pending = createDeferredPromise<ReturnType<typeof createMockContent>[]>();
+            mockFetchContentSummaries.mockReturnValueOnce(pending.promise);
+
+            toggleIssueDialogCheckFilter('inProgress');
+            toggleIssueDialogCheckFilter('invalid');
+            await flushPromises();
+
+            expect(toStrings($issueDialogDetailsShownDependants.get())).toEqual(['dep-38']);
+
+            pending.resolve(deps.slice(36).map((id) => createMockContent(id.toString())));
+            await flushPromises();
+
+            expect(toStrings($issueDialogDetailsShownDependants.get())).toEqual(['dep-38']);
+            expect($issueDialogDetails.get().filteredWindow).toBe(1);
         });
     });
 

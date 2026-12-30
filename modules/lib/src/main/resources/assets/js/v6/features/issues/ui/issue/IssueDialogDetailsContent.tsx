@@ -29,8 +29,11 @@ import {
     $isIssueDialogDetailsSelectionSynced,
     $issueDialogDetails,
     $issueDialogDetailsDependantsSelection,
+    $hasIssueDialogDetailsDependants,
     $issueDialogDetailsHasExcludedDependants,
     $issueDialogDetailsHasMoreDependants,
+    $issueDialogDetailsShownDependants,
+    $issueDialogDetailsShownItems,
     $showIssueDialogDetailsExcludedDependants,
 } from '../../model/issueDialogDetails.store';
 import {
@@ -57,7 +60,6 @@ import {
     toggleIssueDialogDetailsShowExcludedDependants,
 } from '../../model/commands/selection';
 import { useItemsWithUnpublishedChildren } from '../../../../entities/content';
-import { filterShownDependants } from '../../../../shared/lib/cms/content/dependantsSelection';
 import { type PublishBlocker, resolvePublishBlockers } from '../../../../shared/lib/cms/content/publishChecks';
 import { createDebounce } from '../../../../shared/lib/timing/createDebounce';
 import { ContentRow, SplitList } from '../../../shared/lists';
@@ -175,7 +177,6 @@ export const IssueDialogDetailsContent = (): ReactElement => {
         itemsError,
         items,
         excludeChildrenIds,
-        dependants,
         dependantIds,
         excludedDependantIds,
         requiredDependantIds,
@@ -184,7 +185,6 @@ export const IssueDialogDetailsContent = (): ReactElement => {
         notPublishableIds,
         publishableIds,
         rowChecks,
-        appliedExcludedDependantIds,
         publishing,
         publishTaskId,
     } = useStore($issueDialogDetails, {
@@ -205,7 +205,6 @@ export const IssueDialogDetailsContent = (): ReactElement => {
             'itemsError',
             'items',
             'excludeChildrenIds',
-            'dependants',
             'dependantIds',
             'excludedDependantIds',
             'requiredDependantIds',
@@ -214,7 +213,6 @@ export const IssueDialogDetailsContent = (): ReactElement => {
             'notPublishableIds',
             'publishableIds',
             'rowChecks',
-            'appliedExcludedDependantIds',
             'publishing',
             'publishTaskId',
         ],
@@ -226,6 +224,9 @@ export const IssueDialogDetailsContent = (): ReactElement => {
     // The status column says more than the badge on the icon, which shows only where it is left out.
     const { md: isStatusColumnShown } = useBreakpoints();
     const canPublish = useStore($canIssueDialogDetailsPublish);
+    const shownItems = useStore($issueDialogDetailsShownItems);
+    const shownDependants = useStore($issueDialogDetailsShownDependants);
+    const hasDependants = useStore($hasIssueDialogDetailsDependants);
     const hasMoreDependants = useStore($issueDialogDetailsHasMoreDependants);
     const hasExcludedDependants = useStore($issueDialogDetailsHasExcludedDependants);
     const showExcludedDependants = useStore($showIssueDialogDetailsExcludedDependants);
@@ -357,10 +358,6 @@ export const IssueDialogDetailsContent = (): ReactElement => {
     const excludeChildrenSet = useMemo(
         () => new Set(excludeChildrenIds.map((id) => id.toString())),
         [excludeChildrenIds],
-    );
-    const visibleDependants = useMemo(
-        () => filterShownDependants(dependants, appliedExcludedDependantIds, showExcludedDependants),
-        [appliedExcludedDependantIds, dependants, showExcludedDependants],
     );
     const itemsWithUnpublishedChildren = useItemsWithUnpublishedChildren(items);
 
@@ -739,7 +736,7 @@ export const IssueDialogDetailsContent = (): ReactElement => {
                                 <div className="pb-1.5 mt-2.5 flex flex-col gap-7.5">
                                     <SplitList>
                                         <SplitList.Primary
-                                            items={items}
+                                            items={shownItems}
                                             getItemId={(item) => item.getId()}
                                             disabled={isItemsDisabled || itemsLoading}
                                             renderRow={(item) => (
@@ -761,8 +758,8 @@ export const IssueDialogDetailsContent = (): ReactElement => {
                                         />
                                         {/* The status column is for what can be published from here: an open request. */}
                                         <PublicationDependants
-                                            items={visibleDependants}
-                                            hasDependencies={dependantIds.length > 0}
+                                            items={shownDependants}
+                                            hasDependencies={hasDependants}
                                             excludedIds={excludedDependantIds}
                                             requiredIds={requiredDependantIds}
                                             selection={dependantsSelection}
