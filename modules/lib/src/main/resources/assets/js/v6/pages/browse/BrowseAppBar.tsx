@@ -78,11 +78,14 @@ export const BrowseAppBar = (): ReactElement => {
                 className={cn(
                     'data-[active=true]:text-main active:text-main relative z-20 size-9 shrink-0 p-0 active:bg-transparent data-[active=true]:bg-transparent sm:hidden',
                     !hasMultipleProjects && 'max-sm:mr-auto',
+                    isMobileSidebarOpen && 'invisible',
                 )}
                 size="md"
                 aria-label={sidebarLabel}
                 aria-controls={BROWSE_SIDEBAR_ID}
                 aria-expanded={isSidebarOpen}
+                aria-hidden={isMobileSidebarOpen || undefined}
+                tabIndex={isMobileSidebarOpen ? -1 : undefined}
                 pressed={isSidebarOpen}
                 onPressedChange={setBrowseSidebarOpen}
             >
