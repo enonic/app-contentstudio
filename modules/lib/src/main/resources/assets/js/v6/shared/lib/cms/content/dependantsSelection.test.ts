@@ -4,6 +4,7 @@ import {
     calcDependantsSelection,
     filterShownDependantIds,
     filterShownDependants,
+    findUnreachedIds,
     hasHideableExcludedDependants,
     nextDependantExclusions,
     pruneExcludedDependantIds,
@@ -180,6 +181,16 @@ describe('dependantsSelection', () => {
             const next = filterShownDependants([summary('a'), summary('b')], ids('b'), false);
 
             expect(next.map((item) => item.getContentId().toString())).toEqual(['a']);
+        });
+    });
+
+    describe('findUnreachedIds', () => {
+        it('finds the dependants that are neither reached nor unticked', () => {
+            expect(toStrings(findUnreachedIds(ids('a', 'b', 'c'), ids('a'), ids('b')))).toEqual(['c']);
+        });
+
+        it('finds nothing when every dependant is reached', () => {
+            expect(findUnreachedIds(ids('a', 'b'), ids('a', 'b'), [])).toEqual([]);
         });
     });
 });

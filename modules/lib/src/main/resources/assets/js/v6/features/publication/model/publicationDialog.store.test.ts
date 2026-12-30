@@ -4,22 +4,25 @@ import type { ContentSummary } from '../../../../app/content/ContentSummary';
 import {
     $hasPublicationExcludedDependants,
     $hasPublicationFailedChecks,
-    $isPublicationInProgressExcludable,
     $isPublicationNextAllowed,
     $isPublicationPublishNowAllowed,
     $isPublicationPublishNowShown,
     $isPublicationSchedulable,
+    $hasMorePublicationDependants,
     $hasMorePublicationDescendants,
+    $hasPublicationDependants,
     $publicationDependantsSelection,
     $publicationPrimaryRows,
     $publicationCapability,
     $publicationCheckCounts,
     $publicationDialog,
+    $publicationExcludableCounts,
     $publicationPublishableCount,
     $publicationReadyCount,
     $publicationShownDependants,
     getPublicationExcludableIds,
     getPublicationExcludedIds,
+    getPublicationFilteredIds,
     getPublicationIncludedItems,
     getPublicationItemBlockers,
     getPublicationRowlessItemIds,
@@ -98,31 +101,40 @@ describe('publication dialog store', () => {
         });
     });
 
-    describe('$isPublicationInProgressExcludable', () => {
-        it('should be true when every in progress item is a dependency that can be unticked', () => {
+    describe('$publicationExcludableCounts', () => {
+        const inProgressCount = (): number => $publicationExcludableCounts.get().inProgress;
+
+        it('should count every in progress item when all are dependencies that can be unticked', () => {
             $publicationDialog.setKey('inProgressIds', toIds('a', 'c'));
 
-            expect($isPublicationInProgressExcludable.get()).toBe(true);
+            expect(inProgressCount()).toBe(2);
         });
 
-        it('should be true when only some of them can be unticked', () => {
+        it('should leave out the main items and the required dependencies', () => {
             $publicationDialog.setKey('inProgressIds', toIds('a', 'main'));
-            expect($isPublicationInProgressExcludable.get()).toBe(true);
+            expect(inProgressCount()).toBe(1);
 
             $publicationDialog.setKey('inProgressIds', toIds('a', 'b'));
             $publicationDialog.setKey('requiredDependantIds', toIds('a'));
-            expect($isPublicationInProgressExcludable.get()).toBe(true);
+            expect(inProgressCount()).toBe(1);
         });
 
-        it('should be false when none of them can be: main items and required dependencies', () => {
+        it('should count none when no item of the check can be unticked', () => {
             $publicationDialog.setKey('inProgressIds', toIds('a', 'main'));
             $publicationDialog.setKey('requiredDependantIds', toIds('a'));
 
-            expect($isPublicationInProgressExcludable.get()).toBe(false);
+            expect(inProgressCount()).toBe(0);
         });
 
-        it('should be false when nothing is in progress', () => {
-            expect($isPublicationInProgressExcludable.get()).toBe(false);
+        it('should count each check on its own', () => {
+            $publicationDialog.set({
+                ...$publicationDialog.get(),
+                inProgressIds: toIds('a'),
+                invalidIds: toIds('b', 'c'),
+                notPublishableIds: toIds('main'),
+            });
+
+            expect($publicationExcludableCounts.get()).toEqual({ inProgress: 1, invalid: 2, notPublishable: 0 });
         });
     });
 
@@ -544,6 +556,93 @@ describe('publication dialog store', () => {
 
             expect(rows()).toEqual(['item:a', 'descendant:a1']);
             expect($hasMorePublicationDescendants.get()).toBe(true);
+        });
+    });
+
+    describe('with a filter', () => {
+        const rows = (): string[] =>
+            $publicationPrimaryRows.get().map(({ kind, content }) => `${kind}:${content.getId()}`);
+
+        // In progress: the item `b`, the descendant `a2` and the dependencies `d` and `e`, the
+        // last one not loaded yet.
+        beforeEach(() => {
+            $publicationDialog.set({
+                ...INITIAL_PUBLICATION_DIALOG_STATE,
+                tree: true,
+                items: toItems('a', 'b'),
+                descendants: toItems('a1', 'a2', 'b1'),
+                descendantIds: toIds('a1', 'a2', 'b1'),
+                descendantIdsByRoot: new Map([
+                    ['a', toIds('a1', 'a2')],
+                    ['b', toIds('b1')],
+                ]),
+                descendantWindow: 3,
+                dependants: toItems('c', 'd', 'e'),
+                dependantIds: toIds('c', 'd', 'e'),
+                dependantWindow: 3,
+                inProgressIds: toIds('b', 'a2', 'd', 'e'),
+                checkFilter: 'inProgress',
+                filtered: toItems('a2', 'd'),
+                filteredWindow: 2,
+            });
+        });
+
+        it('should list the descendants and dependencies failing the check, in their order', () => {
+            expect(getPublicationFilteredIds($publicationDialog.get()).map(String)).toEqual(['a2', 'd', 'e']);
+        });
+
+        it('should list none without a filter', () => {
+            $publicationDialog.setKey('checkFilter', undefined);
+
+            expect(getPublicationFilteredIds($publicationDialog.get())).toEqual([]);
+        });
+
+        it('should keep the items and descendants failing the check in the main list', () => {
+            expect(rows()).toEqual(['descendant:a2', 'item:b']);
+        });
+
+        it('should stop the main list at the first of them that is not loaded', () => {
+            $publicationDialog.set({ ...$publicationDialog.get(), filtered: [], filteredWindow: 0 });
+
+            expect(rows()).toEqual([]);
+            expect($hasMorePublicationDescendants.get()).toBe(true);
+        });
+
+        it('should keep the loaded dependencies failing the check', () => {
+            expect(shownIds()).toEqual(['d']);
+            expect($hasPublicationDependants.get()).toBe(true);
+        });
+
+        it('should not show the dependencies before one failing the check is loaded', () => {
+            $publicationDialog.set({ ...$publicationDialog.get(), filtered: toItems('a2'), filteredWindow: 1 });
+
+            expect($hasPublicationDependants.get()).toBe(false);
+        });
+
+        it('should tell there is more until the last dependency failing the check is loaded', () => {
+            expect($hasMorePublicationDescendants.get()).toBe(false);
+            expect($hasMorePublicationDependants.get()).toBe(true);
+
+            $publicationDialog.set({
+                ...$publicationDialog.get(),
+                filtered: toItems('a2', 'd', 'e'),
+                filteredWindow: 3,
+            });
+
+            expect($hasMorePublicationDependants.get()).toBe(false);
+        });
+
+        it('should count in "All (N)" the dependencies failing the check, loaded or not', () => {
+            const selection = $publicationDependantsSelection.get();
+
+            expect(selection.count).toBe(2);
+            expect(selection.selectableIds.map(String)).toEqual(['d', 'e']);
+        });
+
+        it('should not offer to hide the excluded', () => {
+            $publicationDialog.setKey('appliedExcludedDependantIds', toIds('c'));
+
+            expect($hasPublicationExcludedDependants.get()).toBe(false);
         });
     });
 

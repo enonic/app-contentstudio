@@ -16,11 +16,13 @@ import {
     loadPublicationDialogDataDebounced,
 } from './load';
 
-const { mockResolvePublishDependencies, mockFindIdsByParents, mockFetchContentSummaries } = vi.hoisted(() => ({
-    mockResolvePublishDependencies: vi.fn(),
-    mockFindIdsByParents: vi.fn(),
-    mockFetchContentSummaries: vi.fn(),
-}));
+const { mockResolvePublishDependencies, mockFindIdsByParents, mockFetchContentSummaries, mockJoinMarkAsReadyTask } =
+    vi.hoisted(() => ({
+        mockJoinMarkAsReadyTask: vi.fn(),
+        mockResolvePublishDependencies: vi.fn(),
+        mockFindIdsByParents: vi.fn(),
+        mockFetchContentSummaries: vi.fn(),
+    }));
 
 vi.mock('../../../../entities/content/api/publish.api', () => ({
     resolvePublishDependencies: mockResolvePublishDependencies,
@@ -29,6 +31,12 @@ vi.mock('../../../../entities/content/api/publish.api', () => ({
 
 vi.mock('../../../../entities/content', () => ({
     fetchContentSummaries: mockFetchContentSummaries,
+}));
+
+vi.mock('../../../shared/publication/markAsReadyTask', () => ({ joinMarkAsReadyTask: mockJoinMarkAsReadyTask }));
+
+vi.mock('../../../../../app/settings/data/project/ProjectHelper', () => ({
+    ProjectHelper: { canRequestPublish: () => true },
 }));
 
 // Online when its id starts with "online".
@@ -107,6 +115,7 @@ const exclude = (applied: ContentId[], staged: ContentId[] = applied): void => {
 describe('publication dialog load commands', () => {
     beforeEach(() => {
         mockResolvePublishDependencies.mockReset();
+        mockJoinMarkAsReadyTask.mockReset();
         mockFetchContentSummaries.mockReset();
         mockFetchContentSummaries.mockImplementation((ids: ContentId[]) => Promise.resolve(toItems(ids)));
         mockFindIdsByParents.mockReset();
@@ -334,6 +343,40 @@ describe('publication dialog load commands', () => {
             await loadPublicationDialogData();
 
             expect($publicationDialog.get().requiredDependantIds).toEqual([ids[1]]);
+        });
+
+        it('should wait for a running task that marks the in progress items, and load again at its end', async () => {
+            const ids = createIds(2);
+            mockResolvePublishDependencies.mockReturnValue(okAsync(createResolved(ids, [], [ids[0]])));
+            mockJoinMarkAsReadyTask.mockReturnValue('task-1');
+
+            await loadPublicationDialogData();
+
+            expect(mockJoinMarkAsReadyTask.mock.calls[0][0]).toEqual([ids[0]]);
+            expect($publicationDialog.get()).toMatchObject({
+                loading: true,
+                markingAsReady: true,
+                markAsReadyTaskId: 'task-1',
+            });
+
+            mockResolvePublishDependencies.mockClear();
+            mockJoinMarkAsReadyTask.mockReturnValue(undefined);
+            mockJoinMarkAsReadyTask.mock.calls[0][1]();
+
+            expect($publicationDialog.get().markingAsReady).toBe(false);
+            expect(mockResolvePublishDependencies).toHaveBeenCalled();
+        });
+
+        it('should leave the dialog alone when the task ends after it was closed', async () => {
+            mockResolved(createIds(1));
+            mockJoinMarkAsReadyTask.mockReturnValue('task-1');
+            await loadPublicationDialogData();
+            $publicationDialog.set({ ...INITIAL_PUBLICATION_DIALOG_STATE });
+            mockResolvePublishDependencies.mockClear();
+
+            mockJoinMarkAsReadyTask.mock.calls[0][1]();
+
+            expect(mockResolvePublishDependencies).not.toHaveBeenCalled();
         });
 
         it('should store which items are in progress, from the answer for the applied selection', async () => {
@@ -815,6 +858,15 @@ describe('publication dialog load commands', () => {
 
             expect(mockResolvePublishDependencies).toHaveBeenCalledOnce();
         });
+
+        it('should not load while the items are marked as ready', () => {
+            $publicationDialog.setKey('markingAsReady', true);
+
+            loadPublicationDialogDataDebounced();
+            vi.advanceTimersByTime(200);
+
+            expect(mockResolvePublishDependencies).not.toHaveBeenCalled();
+        });
     });
 
     describe('loadMorePublicationDependants', () => {
@@ -978,6 +1030,16 @@ describe('publication dialog load commands', () => {
             expect($publicationDialog.get().failed).toBe(true);
         });
 
+        it('should list the descendants failing the check of a filter before the dependencies', async () => {
+            mockResolvePublishDependencies.mockReturnValue(okAsync(createResolved([d0, d1, d2], [], [d0, d2])));
+            mockFindIdsByParents.mockReturnValue(okAsync(new Map([['a', [d2]]])));
+            $publicationDialog.setKey('checkFilter', 'inProgress');
+
+            await loadPublicationDialogData();
+
+            expect($publicationDialog.get().filtered.map((item) => item.getId())).toEqual(['d2', 'd0']);
+        });
+
         it('should load the next window of descendants', async () => {
             const all = createIds(40);
             mockResolved(all);
@@ -991,6 +1053,79 @@ describe('publication dialog load commands', () => {
             expect(state.descendantWindow).toBe(40);
             expect(state.descendants).toHaveLength(40);
             expect(state.dependants).toHaveLength(0);
+        });
+    });
+
+    describe('with a filter', () => {
+        const ids = createIds(40);
+        const filteredIds = (): string[] => $publicationDialog.get().filtered.map((item) => item.getId());
+
+        // Every dependency but the first two is in progress.
+        beforeEach(() => {
+            mockResolvePublishDependencies.mockReturnValue(okAsync(createResolved(ids, [], ids.slice(2))));
+            $publicationDialog.setKey('checkFilter', 'inProgress');
+        });
+
+        it('should keep it and load the first window of what it lists', async () => {
+            await loadPublicationDialogData();
+
+            const state = $publicationDialog.get();
+            expect(state.checkFilter).toBe('inProgress');
+            expect(state.filteredWindow).toBe(36);
+            expect(filteredIds()).toEqual(ids.slice(2, 38).map(String));
+            expect($hasMorePublicationDependants.get()).toBe(true);
+        });
+
+        it('should load the next window of what it lists, and leave the other lists', async () => {
+            await loadPublicationDialogData();
+
+            await loadMorePublicationDependants();
+
+            const state = $publicationDialog.get();
+            expect(filteredIds()).toEqual(ids.slice(2).map(String));
+            expect(state.dependants).toHaveLength(36);
+            expect($hasMorePublicationDependants.get()).toBe(false);
+        });
+
+        it('should load nothing for it without a filter', async () => {
+            $publicationDialog.setKey('checkFilter', undefined);
+
+            await loadPublicationDialogData();
+
+            expect($publicationDialog.get().filtered).toEqual([]);
+            expect(mockFetchContentSummaries).toHaveBeenCalledTimes(1);
+        });
+
+        it('should drop it when nothing fails its check any more', async () => {
+            $publicationDialog.set({ ...$publicationDialog.get(), filtered: toItems([ids[2]]), filteredWindow: 1 });
+            mockResolved(ids);
+
+            await loadPublicationDialogData();
+
+            const state = $publicationDialog.get();
+            expect(state.checkFilter).toBeUndefined();
+            expect(state.filtered).toEqual([]);
+            expect(state.filteredWindow).toBe(0);
+        });
+
+        it('should drop it when its check counts nothing for a user who can only request', async () => {
+            const notPublishableIds = [new ContentId('a'), ids[0]];
+            mockResolvePublishDependencies.mockReturnValue(okAsync(createResolved(ids, [], [], [], notPublishableIds)));
+            $publicationDialog.setKey('checkFilter', 'notPublishable');
+
+            await loadPublicationDialogData();
+
+            expect($publicationDialog.get().checkFilter).toBeUndefined();
+        });
+
+        it('should fail the load when what it lists cannot be loaded', async () => {
+            mockFetchContentSummaries.mockImplementation((asked: ContentId[]) =>
+                Promise.resolve(asked[0].equals(ids[0]) ? toItems(asked) : []),
+            );
+
+            await loadPublicationDialogData();
+
+            expect($publicationDialog.get().failed).toBe(true);
         });
     });
 });

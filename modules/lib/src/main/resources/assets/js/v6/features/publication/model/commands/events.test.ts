@@ -11,16 +11,25 @@ import {
     removePublicationContents,
 } from './events';
 
-const { mockLoadDebounced, mockClose, mockSessionId, mockFetchContentSummaries, mockResolvePublishDependencies } =
-    vi.hoisted(() => ({
-        mockLoadDebounced: vi.fn(),
-        mockClose: vi.fn(),
-        mockSessionId: vi.fn(),
-        mockFetchContentSummaries: vi.fn(),
-        mockResolvePublishDependencies: vi.fn(),
-    }));
+const {
+    mockLoadDebounced,
+    mockIsMarkAsReadyEcho,
+    mockClose,
+    mockSessionId,
+    mockFetchContentSummaries,
+    mockResolvePublishDependencies,
+} = vi.hoisted(() => ({
+    mockLoadDebounced: vi.fn(),
+    mockIsMarkAsReadyEcho: vi.fn(),
+    mockClose: vi.fn(),
+    mockSessionId: vi.fn(),
+    mockFetchContentSummaries: vi.fn(),
+    mockResolvePublishDependencies: vi.fn(),
+}));
 
 vi.mock('./load', () => ({ loadPublicationDialogDataDebounced: mockLoadDebounced }));
+
+vi.mock('../../../shared/publication/markAsReadyTask', () => ({ isMarkAsReadyEcho: mockIsMarkAsReadyEcho }));
 
 vi.mock('./open', () => ({
     closePublicationDialog: mockClose,
@@ -67,6 +76,8 @@ const rowChecks = (): Record<string, string[]> => {
 describe('publication dialog events commands', () => {
     beforeEach(() => {
         mockLoadDebounced.mockReset();
+        mockIsMarkAsReadyEcho.mockReset();
+        mockIsMarkAsReadyEcho.mockReturnValue(false);
         mockClose.mockReset();
         mockSessionId.mockReset();
         mockSessionId.mockReturnValue(1);
@@ -92,6 +103,18 @@ describe('publication dialog events commands', () => {
 
             expect(itemNames()).toEqual(['a', 'b2']);
             expect(mockLoadDebounced).toHaveBeenCalledOnce();
+        });
+
+        it('should take the new version and not load for what the mark as ready task just did', () => {
+            $publicationDialog.setKey('markAsReadyTaskId', 'task-1');
+            mockIsMarkAsReadyEcho.mockReturnValue(true);
+
+            applyPublicationContentChanges([createItem('b', 'b2'), createItem('d1')]);
+
+            expect(mockIsMarkAsReadyEcho.mock.calls[0][0]).toBe('task-1');
+            expect(mockIsMarkAsReadyEcho.mock.calls[0][1].map(String)).toEqual(['b', 'd1']);
+            expect(itemNames()).toEqual(['a', 'b2']);
+            expect(mockLoadDebounced).not.toHaveBeenCalled();
         });
 
         it('should load again when a dependency changed, loaded or not', () => {

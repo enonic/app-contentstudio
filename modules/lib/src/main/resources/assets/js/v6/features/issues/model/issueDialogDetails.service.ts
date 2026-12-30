@@ -27,14 +27,12 @@ import {
 } from '../../../shared/socket/socket.store';
 import { fetchIssue } from '../../../entities/issue/api/issues.api';
 import { $issueDialog, closeIssueDialog } from './issueDialog.store';
-import {
-    $issueDialogDetails,
-    applyUpdatedIssue,
-    loadIssueDialogComments,
-    loadIssueDialogItems,
-    resetIssueDialogDetails,
-    type IssueAssignees,
-} from './issueDialogDetails.store';
+import { $issueDialogDetails } from './issueDialogDetails.store';
+import { loadIssueDialogComments } from './commands/comments';
+import { resetIssueDialogDetails } from './commands/issue';
+import { isMarkAsReadyEcho } from '../../shared/publication/markAsReadyTask';
+import { loadIssueDialogItems } from './commands/load';
+import { applyUpdatedIssue, type IssueAssignees } from './commands/save';
 
 import type { Issue } from '../../../../app/issue/Issue';
 import type { PublishRequest } from '../../../../app/issue/PublishRequest';
@@ -263,6 +261,11 @@ export const start = (): void => {
         $contentUpdated.subscribe(
             onIssueDialogDetailsSocketEvent((event) => {
                 const { updatedMain, updatedDependants } = patchTrackedIssueDialogItems(event.data);
+                const changedIds = event.data.map((item) => item.getContentId());
+                // The resolve at the end of the task that marked them as ready answered for these already.
+                if (isMarkAsReadyEcho($issueDialogDetails.get().markAsReadyTaskId, changedIds)) {
+                    return;
+                }
                 if (updatedMain || updatedDependants) {
                     reloadIssueDialogItemsForCurrentIssue();
                 }

@@ -57,8 +57,8 @@ describe('findIdsByParents', () => {
 });
 
 describe('markAsReady', () => {
-    it('should POST content ids to the markAsReady endpoint and resolve to void', async () => {
-        mockFetch.mockResolvedValue(jsonResponse({}));
+    it('should POST content ids to the markAsReady endpoint and resolve to the task id', async () => {
+        mockFetch.mockResolvedValue(jsonResponse({ taskId: 't-1' }));
 
         const result = await markAsReady([contentId('a'), contentId('b')]);
 
@@ -69,15 +69,15 @@ describe('markAsReady', () => {
             body: JSON.stringify({ contentIds: ['a', 'b'] }),
         });
         expect(result.isOk()).toBe(true);
-        expect(result._unsafeUnwrap()).toBeUndefined();
+        expect(result._unsafeUnwrap()).toBe('t-1');
     });
 
-    it('should short-circuit without fetching for empty input', async () => {
+    it('should return an AppError without fetching for empty input', async () => {
         const result = await markAsReady([]);
 
         expect(mockFetch).not.toHaveBeenCalled();
-        expect(result.isOk()).toBe(true);
-        expect(result._unsafeUnwrap()).toBeUndefined();
+        expect(result.isErr()).toBe(true);
+        expect(result._unsafeUnwrapErr()).toBeInstanceOf(AppError);
     });
 
     it('should return an AppError for non-ok responses', async () => {

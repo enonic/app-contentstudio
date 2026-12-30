@@ -1,17 +1,16 @@
-// What stands in the way of publishing an item, on its row in the first step of the
-// publication dialog: an icon and a word, "Ready" when nothing does. With several blockers,
-// an icon for each and how many they are; the tooltip names them.
-// ? Could be shared later. Only this step uses it, so it stays a part of this dialog.
+// What stands in the way of publishing an item, on its row in a list of items to publish:
+// an icon and a word, "Ready" when nothing does. With several blockers, an icon for each
+// and how many they are; the tooltip names them.
 
 import { Tooltip } from '@enonic/ui';
 import { type ReactElement } from 'react';
+import type { PublishBlocker } from '../../../../shared/lib/cms/content/publishChecks';
 import { useI18n } from '../../../../shared/lib/hooks/useI18n';
 import { StatusIcon } from '../../../../shared/ui/icons/StatusIcon';
-import { type PublicationItemBlocker } from '../../model/publicationDialog.store';
 
 export type PublicationItemStatusProps = {
     /** In the order they are shown. */
-    blockers: readonly PublicationItemBlocker[];
+    blockers: readonly PublishBlocker[];
 };
 
 const PUBLICATION_ITEM_STATUS_NAME = 'PublicationItemStatus';
@@ -57,4 +56,4 @@ PublicationItemStatus.displayName = PUBLICATION_ITEM_STATUS_NAME;
 // * Internal
 // *
 
-type Status = PublicationItemBlocker | 'ready';
+type Status = PublishBlocker | 'ready';

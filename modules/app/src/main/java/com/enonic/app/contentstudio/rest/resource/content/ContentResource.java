@@ -113,6 +113,7 @@ import com.enonic.app.contentstudio.rest.resource.content.query.ContentQueryWith
 import com.enonic.app.contentstudio.rest.resource.content.task.ApplyPermissionsRunnableTask;
 import com.enonic.app.contentstudio.rest.resource.content.task.DeleteRunnableTask;
 import com.enonic.app.contentstudio.rest.resource.content.task.DuplicateRunnableTask;
+import com.enonic.app.contentstudio.rest.resource.content.task.MarkAsReadyRunnableTask;
 import com.enonic.app.contentstudio.rest.resource.content.task.MoveRunnableTask;
 import com.enonic.app.contentstudio.rest.resource.content.task.PublishRunnableTask;
 import com.enonic.app.contentstudio.rest.resource.content.task.UnpublishRunnableTask;
@@ -712,17 +713,15 @@ public final class ContentResource
 
     @POST
     @Path("markAsReady")
-    public void markAsReady( final MarkAsReadyJson params )
+    public TaskResultJson markAsReady( final MarkAsReadyJson params )
     {
-        params.getContentIds().stream().map( ContentId::from ).filter( contentService::contentExists ).forEach( this::markContentAsReady );
-    }
-
-    private void markContentAsReady( final ContentId contentId )
-    {
-        final UpdateWorkflowParams updateParams =
-            UpdateWorkflowParams.create().contentId( contentId ).editor( edit -> edit.workflow = WorkflowInfo.ready() ).build();
-
-        contentService.updateWorkflow( updateParams );
+        return MarkAsReadyRunnableTask.create()
+            .params( params )
+            .description( "Mark content as ready" )
+            .taskService( taskService )
+            .contentService( contentService )
+            .build()
+            .createTaskResult();
     }
 
     @POST

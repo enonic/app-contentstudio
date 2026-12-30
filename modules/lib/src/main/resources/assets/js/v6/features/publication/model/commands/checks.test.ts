@@ -1,4 +1,3 @@
-import { errAsync, okAsync } from 'neverthrow';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ContentId } from '../../../../../app/content/ContentId';
 import type { ContentSummary } from '../../../../../app/content/ContentSummary';
@@ -11,22 +10,14 @@ import {
     markPublicationInProgressAsReady,
 } from './checks';
 
-const { mockLoad, mockMarkAsReady, mockNotifyInfo, mockNotifyError } = vi.hoisted(() => ({
+const { mockLoad, mockStartMarkAsReadyTask } = vi.hoisted(() => ({
     mockLoad: vi.fn(),
-    mockMarkAsReady: vi.fn(),
-    mockNotifyInfo: vi.fn(),
-    mockNotifyError: vi.fn(),
+    mockStartMarkAsReadyTask: vi.fn(),
 }));
 
 vi.mock('./load', () => ({ loadPublicationDialogData: mockLoad, cancelPublicationDialogLoad: vi.fn() }));
 
-vi.mock('../../../../entities/content/api/publish.api', () => ({ markAsReady: mockMarkAsReady }));
-
-vi.mock('../../../../shared/notifications', () => ({ notifyInfo: mockNotifyInfo, notifyError: mockNotifyError }));
-
-vi.mock('../../../../shared/i18n', () => ({
-    i18n: (key: string, ...args: unknown[]) => [key, ...args].join(' '),
-}));
+vi.mock('../../../shared/publication/markAsReadyTask', () => ({ startMarkAsReadyTask: mockStartMarkAsReadyTask }));
 
 const createItem = (id: string, name: string): ContentSummary =>
     ({ getContentId: () => new ContentId(id), getDisplayName: () => name }) as unknown as ContentSummary;
@@ -37,13 +28,17 @@ const excludedIds = (): string[] => $publicationDialog.get().excludedDependantId
 
 const appliedExcludedIds = (): string[] => $publicationDialog.get().appliedExcludedDependantIds.map(String);
 
+// Ends the task that marks as ready the way the server would.
+const endMarkAsReadyTask = (): void => {
+    const [, params] = mockStartMarkAsReadyTask.mock.calls[0];
+    params.onEnd();
+};
+
 describe('publication dialog checks commands', () => {
     beforeEach(() => {
         mockLoad.mockReset();
-        mockMarkAsReady.mockReset();
-        mockNotifyInfo.mockReset();
-        mockNotifyError.mockReset();
-        mockMarkAsReady.mockReturnValue(okAsync(undefined));
+        mockStartMarkAsReadyTask.mockReset();
+        mockStartMarkAsReadyTask.mockResolvedValue('task-1');
         $publicationDialog.set({
             ...INITIAL_PUBLICATION_DIALOG_STATE,
             open: true,
@@ -177,76 +172,86 @@ describe('publication dialog checks commands', () => {
     });
 
     describe('markPublicationInProgressAsReady', () => {
-        it('should mark the in progress items as ready and load again', async () => {
+        it('should start the task for the in progress items, with the items on screen', async () => {
             $publicationDialog.setKey('inProgressIds', toIds('main', 'd0'));
 
             await markPublicationInProgressAsReady();
 
-            expect(mockMarkAsReady.mock.calls[0][0].map(String)).toEqual(['main', 'd0']);
-            expect(mockNotifyInfo).toHaveBeenCalledWith('notify.item.markedAsReady.multiple 2');
+            const [ids, params] = mockStartMarkAsReadyTask.mock.calls[0];
+            expect(ids.map(String)).toEqual(['main', 'd0']);
+            expect(params.listed.map((item: ContentSummary) => item.getDisplayName())).toEqual(['Main']);
+        });
+
+        it('should show the dialog as loading until the task ends, then load again', async () => {
+            $publicationDialog.setKey('inProgressIds', toIds('d0'));
+
+            await markPublicationInProgressAsReady();
+
+            expect($publicationDialog.get()).toMatchObject({
+                loading: true,
+                markingAsReady: true,
+                markAsReadyTaskId: 'task-1',
+            });
+            expect(mockLoad).not.toHaveBeenCalled();
+
+            endMarkAsReadyTask();
+
+            expect($publicationDialog.get()).toMatchObject({ markingAsReady: false, markAsReadyTaskId: 'task-1' });
             expect(mockLoad).toHaveBeenCalledOnce();
         });
 
-        it('should name the item when it is a single one', async () => {
-            $publicationDialog.setKey('inProgressIds', toIds('main'));
+        it('should show as marking before the server has taken the task', () => {
+            $publicationDialog.setKey('inProgressIds', toIds('d0'));
+
+            void markPublicationInProgressAsReady();
+
+            expect($publicationDialog.get()).toMatchObject({ markingAsReady: true, markAsReadyTaskId: undefined });
+        });
+
+        it('should stop loading when the task cannot be started', async () => {
+            $publicationDialog.setKey('inProgressIds', toIds('d0'));
+            mockStartMarkAsReadyTask.mockResolvedValue(undefined);
 
             await markPublicationInProgressAsReady();
 
-            expect(mockNotifyInfo).toHaveBeenCalledWith('notify.item.markedAsReady Main');
-        });
-
-        it('should show the dialog as loading while the items are marked', async () => {
-            $publicationDialog.setKey('inProgressIds', toIds('d0'));
-
-            const marking = markPublicationInProgressAsReady();
-
-            expect($publicationDialog.get().loading).toBe(true);
-            await marking;
-        });
-
-        it('should tell the failure and stop loading when the items cannot be marked', async () => {
-            $publicationDialog.setKey('inProgressIds', toIds('d0'));
-            mockMarkAsReady.mockReturnValue(errAsync(new Error('boom')));
-
-            await markPublicationInProgressAsReady();
-
-            expect(mockNotifyError).toHaveBeenCalledWith('notify.item.markedAsReady.error 1');
-            expect($publicationDialog.get().loading).toBe(false);
+            expect($publicationDialog.get()).toMatchObject({ loading: false, markingAsReady: false });
             expect(mockLoad).not.toHaveBeenCalled();
         });
 
-        it('should leave the dialog alone when it was closed meanwhile', async () => {
+        it('should leave the dialog alone when it was closed before the task ended', async () => {
             $publicationDialog.setKey('inProgressIds', toIds('d0'));
 
-            const marking = markPublicationInProgressAsReady();
+            await markPublicationInProgressAsReady();
             closePublicationDialog();
-            await marking;
+            endMarkAsReadyTask();
 
-            expect(mockNotifyInfo).not.toHaveBeenCalled();
+            expect($publicationDialog.get().open).toBe(false);
             expect(mockLoad).not.toHaveBeenCalled();
         });
 
-        it('should leave the dialog alone when it was opened again meanwhile', async () => {
+        it('should leave the dialog alone when it was opened again before the task ended', async () => {
             $publicationDialog.setKey('inProgressIds', toIds('d0'));
+
+            await markPublicationInProgressAsReady();
+            closePublicationDialog();
+            openPublicationDialog([createItem('other', 'Other')]);
+            mockLoad.mockReset();
+            endMarkAsReadyTask();
+
+            expect(mockLoad).not.toHaveBeenCalled();
+        });
+
+        it('should leave the dialog alone when it was opened again before a task that cannot be started', async () => {
+            $publicationDialog.setKey('inProgressIds', toIds('d0'));
+            mockStartMarkAsReadyTask.mockResolvedValue(undefined);
 
             const marking = markPublicationInProgressAsReady();
             closePublicationDialog();
             openPublicationDialog([createItem('other', 'Other')]);
-            mockLoad.mockReset();
+            $publicationDialog.setKey('loading', true);
             await marking;
 
-            expect(mockNotifyInfo).not.toHaveBeenCalled();
-            expect(mockLoad).not.toHaveBeenCalled();
-        });
-
-        it('should still load again when the items were replaced by newer versions meanwhile', async () => {
-            $publicationDialog.setKey('inProgressIds', toIds('main'));
-
-            const marking = markPublicationInProgressAsReady();
-            $publicationDialog.setKey('items', [createItem('main', 'Main')]);
-            await marking;
-
-            expect(mockLoad).toHaveBeenCalledOnce();
+            expect($publicationDialog.get().loading).toBe(true);
         });
 
         it('should do nothing while loading or when nothing is in progress', async () => {
@@ -256,7 +261,7 @@ describe('publication dialog checks commands', () => {
             $publicationDialog.setKey('loading', true);
             await markPublicationInProgressAsReady();
 
-            expect(mockMarkAsReady).not.toHaveBeenCalled();
+            expect(mockStartMarkAsReadyTask).not.toHaveBeenCalled();
         });
     });
 });

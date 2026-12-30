@@ -54,7 +54,7 @@ export function patchContentItemsByContentId<T extends TrackedContentItem>(
     };
 }
 
-export function removeContentItemsById<T extends TrackedContentItem>(
+function removeContentItemsById<T extends TrackedContentItem>(
     items: T[],
     idsToRemove: Set<string>,
 ): { items: T[]; changed: boolean } {
