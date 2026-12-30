@@ -1,17 +1,22 @@
 // First step of the publication dialog: the items to publish, their dependencies
 // and their checks. With "Publish tree" the descendants of the items are listed under them.
 
-import { Checkbox, Dialog, GridList } from '@enonic/ui';
+import { Dialog } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
-import { CornerDownRight, LoaderCircle } from 'lucide-react';
-import { Fragment, type ReactElement, useEffect, useRef } from 'react';
+import { type ReactElement, useEffect, useRef } from 'react';
+import type { ContentId } from '../../../../../app/content/ContentId';
 import type { ContentSummary } from '../../../../../app/content/ContentSummary';
 import { useItemsWithUnpublishedChildren } from '../../../../entities/content';
 import { hasContentIdInIds } from '../../../../shared/lib/cms/content/ids';
 import { useBreakpoints } from '../../../../shared/lib/hooks/useBreakpoints';
-import { useI18n } from '../../../../shared/lib/hooks/useI18n';
-import { DependantsSelectAll } from '../../../../shared/ui/dialogs/dependants/DependantsSelectAll';
-import { ContentRow, DependantsSeparator, SplitList } from '../../../shared/lists';
+import { ContentRow, SplitList } from '../../../shared/lists';
+import { PublicationDependantRow } from '../../../shared/publication/items/PublicationDependantRow';
+import { PublicationDependants } from '../../../shared/publication/items/PublicationDependants';
+import { PublicationIncludeChildrenRow } from '../../../shared/publication/items/PublicationIncludeChildrenRow';
+import {
+    PublicationItemStatusCell,
+    PublicationPublishStatusCell,
+} from '../../../shared/publication/items/PublicationItemCells';
 import { setPublicationItemChildrenIncluded, setPublicationItemIncluded } from '../../model/commands/items';
 import { loadMorePublicationDependants, loadMorePublicationDescendants } from '../../model/commands/load';
 import {
@@ -31,9 +36,8 @@ import {
     $publicationShownDependants,
     getPublicationItemBlockers,
     type PublicationDialogStep,
+    type PublicationItemBlocker,
 } from '../../model/publicationDialog.store';
-import { PublicationItemStatus } from '../items/PublicationItemStatus';
-import { PublicationStatusEntry } from '../warnings/PublicationStatusEntry';
 import { PublicationWarnings } from '../warnings/PublicationWarnings';
 
 const PUBLICATION_ITEMS_STEP_NAME = 'PublicationItemsStep';
@@ -83,45 +87,20 @@ export const PublicationItemsStep = (): ReactElement => {
 
     const statusRef = useRef<HTMLDivElement>(null);
 
-    const dependenciesLabel = useI18n('dialog.dependencies');
-    const allExcludedMessage = useI18n('dialog.dependencies.allExcluded');
-
     // A button of the warnings goes while the list loads, and the focus it had with it.
     useEffect(() => {
         if (document.activeElement === document.body) statusRef.current?.focus();
     }, [loading]);
 
-    const hasDependencies = dependantIds.length > 0;
     const isOneItemIncluded = items.length - excludedItemIds.length === 1;
 
-    // The row of a descendant or of a dependency: both are ticked, unticked and checked alike.
-    const renderDependantRow = (item: ContentSummary, variant?: 'detailed'): ReactElement => (
-        <ContentRow
-            key={item.getId()}
-            content={item}
-            id={item.getId()}
-            disabled={loading}
-            layout="mobile-selectable-status-below"
-        >
-            <ContentRow.Checkbox
-                checked={!hasContentIdInIds(item.getContentId(), excludedDependantIds)}
-                onCheckedChange={(checked) => setPublicationDependantIncluded(item.getContentId(), checked)}
-                disabled={loading || hasContentIdInIds(item.getContentId(), requiredDependantIds)}
-            />
-            <ContentRow.Label action="edit" variant={variant} hideStatus={isStatusColumnShown} />
-            <ContentRow.Cell interactive={false} className={ITEM_STATUS_CELL_CLASS_NAME}>
-                <PublicationItemStatus
-                    blockers={getPublicationItemBlockers(item.getContentId(), rowChecks, capability)}
-                />
-            </ContentRow.Cell>
-            <ContentRow.Status className={PUBLISH_STATUS_CELL_CLASS_NAME} />
-        </ContentRow>
-    );
+    const getBlockers = (id: ContentId): PublicationItemBlocker[] =>
+        getPublicationItemBlockers(id, rowChecks, capability);
 
     return (
         <Dialog.StepContent step={STEP}>
             <div ref={statusRef} tabIndex={-1} className={STATUS_AREA_CLASS_NAME}>
-                {loading ? <LoadingEntry /> : <PublicationWarnings />}
+                <PublicationWarnings />
             </div>
 
             <SplitList>
@@ -133,91 +112,58 @@ export const PublicationItemsStep = (): ReactElement => {
                     hasMore={hasMoreDescendants}
                     onEndReached={loadMorePublicationDescendants}
                     renderRow={({ kind, content: item }) => {
-                        if (kind === 'descendant') return renderDependantRow(item, 'detailed');
+                        const id = item.getContentId();
 
-                        const isIncluded = !hasContentIdInIds(item.getContentId(), excludedItemIds);
+                        if (kind === 'item') {
+                            return (
+                                <ItemRow
+                                    key={item.getId()}
+                                    item={item}
+                                    included={!hasContentIdInIds(id, excludedItemIds)}
+                                    locked={isOneItemIncluded}
+                                    loading={loading}
+                                    blockers={getBlockers(id)}
+                                    badgeHidden={isStatusColumnShown}
+                                    childrenOffered={isChildrenOffered(item, tree, itemsWithUnpublishedChildren)}
+                                    childrenIncluded={!hasContentIdInIds(id, excludeChildrenIds)}
+                                />
+                            );
+                        }
 
+                        // A descendant is ticked, unticked and checked as a dependency is.
                         return (
-                            <Fragment key={item.getId()}>
-                                <ContentRow
-                                    content={item}
-                                    id={item.getId()}
-                                    disabled={loading}
-                                    layout="mobile-selectable-status-below"
-                                >
-                                    {/* The last ticked item stays so. */}
-                                    <ContentRow.Checkbox
-                                        checked={isIncluded}
-                                        onCheckedChange={(checked) =>
-                                            setPublicationItemIncluded(item.getContentId(), checked)
-                                        }
-                                        disabled={loading || (isIncluded && isOneItemIncluded)}
-                                    />
-                                    <ContentRow.Label
-                                        action="edit"
-                                        variant="detailed"
-                                        hideStatus={isStatusColumnShown}
-                                    />
-                                    <ContentRow.Cell interactive={false} className={ITEM_STATUS_CELL_CLASS_NAME}>
-                                        <PublicationItemStatus
-                                            blockers={getPublicationItemBlockers(
-                                                item.getContentId(),
-                                                rowChecks,
-                                                capability,
-                                            )}
-                                        />
-                                    </ContentRow.Cell>
-                                    <ContentRow.Status className={PUBLISH_STATUS_CELL_CLASS_NAME} />
-                                </ContentRow>
-
-                                {/* Offered until the lookup says every child is published already. */}
-                                {/* Not with "Publish tree": the children come along by definition. */}
-                                {!tree &&
-                                    item.hasChildren() &&
-                                    (itemsWithUnpublishedChildren?.has(item.getId()) ?? true) && (
-                                        <IncludeChildrenRow
-                                            item={item}
-                                            included={!hasContentIdInIds(item.getContentId(), excludeChildrenIds)}
-                                            disabled={loading || !isIncluded}
-                                        />
-                                    )}
-                            </Fragment>
+                            <PublicationDependantRow
+                                key={item.getId()}
+                                item={item}
+                                included={!hasContentIdInIds(id, excludedDependantIds)}
+                                required={hasContentIdInIds(id, requiredDependantIds)}
+                                disabled={loading}
+                                blockers={getBlockers(id)}
+                                badgeHidden={isStatusColumnShown}
+                                variant="detailed"
+                                onIncludedChange={(included) => setPublicationDependantIncluded(id, included)}
+                            />
                         );
                     }}
                 />
 
                 {/* The toggle is offered once the exclusions are applied; a staged one is never hidden. */}
-                <DependantsSeparator
-                    label={dependenciesLabel}
+                <PublicationDependants
+                    items={shownDependants}
+                    hasDependencies={dependantIds.length > 0}
+                    excludedIds={excludedDependantIds}
+                    requiredIds={requiredDependantIds}
+                    selection={dependantsSelection}
                     hasExcluded={hasExcludedDependants && isSelectionSynced}
                     showExcluded={showExcluded}
+                    loading={loading}
+                    hasMore={hasMoreDependants}
+                    getBlockers={getBlockers}
+                    onIncludedChange={setPublicationDependantIncluded}
+                    onToggleAll={togglePublicationDependantsSelection}
                     onToggleExcluded={togglePublicationShowExcluded}
-                    hidden={!hasDependencies}
-                    disabled={loading}
+                    onEndReached={loadMorePublicationDependants}
                 />
-
-                {hasDependencies && (
-                    <div>
-                        {dependantsSelection.count > 0 && (
-                            <DependantsSelectAll
-                                selection={dependantsSelection}
-                                onToggle={togglePublicationDependantsSelection}
-                                disabled={loading}
-                            />
-                        )}
-
-                        <SplitList.Secondary
-                            items={shownDependants}
-                            getItemId={(item) => item.getId()}
-                            emptyMessage={allExcludedMessage}
-                            disabled={loading}
-                            loading={loading}
-                            hasMore={hasMoreDependants}
-                            onEndReached={loadMorePublicationDependants}
-                            renderRow={(item) => renderDependantRow(item)}
-                        />
-                    </div>
-                )}
             </SplitList>
         </Dialog.StepContent>
     );
@@ -229,59 +175,71 @@ PublicationItemsStep.displayName = PUBLICATION_ITEMS_STEP_NAME;
 // * Internal
 // *
 
-// ? The rows of both lists have the same columns: checkbox, label, status, publish status.
-// ? The last two have one width each, so they line up down the items and the dependencies.
-
 const NO_ITEMS: readonly ContentSummary[] = [];
 
 // Takes the focus when a button in it goes, so it shows no ring of its own.
 const STATUS_AREA_CLASS_NAME = 'sticky -top-2 z-1 -mx-2 -mt-2 px-2 pt-2 pb-5 bg-surface-neutral outline-none';
 
-// Left out where the dialog is as wide as the screen: it has its own width from `md` up.
-const ITEM_STATUS_CELL_CLASS_NAME = 'w-32 shrink-0 max-md:hidden';
-
-// Its text keeps to the end of the row, so a short one leaves no gap there.
-const PUBLISH_STATUS_CELL_CLASS_NAME = 'shrink-0 sm:flex sm:w-40 sm:justify-end';
-
-type IncludeChildrenRowProps = {
+type ItemRowProps = {
+    /** One of the items the dialog was opened with. */
     item: ContentSummary;
+    /** Ticked: it is published. */
     included: boolean;
-    disabled: boolean;
+    /** True when a single item is ticked: that one stays so. */
+    locked: boolean;
+    /** The dependencies are being resolved: nothing can be changed meanwhile. */
+    loading: boolean;
+    /** In the order they are shown. */
+    blockers: readonly PublicationItemBlocker[];
+    /** True where the status column shows: it says more than the badge on the icon, which goes. */
+    badgeHidden: boolean;
+    /** True when "Include child items" shows under the item. */
+    childrenOffered: boolean;
+    /** State of "Include child items". */
+    childrenIncluded: boolean;
 };
 
-// Row under a main item: whether its children come along as dependencies.
-// It starts a step in from the label of the item, past the checkbox.
-function IncludeChildrenRow({ item, included, disabled }: IncludeChildrenRowProps): ReactElement {
-    const label = useI18n('dialog.includeChildren');
+// The row of an item the dialog was opened with, and under it whether its children come along.
+function ItemRow({
+    item,
+    included,
+    locked,
+    loading,
+    blockers,
+    badgeHidden,
+    childrenOffered,
+    childrenIncluded,
+}: ItemRowProps): ReactElement {
+    const id = item.getContentId();
 
     return (
-        <GridList.Row id={`${item.getId()}-children`} disabled={disabled} className="gap-3 px-2.5 -mt-1">
-            <GridList.Cell className="flex items-center gap-2.5 ps-9.5">
-                <CornerDownRight className="size-4 shrink-0" />
-                <GridList.Action>
-                    <Checkbox
-                        className="font-semibold"
-                        checked={included}
-                        onCheckedChange={(checked) =>
-                            setPublicationItemChildrenIncluded(item.getContentId(), checked === true)
-                        }
-                        disabled={disabled}
-                        label={label}
-                    />
-                </GridList.Action>
-            </GridList.Cell>
-        </GridList.Row>
+        <>
+            <ContentRow content={item} id={item.getId()} disabled={loading} layout="mobile-selectable-status-below">
+                <ContentRow.Checkbox
+                    checked={included}
+                    onCheckedChange={(checked) => setPublicationItemIncluded(id, checked)}
+                    disabled={loading || (included && locked)}
+                />
+                <ContentRow.Label action="edit" variant="detailed" hideStatus={badgeHidden} />
+                <PublicationItemStatusCell blockers={blockers} />
+                <PublicationPublishStatusCell />
+            </ContentRow>
+
+            {childrenOffered && (
+                <PublicationIncludeChildrenRow
+                    itemId={item.getId()}
+                    included={childrenIncluded}
+                    disabled={loading || !included}
+                    indented
+                    onIncludedChange={(isIncluded) => setPublicationItemChildrenIncluded(id, isIncluded)}
+                />
+            )}
+        </>
     );
 }
 
-// Shown in place of the warnings while the dependencies are resolved.
-function LoadingEntry(): ReactElement {
-    const label = useI18n('dialog.statusBar.loading');
-
-    return (
-        <PublicationStatusEntry>
-            <LoaderCircle className="size-6 animate-spin text-subtle" />
-            <span className="text-sm font-semibold">{label}</span>
-        </PublicationStatusEntry>
-    );
+// "Include child items" is offered until the lookup says every child is published already.
+// Not with "Publish tree": the children come along by definition.
+function isChildrenOffered(item: ContentSummary, tree: boolean, withUnpublishedChildren: Set<string> | null): boolean {
+    return !tree && item.hasChildren() && (withUnpublishedChildren?.has(item.getId()) ?? true);
 }

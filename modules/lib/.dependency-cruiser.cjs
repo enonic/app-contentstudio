@@ -17,8 +17,8 @@
  *    FORM2_HOLDOUT_PENDING.
  * 2. KNOWN_DEBT_FILES — files with documented cross-slice edges that need design
  *    work, not relocation: widget interaction through the context-widgets
- *    registry, page-editor coupling to the wizard form model, publish-from-issue
- *    flow, and the project dialog updating the settings tree. These files are
+ *    registry, page-editor coupling to the wizard form model, and the project
+ *    dialog updating the settings tree. These files are
  *    exempt from the error rules; the same edges are reported at warn severity
  *    by the known-cross-slice-debt rule so they stay visible.
  */
@@ -83,12 +83,6 @@ const KNOWN_DEBT = [
             `^${V6}/widgets/inspectors/ui/page-editor/inspect/page/PageInspectionPanel.tsx`,
         ],
         to: [`^${V6}/pages/wizard/model/`],
-    },
-    {
-        name: 'debt-publish-from-issue',
-        comment: 'Issue details drives the publish dialog; publish-from-issue needs an entity-level command',
-        from: [`^${V6}/features/issues/ui/issue/IssueDialogDetailsContent.tsx`],
-        to: [`^${V6}/features/publish/`],
     },
     {
         name: 'debt-project-dialog-settings-tree',
