@@ -17,6 +17,11 @@ import {
     openPluginDialog,
 } from '../../features/ai';
 import { $wizardToolbar } from '../../pages/wizard/model/wizardToolbar.store';
+import {
+    openActiveProjectBrowse,
+    openWizardLayers,
+    renameWizardContent,
+} from '../../pages/wizard/model/wizardToolbar.service';
 import { $activeProjectInfo } from '../../entities/project/activeProjectInfo.store';
 import { formatContentFullPath } from '../../shared/lib/cms/content/paths';
 import { getInitials } from '../../shared/lib/format/initials';
@@ -35,9 +40,6 @@ import {
 } from '../../features/wizard-actions/model/wizardActions.store';
 
 export type ContentWizardToolbarProps = {
-    onProjectBack?: () => void;
-    onLayersClick?: () => void;
-    onContentPathClick?: () => void;
     className?: string;
 };
 
@@ -77,12 +79,7 @@ const toToolbarActions = (
         execute: () => executeWizardAction(source.id),
     }));
 
-export const ContentWizardToolbar = ({
-    onProjectBack,
-    onLayersClick,
-    onContentPathClick,
-    className,
-}: ContentWizardToolbarProps): ReactElement => {
+export const ContentWizardToolbar = ({ className }: ContentWizardToolbarProps): ReactElement => {
     const wizardActions = useStore($wizardActions);
     const { md, xl } = useBreakpoints();
     const {
@@ -199,7 +196,7 @@ export const ContentWizardToolbar = ({
                             <Button
                                 size="sm"
                                 variant="text"
-                                onClick={onProjectBack}
+                                onClick={openActiveProjectBrowse}
                                 className="size-9 min-w-fit p-0 sm:w-auto sm:px-3.5"
                                 aria-label={projectViewLabel}
                             >
@@ -233,7 +230,7 @@ export const ContentWizardToolbar = ({
                         <Toolbar.Item className="inline-flex shrink-0">
                             <LayerIndicator
                                 isLocalised={isContentLocalised}
-                                onClick={() => onLayersClick?.()}
+                                onClick={openWizardLayers}
                                 className="size-8"
                             />
                         </Toolbar.Item>
@@ -256,7 +253,7 @@ export const ContentWizardToolbar = ({
                                     variant="text"
                                     className="min-w-0 max-w-full px-1.5 md:px-2.75"
                                     disabled={!canRename}
-                                    onClick={onContentPathClick}
+                                    onClick={renameWizardContent}
                                 >
                                     <span
                                         data-component="ContentWizardToolbar.ContentName"
@@ -279,7 +276,7 @@ export const ContentWizardToolbar = ({
                                     icon={Link2}
                                     aria-label={contentNameLabel}
                                     disabled={!canRename}
-                                    onClick={onContentPathClick}
+                                    onClick={renameWizardContent}
                                     className="shrink-0 size-8"
                                 />
                             </Toolbar.Item>
@@ -376,7 +373,8 @@ export const ContentWizardToolbar = ({
 ContentWizardToolbar.displayName = CONTENT_WIZARD_TOOLBAR_NAME;
 
 export class ContentWizardToolbarElement extends LegacyElement<typeof ContentWizardToolbar, ContentWizardToolbarProps> {
-    constructor(props: ContentWizardToolbarProps) {
-        super({ className: '', ...props }, ContentWizardToolbar);
+    constructor() {
+        super({ className: '' }, ContentWizardToolbar);
+        this.getHTMLElement().classList.remove('contents');
     }
 }

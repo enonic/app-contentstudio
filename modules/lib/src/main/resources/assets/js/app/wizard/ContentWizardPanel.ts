@@ -56,6 +56,13 @@ import {
     setServerValidationErrors,
 } from '../../v6/pages/wizard/model/wizardValidation.store';
 import { type PreviewToolbarElement } from '../../v6/widgets/preview-panel/ui/PreviewToolbar';
+import { ContentWizardToolbarElement } from '../../v6/widgets/browse-toolbar/ContentWizardToolbar';
+import {
+    onWizardContentRenamed,
+    setWizardToolbarItem,
+    startWizardToolbar,
+    stopWizardToolbar,
+} from '../../v6/pages/wizard/model/wizardToolbar.service';
 import { ContentWizardTabsToolbarElement } from '../../v6/pages/wizard/ui/content-wizard-tabs/ContentWizardTabsToolbarElement';
 import { Permission } from '../../v6/shared/lib/cms/permissions/Permission';
 import {
@@ -68,7 +75,6 @@ import {
     updateAiAppConfigs,
     whenAiReady,
 } from '../../v6/features/ai';
-import { ContentWizardToolbar } from '../browse/ContentWizardToolbar';
 import { type MovedContentItem } from '../browse/MovedContentItem';
 import { type CompareStatus } from '../content/CompareStatus';
 import { type Content } from '../content/Content';
@@ -428,16 +434,19 @@ export class ContentWizardPanel extends WizardPanel<Content> {
     protected createMainToolbar(): Toolbar<ToolbarConfig> {
         this.wizardActions.bindStore();
 
-        return new ContentWizardToolbar({
-            actions: this.wizardActions,
-            onContentRenameConfirmed: () => {
-                this.isRename = true;
-            },
-        }) as unknown as Toolbar<ToolbarConfig>;
-    }
+        startWizardToolbar();
+        onWizardContentRenamed(() => {
+            this.isRename = true;
 
-    public getContentWizardToolbar(): ContentWizardToolbar {
-        return super.getMainToolbar() as unknown as ContentWizardToolbar;
+            const saveAction = this.wizardActions.getSaveAction();
+            saveAction.setEnabled(true);
+            saveAction.execute();
+        });
+
+        const toolbar = new ContentWizardToolbarElement();
+        toolbar.onRemoved(() => stopWizardToolbar());
+
+        return toolbar as unknown as Toolbar<ToolbarConfig>;
     }
 
     private getWidgetToolbar(): PreviewToolbarElement {
@@ -566,7 +575,7 @@ export class ContentWizardPanel extends WizardPanel<Content> {
                 console.debug('ContentWizardPanel.doRenderOnDataLoaded continue at ' + new Date().toISOString());
             }
 
-            this.getContentWizardToolbar().setItem(this.getContent());
+            setWizardToolbarItem(this.getContent());
             this.wizardActions
                 .setContent(this.getContent())
                 .setContentCanBePublished(this.checkContentCanBePublished())
@@ -1018,6 +1027,7 @@ export class ContentWizardPanel extends WizardPanel<Content> {
             });
 
             if (currentItem) {
+                setWizardToolbarItem(currentItem);
                 this.wizardActions.setContent(currentItem).refreshState();
                 setWizardContent(currentItem.getContentSummary());
             }
@@ -1181,7 +1191,7 @@ export class ContentWizardPanel extends WizardPanel<Content> {
         this.currentCompareStatus = updatedContent.getCompareStatus();
         this.currentPublishStatus = updatedContent.getPublishStatus();
         this.setPersistedContent(updatedContent);
-        this.getContentWizardToolbar().setItem(updatedContent);
+        setWizardToolbarItem(updatedContent);
         this.getWidgetToolbar().setItem(updatedContent);
         this.wizardActions.setContent(updatedContent).refreshState();
 
@@ -1628,6 +1638,7 @@ export class ContentWizardPanel extends WizardPanel<Content> {
 
     public replacePersistedContent(newContent: Content): void {
         this.setPersistedItem(newContent);
+        setWizardToolbarItem(this.getContent());
     }
 
     protected convertToCurrentItem(content: Content): Content {

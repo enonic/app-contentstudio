@@ -1,8 +1,6 @@
-import { Body } from '@enonic/lib-admin-ui/dom/Body';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ContentSummaryAndCompareStatus } from '../content/ContentSummaryAndCompareStatus';
-import type { Project } from '../settings/data/project/Project';
-import type { ContentWizardActions } from '../wizard/action/ContentWizardActions';
+import type { ContentSummaryAndCompareStatus } from '../../../../app/content/ContentSummaryAndCompareStatus';
+import type { Project } from '../../../../app/settings/data/project/Project';
 
 type Named = { key: string; displayName: string };
 
@@ -27,7 +25,7 @@ const runLookup = vi.hoisted(() => (keys: string[]): Promise<Named[]> => {
     return mocks.lookup(keys);
 });
 
-vi.mock('../stores/collaboration', () => ({
+vi.mock('../../../../app/stores/collaboration', () => ({
     subscribe: (contentId: string, project: string, callback: (collaborators: Set<string>) => void) => {
         const subscription: Subscription = {
             contentId,
@@ -44,7 +42,7 @@ vi.mock('../stores/collaboration', () => ({
     },
 }));
 
-vi.mock('../../v6/entities/principal/api/principals.api', async () => {
+vi.mock('../../../entities/principal/api/principals.api', async () => {
     const { ResultAsync } = await import('neverthrow');
 
     return {
@@ -65,7 +63,7 @@ vi.mock('@enonic/lib-admin-ui/auth/AuthContext', () => ({
     },
 }));
 
-vi.mock('../../v6/shared/lib/cms/security/auth', () => ({
+vi.mock('../../../shared/lib/cms/security/auth', () => ({
     getCurrentUser: () => mocks.user,
 }));
 
@@ -81,38 +79,26 @@ vi.mock('@enonic/lib-admin-ui/DefaultErrorHandler', () => ({
     DefaultErrorHandler: { handle: vi.fn() },
 }));
 
-vi.mock('../../v6/shared/notifications', () => ({
+vi.mock('../../../shared/notifications', () => ({
     handleError: vi.fn(),
     notifyError: vi.fn(),
     notifyWarning: vi.fn(),
 }));
 
-vi.mock('../../v6/widgets/browse-toolbar/ContentWizardToolbar', async () => {
-    const { DivEl } = await import('@enonic/lib-admin-ui/dom/DivEl');
-
-    class ContentWizardToolbarElement extends DivEl {
-        constructor() {
-            super();
-        }
-    }
-
-    return { ContentWizardToolbarElement };
-});
-
-vi.mock('../../v6/pages/wizard/model/wizardPublishRequest.service', () => ({
+vi.mock('./wizardPublishRequest.service', () => ({
     watchWizardPublishRequest: vi.fn(),
     unwatchWizardPublishRequest: vi.fn(),
 }));
 
-vi.mock('../settings/resource/ProjectGetRequest', () => ({ ProjectGetRequest: class {} }));
-vi.mock('../settings/event/ProjectUpdatedEvent', () => ({ ProjectUpdatedEvent: { on: vi.fn() } }));
-vi.mock('../../v6/features/rename/model/renameContentDialog.store', () => ({ openRenameContentDialog: vi.fn() }));
-vi.mock('../../v6/widgets/context-panel/openContextWidget', () => ({ openContextWidget: vi.fn() }));
+vi.mock('../../../../app/settings/resource/ProjectGetRequest', () => ({ ProjectGetRequest: class {} }));
+vi.mock('../../../../app/settings/event/ProjectUpdatedEvent', () => ({ ProjectUpdatedEvent: { on: vi.fn() } }));
+vi.mock('../../../features/rename/model/renameContentDialog.store', () => ({ openRenameContentDialog: vi.fn() }));
+vi.mock('../../../widgets/context-panel/openContextWidget', () => ({ openContextWidget: vi.fn() }));
 
-import { setActiveProject } from '../../v6/entities/project/activeProject.store';
-import { $wizardToolbar } from '../../v6/pages/wizard/model/wizardToolbar.store';
-import { handleError } from '../../v6/shared/notifications';
-import { ContentWizardToolbar } from './ContentWizardToolbar';
+import { setActiveProject } from '../../../entities/project/activeProject.store';
+import { $wizardToolbar } from './wizardToolbar.store';
+import { handleError } from '../../../shared/notifications';
+import { setWizardToolbarItem, startWizardToolbar, stopWizardToolbar } from './wizardToolbar.service';
 
 const flush = async (): Promise<void> => {
     for (let i = 0; i < 5; i++) {
@@ -138,15 +124,6 @@ const createProject = (): Project =>
         getIcon: () => undefined,
         hasParents: () => false,
     }) as unknown as Project;
-
-const opened: ContentWizardToolbar[] = [];
-
-const openToolbar = (): ContentWizardToolbar => {
-    const toolbar = new ContentWizardToolbar({ actions: {} as ContentWizardActions });
-    Body.get().appendChild(toolbar);
-    opened.push(toolbar);
-    return toolbar;
-};
 
 const collaborators = () => $wizardToolbar.get().collaborators;
 
@@ -178,11 +155,11 @@ describe('ContentWizardToolbar collaborators (characterization of the legacy rul
     });
 
     afterEach(() => {
-        opened.splice(0).forEach((toolbar) => toolbar.remove());
+        stopWizardToolbar();
     });
 
     it('does not subscribe before a content is set', () => {
-        openToolbar();
+        startWizardToolbar();
 
         expect({ subscriptions: describeSubscriptions(), collaborators: collaborators() }).toMatchInlineSnapshot(`
           {
@@ -193,8 +170,8 @@ describe('ContentWizardToolbar collaborators (characterization of the legacy rul
     });
 
     it('subscribes to the content in the active project once it is set', () => {
-        const toolbar = openToolbar();
-        toolbar.setItem(createItem('content-1'));
+        startWizardToolbar();
+        setWizardToolbarItem(createItem('content-1'));
 
         expect({ subscriptions: describeSubscriptions(), collaborators: collaborators() }).toMatchInlineSnapshot(`
           {
@@ -208,8 +185,8 @@ describe('ContentWizardToolbar collaborators (characterization of the legacy rul
 
     it('does not subscribe when collaboration is off', () => {
         mocks.collaborationEnabled = false;
-        const toolbar = openToolbar();
-        toolbar.setItem(createItem('content-1'));
+        startWizardToolbar();
+        setWizardToolbarItem(createItem('content-1'));
 
         expect({ subscriptions: describeSubscriptions(), collaborators: collaborators() }).toMatchInlineSnapshot(`
           {
@@ -220,9 +197,9 @@ describe('ContentWizardToolbar collaborators (characterization of the legacy rul
     });
 
     it('keeps one subscription while the same content is set again', () => {
-        const toolbar = openToolbar();
-        toolbar.setItem(createItem('content-1'));
-        toolbar.setItem(createItem('content-1'));
+        startWizardToolbar();
+        setWizardToolbarItem(createItem('content-1'));
+        setWizardToolbarItem(createItem('content-1'));
 
         expect(describeSubscriptions()).toMatchInlineSnapshot(`
           [
@@ -232,8 +209,8 @@ describe('ContentWizardToolbar collaborators (characterization of the legacy rul
     });
 
     it('puts the current user first and looks up the names of the others', async () => {
-        const toolbar = openToolbar();
-        toolbar.setItem(createItem('content-1'));
+        startWizardToolbar();
+        setWizardToolbarItem(createItem('content-1'));
 
         mocks.subscriptions[0].emit(['user:system:b', 'user:system:me', 'user:system:a']);
         const beforeLookup = collaborators();
@@ -270,8 +247,8 @@ describe('ContentWizardToolbar collaborators (characterization of the legacy rul
     });
 
     it('shows the current user alone without a lookup', async () => {
-        const toolbar = openToolbar();
-        toolbar.setItem(createItem('content-1'));
+        startWizardToolbar();
+        setWizardToolbarItem(createItem('content-1'));
 
         mocks.subscriptions[0].emit(['user:system:me']);
         const immediately = collaborators();
@@ -292,8 +269,8 @@ describe('ContentWizardToolbar collaborators (characterization of the legacy rul
     });
 
     it('does not look up a name twice', async () => {
-        const toolbar = openToolbar();
-        toolbar.setItem(createItem('content-1'));
+        startWizardToolbar();
+        setWizardToolbarItem(createItem('content-1'));
 
         mocks.subscriptions[0].emit(['user:system:a']);
         await flush();
@@ -325,8 +302,8 @@ describe('ContentWizardToolbar collaborators (characterization of the legacy rul
 
     it('keeps the order of the others when there is no current user', async () => {
         mocks.user = undefined;
-        const toolbar = openToolbar();
-        toolbar.setItem(createItem('content-1'));
+        startWizardToolbar();
+        setWizardToolbarItem(createItem('content-1'));
 
         mocks.subscriptions[0].emit(['user:system:b', 'user:system:a']);
         await flush();
@@ -348,8 +325,8 @@ describe('ContentWizardToolbar collaborators (characterization of the legacy rul
     });
 
     it('falls back to the keys when the lookup fails, and asks again next time', async () => {
-        const toolbar = openToolbar();
-        toolbar.setItem(createItem('content-1'));
+        startWizardToolbar();
+        setWizardToolbarItem(createItem('content-1'));
 
         const failure = new Error('lookup failed');
         mocks.lookup = () => Promise.reject(failure);
@@ -397,8 +374,8 @@ describe('ContentWizardToolbar collaborators (characterization of the legacy rul
     });
 
     it('shows a key that is not a principal key as it is, without looking it up', async () => {
-        const toolbar = openToolbar();
-        toolbar.setItem(createItem('content-1'));
+        startWizardToolbar();
+        setWizardToolbarItem(createItem('content-1'));
 
         mocks.subscriptions[0].emit(['not-a-key', 'user:system:a']);
         await flush();
@@ -427,8 +404,8 @@ describe('ContentWizardToolbar collaborators (characterization of the legacy rul
     });
 
     it('drops a lookup answer that a newer update has overtaken', async () => {
-        const toolbar = openToolbar();
-        toolbar.setItem(createItem('content-1'));
+        startWizardToolbar();
+        setWizardToolbarItem(createItem('content-1'));
 
         const resolveFirst = deferLookup();
         mocks.subscriptions[0].emit(['user:system:a']);
@@ -459,12 +436,12 @@ describe('ContentWizardToolbar collaborators (characterization of the legacy rul
     });
 
     it('moves the subscription to another content and clears the list', async () => {
-        const toolbar = openToolbar();
-        toolbar.setItem(createItem('content-1'));
+        startWizardToolbar();
+        setWizardToolbarItem(createItem('content-1'));
         mocks.subscriptions[0].emit(['user:system:me']);
         await flush();
 
-        toolbar.setItem(createItem('content-2'));
+        setWizardToolbarItem(createItem('content-2'));
 
         expect({ subscriptions: describeSubscriptions(), collaborators: collaborators() }).toMatchInlineSnapshot(`
           {
@@ -478,12 +455,12 @@ describe('ContentWizardToolbar collaborators (characterization of the legacy rul
     });
 
     it('drops a lookup answer for the previous content', async () => {
-        const toolbar = openToolbar();
-        toolbar.setItem(createItem('content-1'));
+        startWizardToolbar();
+        setWizardToolbarItem(createItem('content-1'));
 
         const resolveFirst = deferLookup();
         mocks.subscriptions[0].emit(['user:system:a']);
-        toolbar.setItem(createItem('content-2'));
+        setWizardToolbarItem(createItem('content-2'));
 
         resolveFirst([{ key: 'user:system:a', displayName: 'Name of user:system:a' }]);
         await flush();
@@ -492,13 +469,13 @@ describe('ContentWizardToolbar collaborators (characterization of the legacy rul
     });
 
     it('unsubscribes and clears the list when the toolbar is removed', async () => {
-        const toolbar = openToolbar();
-        toolbar.setItem(createItem('content-1'));
+        startWizardToolbar();
+        setWizardToolbarItem(createItem('content-1'));
         mocks.subscriptions[0].emit(['user:system:me']);
         await flush();
         const beforeRemoval = collaborators();
 
-        toolbar.remove();
+        stopWizardToolbar();
 
         expect({
             beforeRemoval,
@@ -522,14 +499,14 @@ describe('ContentWizardToolbar collaborators (characterization of the legacy rul
     });
 
     it('starts with fresh names in a new toolbar', async () => {
-        const first = openToolbar();
-        first.setItem(createItem('content-1'));
+        startWizardToolbar();
+        setWizardToolbarItem(createItem('content-1'));
         mocks.subscriptions[0].emit(['user:system:a']);
         await flush();
-        first.remove();
+        stopWizardToolbar();
 
-        const second = openToolbar();
-        second.setItem(createItem('content-1'));
+        startWizardToolbar();
+        setWizardToolbarItem(createItem('content-1'));
         mocks.subscriptions[1].emit(['user:system:a']);
         await flush();
 

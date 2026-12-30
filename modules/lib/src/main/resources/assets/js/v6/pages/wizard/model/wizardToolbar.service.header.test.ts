@@ -1,8 +1,6 @@
-import { Body } from '@enonic/lib-admin-ui/dom/Body';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ContentSummaryAndCompareStatus } from '../content/ContentSummaryAndCompareStatus';
-import type { Project } from '../settings/data/project/Project';
-import type { ContentWizardActions } from '../wizard/action/ContentWizardActions';
+import type { ContentSummaryAndCompareStatus } from '../../../../app/content/ContentSummaryAndCompareStatus';
+import type { Project } from '../../../../app/settings/data/project/Project';
 
 type Named = { key: string; displayName: string };
 
@@ -29,7 +27,7 @@ const runLookup = vi.hoisted(() => (keys: string[]): Promise<Named[]> => {
     return mocks.lookup(keys);
 });
 
-vi.mock('../stores/collaboration', () => ({
+vi.mock('../../../../app/stores/collaboration', () => ({
     subscribe: (contentId: string, project: string, callback: (collaborators: Set<string>) => void) => {
         const subscription: Subscription = {
             contentId,
@@ -46,7 +44,7 @@ vi.mock('../stores/collaboration', () => ({
     },
 }));
 
-vi.mock('../../v6/entities/principal/api/principals.api', async () => {
+vi.mock('../../../entities/principal/api/principals.api', async () => {
     const { ResultAsync } = await import('neverthrow');
 
     return {
@@ -67,7 +65,7 @@ vi.mock('@enonic/lib-admin-ui/auth/AuthContext', () => ({
     },
 }));
 
-vi.mock('../../v6/shared/lib/cms/security/auth', () => ({
+vi.mock('../../../shared/lib/cms/security/auth', () => ({
     getCurrentUser: () => mocks.user,
 }));
 
@@ -83,30 +81,18 @@ vi.mock('@enonic/lib-admin-ui/DefaultErrorHandler', () => ({
     DefaultErrorHandler: { handle: vi.fn() },
 }));
 
-vi.mock('../../v6/shared/notifications', () => ({
+vi.mock('../../../shared/notifications', () => ({
     handleError: vi.fn(),
     notifyError: vi.fn(),
     notifyWarning: vi.fn(),
 }));
 
-vi.mock('../../v6/widgets/browse-toolbar/ContentWizardToolbar', async () => {
-    const { DivEl } = await import('@enonic/lib-admin-ui/dom/DivEl');
-
-    class ContentWizardToolbarElement extends DivEl {
-        constructor() {
-            super();
-        }
-    }
-
-    return { ContentWizardToolbarElement };
-});
-
-vi.mock('../../v6/pages/wizard/model/wizardPublishRequest.service', () => ({
+vi.mock('./wizardPublishRequest.service', () => ({
     watchWizardPublishRequest: vi.fn(),
     unwatchWizardPublishRequest: vi.fn(),
 }));
 
-vi.mock('../settings/resource/ProjectGetRequest', async () => {
+vi.mock('../../../../app/settings/resource/ProjectGetRequest', async () => {
     const { default: Q } = await import('q');
 
     class ProjectGetRequest {
@@ -120,23 +106,30 @@ vi.mock('../settings/resource/ProjectGetRequest', async () => {
     return { ProjectGetRequest };
 });
 
-vi.mock('../settings/event/ProjectUpdatedEvent', () => ({
+vi.mock('../../../../app/settings/event/ProjectUpdatedEvent', () => ({
     ProjectUpdatedEvent: {
         on: (listener: (event: { getProjectName(): string }) => void) => {
             mocks.projectUpdatedListeners.push(listener);
         },
     },
 }));
-vi.mock('../../v6/features/rename/model/renameContentDialog.store', () => ({ openRenameContentDialog: vi.fn() }));
-vi.mock('../../v6/widgets/context-panel/openContextWidget', () => ({ openContextWidget: vi.fn() }));
+vi.mock('../../../features/rename/model/renameContentDialog.store', () => ({ openRenameContentDialog: vi.fn() }));
+vi.mock('../../../widgets/context-panel/openContextWidget', () => ({ openContextWidget: vi.fn() }));
 
-import { setActiveProject } from '../../v6/entities/project/activeProject.store';
-import { $wizardDraftName, setDraftName } from '../../v6/pages/wizard/model/wizardContent.store';
-import { $wizardToolbar } from '../../v6/pages/wizard/model/wizardToolbar.store';
-import { $activeProjectInfo } from '../../v6/entities/project/activeProjectInfo.store';
-import { ContentName } from '../content/ContentName';
-import { PublishStatus } from '../publish/PublishStatus';
-import { ContentWizardToolbar } from './ContentWizardToolbar';
+import { setActiveProject } from '../../../entities/project/activeProject.store';
+import { $wizardDraftName, setDraftName } from './wizardContent.store';
+import { $wizardToolbar } from './wizardToolbar.store';
+import { $activeProjectInfo } from '../../../entities/project/activeProjectInfo.store';
+import { ContentName } from '../../../../app/content/ContentName';
+import { PublishStatus } from '../../../../app/publish/PublishStatus';
+import { openRenameContentDialog } from '../../../features/rename/model/renameContentDialog.store';
+import {
+    onWizardContentRenamed,
+    renameWizardContent,
+    setWizardToolbarItem,
+    startWizardToolbar,
+    stopWizardToolbar,
+} from './wizardToolbar.service';
 
 const flush = async (): Promise<void> => {
     for (let i = 0; i < 5; i++) {
@@ -169,7 +162,7 @@ const createProject = ({
 
 type ItemOptions = {
     publishStatus?: PublishStatus | null;
-    summary?: { name?: string; from?: Date; to?: Date } | null;
+    summary?: { name?: string; from?: Date; to?: Date; published?: Date } | null;
     path?: { parent: string; name: string } | null;
     inherited?: boolean;
     dataInherited?: boolean;
@@ -190,6 +183,7 @@ const createItem = ({
                 getName: () => (summary.name == null ? null : { toString: () => summary.name }),
                 getPublishFromTime: () => summary.from,
                 getPublishToTime: () => summary.to,
+                getPublishTime: () => summary.published,
             },
         getPath: () =>
             path && {
@@ -199,15 +193,6 @@ const createItem = ({
         isInherited: () => inherited,
         isDataInherited: () => dataInherited,
     }) as unknown as ContentSummaryAndCompareStatus;
-
-const opened: ContentWizardToolbar[] = [];
-
-const openToolbar = (): ContentWizardToolbar => {
-    const toolbar = new ContentWizardToolbar({ actions: {} as ContentWizardActions });
-    Body.get().appendChild(toolbar);
-    opened.push(toolbar);
-    return toolbar;
-};
 
 const useProjects = (active: Project, others: Project[] = []): void => {
     mocks.projects = [active, ...others];
@@ -267,12 +252,12 @@ describe('ContentWizardToolbar header (characterization of the legacy rules)', (
     });
 
     afterEach(() => {
-        opened.splice(0).forEach((toolbar) => toolbar.remove());
+        stopWizardToolbar();
     });
 
     describe('project', () => {
         it('shows the display name of the active project', async () => {
-            openToolbar();
+            startWizardToolbar();
             await flush();
 
             expect(describeProject()).toMatchInlineSnapshot(`
@@ -290,7 +275,7 @@ describe('ContentWizardToolbar header (characterization of the legacy rules)', (
             useProjects(createProject({ language: 'no', icon: true, parents: true }), [
                 createProject({ name: 'other' }),
             ]);
-            openToolbar();
+            startWizardToolbar();
             await flush();
 
             expect(describeProject()).toMatchInlineSnapshot(`
@@ -306,7 +291,7 @@ describe('ContentWizardToolbar header (characterization of the legacy rules)', (
 
         it('falls back to the name of a project without a display name', async () => {
             useProjects(createProject({ displayName: '' }));
-            openToolbar();
+            startWizardToolbar();
             await flush();
 
             expect(describeProject()).toMatchInlineSnapshot(`
@@ -321,7 +306,7 @@ describe('ContentWizardToolbar header (characterization of the legacy rules)', (
         });
 
         it('follows an update of the active project', async () => {
-            openToolbar();
+            startWizardToolbar();
             await flush();
 
             updateProject(createProject({ displayName: 'Renamed', language: 'en', icon: true, parents: true }));
@@ -355,7 +340,7 @@ describe('ContentWizardToolbar header (characterization of the legacy rules)', (
 
     describe('content', () => {
         it('starts empty', () => {
-            openToolbar();
+            startWizardToolbar();
 
             expect(describeContent()).toMatchInlineSnapshot(`
               {
@@ -371,7 +356,7 @@ describe('ContentWizardToolbar header (characterization of the legacy rules)', (
         });
 
         it('takes the publish status of the item', () => {
-            const toolbar = openToolbar();
+            startWizardToolbar();
             const statuses = [
                 PublishStatus.ONLINE,
                 PublishStatus.PENDING,
@@ -380,7 +365,7 @@ describe('ContentWizardToolbar header (characterization of the legacy rules)', (
             ];
 
             const result = statuses.map((publishStatus) => {
-                toolbar.setItem(createItem({ publishStatus }));
+                setWizardToolbarItem(createItem({ publishStatus }));
                 const { publishStatus: status, isContentOnline } = describeContent();
                 return `${status}:${isContentOnline ? 'online' : 'offline'}`;
             });
@@ -396,7 +381,7 @@ describe('ContentWizardToolbar header (characterization of the legacy rules)', (
         });
 
         it('works the publish status out of the summary when the item has none', () => {
-            const toolbar = openToolbar();
+            startWizardToolbar();
             const now = Date.now();
             const summaries = {
                 neverPublished: {},
@@ -406,7 +391,7 @@ describe('ContentWizardToolbar header (characterization of the legacy rules)', (
             };
 
             const result = Object.entries(summaries).map(([label, summary]) => {
-                toolbar.setItem(createItem({ summary }));
+                setWizardToolbarItem(createItem({ summary }));
                 const { publishStatus, isContentOnline } = describeContent();
                 return `${label} → ${publishStatus}:${isContentOnline ? 'online' : 'offline'}`;
             });
@@ -422,9 +407,9 @@ describe('ContentWizardToolbar header (characterization of the legacy rules)', (
         });
 
         it('keeps the previous publish status when the item has neither', () => {
-            const toolbar = openToolbar();
-            toolbar.setItem(createItem({ publishStatus: PublishStatus.ONLINE }));
-            toolbar.setItem(createItem());
+            startWizardToolbar();
+            setWizardToolbarItem(createItem({ publishStatus: PublishStatus.ONLINE }));
+            setWizardToolbarItem(createItem());
 
             expect(describeContent()).toMatchInlineSnapshot(`
               {
@@ -440,17 +425,17 @@ describe('ContentWizardToolbar header (characterization of the legacy rules)', (
         });
 
         it('takes the name from the draft, then the summary, then the path', () => {
-            const toolbar = openToolbar();
+            startWizardToolbar();
             const names: Record<string, string> = {};
 
-            toolbar.setItem(createItem());
+            setWizardToolbarItem(createItem());
             names.fromPath = describeContent().contentName;
 
-            toolbar.setItem(createItem({ summary: { name: 'summary-name' } }));
+            setWizardToolbarItem(createItem({ summary: { name: 'summary-name' } }));
             names.fromSummary = describeContent().contentName;
 
             setDraftName(new ContentName('draft-name'));
-            toolbar.setItem(createItem({ summary: { name: 'summary-name' } }));
+            setWizardToolbarItem(createItem({ summary: { name: 'summary-name' } }));
             names.fromDraft = describeContent().contentName;
 
             expect(names).toMatchInlineSnapshot(`
@@ -463,13 +448,13 @@ describe('ContentWizardToolbar header (characterization of the legacy rules)', (
         });
 
         it('shows no name for an unnamed content', () => {
-            const toolbar = openToolbar();
+            startWizardToolbar();
             const names: Record<string, string> = {};
 
-            toolbar.setItem(createItem({ path: { parent: '/site', name: '__unnamed__123' } }));
+            setWizardToolbarItem(createItem({ path: { parent: '/site', name: '__unnamed__123' } }));
             names.unnamedPath = describeContent().contentName;
 
-            toolbar.setItem(createItem({ summary: { name: '__unnamed__123' } }));
+            setWizardToolbarItem(createItem({ summary: { name: '__unnamed__123' } }));
             names.unnamedSummary = describeContent().contentName;
 
             expect(names).toMatchInlineSnapshot(`
@@ -481,8 +466,8 @@ describe('ContentWizardToolbar header (characterization of the legacy rules)', (
         });
 
         it('takes the parent path and the inheritance of the item', () => {
-            const toolbar = openToolbar();
-            toolbar.setItem(createItem({ inherited: true, dataInherited: true }));
+            startWizardToolbar();
+            setWizardToolbarItem(createItem({ inherited: true, dataInherited: true }));
 
             expect(describeContent()).toMatchInlineSnapshot(`
               {
@@ -498,8 +483,8 @@ describe('ContentWizardToolbar header (characterization of the legacy rules)', (
         });
 
         it('does not let a content without a path be renamed', () => {
-            const toolbar = openToolbar();
-            toolbar.setItem(createItem({ path: null }));
+            startWizardToolbar();
+            setWizardToolbarItem(createItem({ path: null }));
 
             expect(describeContent()).toMatchInlineSnapshot(`
               {
@@ -515,9 +500,9 @@ describe('ContentWizardToolbar header (characterization of the legacy rules)', (
         });
 
         it('clears the content when the toolbar is removed', () => {
-            const toolbar = openToolbar();
-            toolbar.setItem(createItem({ publishStatus: PublishStatus.ONLINE, inherited: true }));
-            toolbar.remove();
+            startWizardToolbar();
+            setWizardToolbarItem(createItem({ publishStatus: PublishStatus.ONLINE, inherited: true }));
+            stopWizardToolbar();
 
             expect(describeContent()).toMatchInlineSnapshot(`
               {
@@ -530,6 +515,90 @@ describe('ContentWizardToolbar header (characterization of the legacy rules)', (
                 "publishStatus": null,
               }
             `);
+        });
+    });
+
+    describe('rename', () => {
+        const answerDialog = (name: string | undefined): void => {
+            vi.mocked(openRenameContentDialog).mockReset().mockResolvedValue(name);
+        };
+
+        it('asks for a name with the path of the item and the draft name', async () => {
+            answerDialog(undefined);
+            startWizardToolbar();
+            setWizardToolbarItem(createItem());
+            setDraftName(new ContentName('draft'));
+
+            renameWizardContent();
+            await flush();
+
+            expect(vi.mocked(openRenameContentDialog).mock.calls[0][0]).toMatchObject({
+                initialName: 'draft',
+                persistedName: 'page',
+                isPublished: false,
+            });
+        });
+
+        it('tells the dialog that the content is published after the item is replaced with an online one', async () => {
+            const from = new Date(Date.now() - DAY_MS);
+            answerDialog(undefined);
+            startWizardToolbar();
+            setWizardToolbarItem(createItem({ summary: { name: 'page', from } }));
+            setWizardToolbarItem(createItem({ summary: { name: 'page', from, published: from } }));
+
+            renameWizardContent();
+            await flush();
+
+            expect(vi.mocked(openRenameContentDialog).mock.calls[0][0]).toMatchObject({ isPublished: true });
+        });
+
+        it('does not tell the dialog that a modified content is published', async () => {
+            const from = new Date(Date.now() - DAY_MS);
+            answerDialog(undefined);
+            startWizardToolbar();
+            setWizardToolbarItem(createItem({ summary: { name: 'page', from } }));
+
+            renameWizardContent();
+            await flush();
+
+            expect(vi.mocked(openRenameContentDialog).mock.calls[0][0]).toMatchObject({ isPublished: false });
+        });
+
+        it('sets the draft name and calls the listener when the name is confirmed', async () => {
+            const listener = vi.fn();
+            answerDialog('renamed');
+            startWizardToolbar();
+            onWizardContentRenamed(listener);
+            setWizardToolbarItem(createItem());
+
+            renameWizardContent();
+            await flush();
+
+            expect($wizardDraftName.get()?.toString()).toBe('renamed');
+            expect(listener).toHaveBeenCalledWith('renamed');
+        });
+
+        it('does not call the listener when the dialog is dismissed', async () => {
+            const listener = vi.fn();
+            answerDialog(undefined);
+            startWizardToolbar();
+            onWizardContentRenamed(listener);
+            setWizardToolbarItem(createItem());
+
+            renameWizardContent();
+            await flush();
+
+            expect(listener).not.toHaveBeenCalled();
+        });
+
+        it('does not ask for a name when the item has no path', () => {
+            answerDialog('renamed');
+            startWizardToolbar();
+            setWizardToolbarItem(createItem({ path: null }));
+
+            renameWizardContent();
+
+            expect(openRenameContentDialog).not.toHaveBeenCalled();
         });
     });
 });
