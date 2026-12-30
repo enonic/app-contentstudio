@@ -1,8 +1,9 @@
 // The status area over a list of items to publish: what stands in the way of publishing them,
-// or the ready entry when nothing does. Decides which entries show, and the buttons of the
-// checks; each entry lives in its own file in this folder. Its owner tells the state and what
-// each button does.
+// or the ready entry when nothing does. Decides which entries show, and where the buttons of
+// the checks go; each entry lives in its own file in this folder. Its owner tells the state
+// and what each button does.
 
+import { cn } from '@enonic/ui';
 import { useStore } from '@nanostores/preact';
 import { LoaderCircle } from 'lucide-react';
 import { type ReactElement } from 'react';
@@ -26,8 +27,8 @@ export type PublicationStatusEntriesProps = {
     synced: boolean;
     /** How many items fail each check. */
     counts: Record<PublicationCheck, number>;
-    /** The checks with some item that can be unticked. */
-    excludable: Record<PublicationCheck, boolean>;
+    /** How many of the items failing each check can be unticked. */
+    excludableCounts: Record<PublicationCheck, number>;
     /** How many items have something to publish. None, with no failing check, is told as such. */
     publishableCount: number;
     /** The check the list is filtered by, if any. */
@@ -60,7 +61,7 @@ export const PublicationStatusEntries = ({
     failed,
     synced,
     counts,
-    excludable,
+    excludableCounts,
     publishableCount,
     filter,
     onFilterToggle,
@@ -74,6 +75,9 @@ export const PublicationStatusEntries = ({
 }: PublicationStatusEntriesProps): ReactElement => {
     const failingChecks = CHECKS.filter((check) => counts[check] > 0);
     const hasChecks = failingChecks.length > 0;
+    const isFilterable = onFilterToggle != null;
+    const isActionsBelow = isFilterable && failingChecks.length > 1;
+    const actionsProps = { counts, excludableCounts, onExclude, onMarkAsReady };
 
     if (markAsReadyProgress != null) {
         return <MarkingAsReadyWarning count={counts.inProgress} progress={markAsReadyProgress} />;
@@ -84,25 +88,28 @@ export const PublicationStatusEntries = ({
     if (!hasChecks && publishableCount === 0) return <PublicationNothingToPublishWarning />;
     if (!hasChecks) return <PublicationReadyEntry publishableCount={publishableCount} onPublishNow={onPublishNow} />;
 
-    // The checks are about different items, so they show together.
+    // The checks are about different items, so they show together: with a filter, side by side
+    // from `md` up. Several of them leave their buttons out, and those of the filter show below.
     return (
         <div data-component={PUBLICATION_STATUS_ENTRIES_NAME} className="flex flex-col gap-2">
-            {failingChecks.map((check) => (
-                <PublicationCheckWarning
-                    key={check}
-                    check={check}
-                    count={counts[check]}
-                    filter={filter}
-                    onFilterToggle={onFilterToggle}
-                >
-                    <CheckActions
+            <div className={cn('grid gap-2', isFilterable && 'md:grid-flow-col md:auto-cols-fr')}>
+                {failingChecks.map((check) => (
+                    <PublicationCheckWarning
+                        key={check}
                         check={check}
-                        excludable={excludable[check]}
-                        onExclude={onExclude}
-                        onMarkAsReady={onMarkAsReady}
-                    />
-                </PublicationCheckWarning>
-            ))}
+                        count={counts[check]}
+                        filter={filter}
+                        onFilterToggle={onFilterToggle}
+                    >
+                        {!isActionsBelow && <CheckActions check={check} {...actionsProps} />}
+                    </PublicationCheckWarning>
+                ))}
+            </div>
+            {isActionsBelow && filter != null && (
+                <div className="flex justify-end gap-2 empty:hidden">
+                    <CheckActions check={filter} {...actionsProps} />
+                </div>
+            )}
         </div>
     );
 };
@@ -137,26 +144,26 @@ function MarkingAsReadyWarning({ count, progress }: MarkingAsReadyWarningProps):
 
 type CheckActionsProps = {
     check: PublicationCheck;
-    /** Whether some of the items failing the check can be unticked. */
-    excludable: boolean;
-} & Pick<PublicationStatusEntriesProps, 'onExclude' | 'onMarkAsReady'>;
+} & Pick<PublicationStatusEntriesProps, 'counts' | 'excludableCounts' | 'onExclude' | 'onMarkAsReady'>;
 
-// The buttons of a check warning: "Exclude" when some of its items can be unticked, and
-// "Mark as ready" for the in progress ones.
-function CheckActions({ check, excludable, onExclude, onMarkAsReady }: CheckActionsProps): ReactElement {
+// The buttons of a check, each with how many items it acts on: "Exclude" when some of its
+// items can be unticked, and "Mark as ready" for the in progress ones.
+function CheckActions({ check, counts, excludableCounts, onExclude, onMarkAsReady }: CheckActionsProps): ReactElement {
     const { allowContentUpdate } = useStore($config, { keys: ['allowContentUpdate'] });
     const excludeLabel = useI18n('action.exclude');
     const markAsReadyLabel = useI18n('action.markAsReady');
 
     return (
         <>
-            {excludable && (
+            {excludableCounts[check] > 0 && (
                 <PublicationStatusEntryButton onClick={() => onExclude(check)}>
-                    {excludeLabel}
+                    {excludeLabel} ({excludableCounts[check]})
                 </PublicationStatusEntryButton>
             )}
             {check === 'inProgress' && allowContentUpdate && (
-                <PublicationStatusEntryButton onClick={onMarkAsReady}>{markAsReadyLabel}</PublicationStatusEntryButton>
+                <PublicationStatusEntryButton onClick={onMarkAsReady}>
+                    {markAsReadyLabel} ({counts.inProgress})
+                </PublicationStatusEntryButton>
             )}
         </>
     );

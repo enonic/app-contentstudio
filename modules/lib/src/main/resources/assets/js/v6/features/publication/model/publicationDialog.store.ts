@@ -418,23 +418,12 @@ export function getPublicationItemBlockers(
     return capability === 'request' ? blockers.filter((blocker) => blocker !== 'no-permission') : blockers;
 }
 
-/** True when "Exclude" can untick some of the in progress items. The others stay listed. */
-export const $isPublicationInProgressExcludable = computed(
-    $publicationDialog,
-    (state): boolean => getPublicationExcludableIds(state.inProgressIds, state).length > 0,
-);
-
-/** True when "Exclude" can untick some of the invalid items. The others stay listed. */
-export const $isPublicationInvalidExcludable = computed(
-    $publicationDialog,
-    (state): boolean => getPublicationExcludableIds(state.invalidIds, state).length > 0,
-);
-
-/** True when "Exclude" can untick some of the items the user cannot publish. The others stay listed. */
-export const $isPublicationNotPublishableExcludable = computed(
-    $publicationDialog,
-    (state): boolean => getPublicationExcludableIds(state.notPublishableIds, state).length > 0,
-);
+/** How many of the items failing each check "Exclude" can untick. The others stay listed. */
+export const $publicationExcludableCounts = computed($publicationDialog, (state): PublicationCheckCounts => ({
+    inProgress: getPublicationExcludableIds(state.inProgressIds, state).length,
+    invalid: getPublicationExcludableIds(state.invalidIds, state).length,
+    notPublishable: getPublicationExcludableIds(state.notPublishableIds, state).length,
+}));
 
 /**
  * True when a check fails: something listed, a main item or a dependency, is in progress,

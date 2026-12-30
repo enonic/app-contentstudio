@@ -214,19 +214,14 @@ export const $issueDialogDetailsDependantsSelection = computed(
         ),
 );
 
-/** True when "Exclude" can untick some of the in progress items. The others stay listed. */
-export const $isIssueDialogDetailsInProgressExcludable = computed($issueDialogDetails, (state): boolean =>
-    hasExcludableDependants(state, 'inProgress'),
-);
-
-/** True when "Exclude" can untick some of the invalid items. The others stay listed. */
-export const $isIssueDialogDetailsInvalidExcludable = computed($issueDialogDetails, (state): boolean =>
-    hasExcludableDependants(state, 'invalid'),
-);
-
-/** True when "Exclude" can untick some of the items the user cannot publish. The others stay listed. */
-export const $isIssueDialogDetailsNotPublishableExcludable = computed($issueDialogDetails, (state): boolean =>
-    hasExcludableDependants(state, 'notPublishable'),
+/** How many of the items failing each check "Exclude" can untick. The others stay listed. */
+export const $issueDialogDetailsExcludableCounts = computed(
+    $issueDialogDetails,
+    (state): Record<PublicationCheck, number> => ({
+        inProgress: countExcludableDependants(state, 'inProgress'),
+        invalid: countExcludableDependants(state, 'invalid'),
+        notPublishable: countExcludableDependants(state, 'notPublishable'),
+    }),
 );
 
 //
@@ -293,7 +288,7 @@ type IssueContext = {
     issue: Issue;
 };
 
-// Whether some of the items failing the given check are dependencies that can be unticked.
-function hasExcludableDependants(state: IssueDialogDetailsStore, check: PublicationCheck): boolean {
-    return filterExcludableIds(getFailingIds(state, check), state.dependantIds, state.requiredDependantIds).length > 0;
+// How many of the items failing the given check are dependencies that can be unticked.
+function countExcludableDependants(state: IssueDialogDetailsStore, check: PublicationCheck): number {
+    return filterExcludableIds(getFailingIds(state, check), state.dependantIds, state.requiredDependantIds).length;
 }

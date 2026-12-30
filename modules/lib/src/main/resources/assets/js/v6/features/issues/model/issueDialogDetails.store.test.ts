@@ -17,9 +17,7 @@ import {
 import { $issueDialog, closeIssueDialog, openIssueDialogDetails } from './issueDialog.store';
 import { start as startIssueDialogDetailsService } from './issueDialogDetails.service';
 import {
-    $isIssueDialogDetailsInProgressExcludable,
-    $isIssueDialogDetailsInvalidExcludable,
-    $isIssueDialogDetailsNotPublishableExcludable,
+    $issueDialogDetailsExcludableCounts,
     $isIssueDialogDetailsSelectionSynced,
     $issueDialogDetails,
     $issueDialogDetailsDependantsSelection,
@@ -1113,7 +1111,7 @@ describe('issueDialogDetails.store', () => {
             expect(mockUpdateIssue).not.toHaveBeenCalled();
         });
 
-        it('should tell which checks have a dependency that can be unticked', async () => {
+        it('should count the dependencies of each check that can be unticked', async () => {
             await openWithChecks({
                 invalid: [item1],
                 inProgress: [item1, dep1],
@@ -1121,9 +1119,11 @@ describe('issueDialogDetails.store', () => {
                 required: [dep2],
             });
 
-            expect($isIssueDialogDetailsInProgressExcludable.get()).toBe(true);
-            expect($isIssueDialogDetailsInvalidExcludable.get()).toBe(false);
-            expect($isIssueDialogDetailsNotPublishableExcludable.get()).toBe(false);
+            expect($issueDialogDetailsExcludableCounts.get()).toEqual({
+                inProgress: 1,
+                invalid: 0,
+                notPublishable: 0,
+            });
         });
 
         it('should resolve the open issue again on reload, though nothing changed', async () => {

@@ -8,11 +8,9 @@ import { $taskStore } from '../../../../entities/task';
 import type { PublicationCheck } from '../../../../shared/lib/cms/content/publishChecks';
 import { PublicationStatusEntries } from '../../../shared/publication/warnings/PublicationStatusEntries';
 import {
-    $isIssueDialogDetailsInProgressExcludable,
-    $isIssueDialogDetailsInvalidExcludable,
-    $isIssueDialogDetailsNotPublishableExcludable,
     $isIssueDialogDetailsSelectionSynced,
     $issueDialogDetails,
+    $issueDialogDetailsExcludableCounts,
 } from '../../model/issueDialogDetails.store';
 import { excludeIssueDialogFailingDependants, markIssueDialogInProgressAsReady } from '../../model/commands/checks';
 import { reloadIssueDialogItems } from '../../model/commands/load';
@@ -52,9 +50,7 @@ export const IssuePublishWarnings = (): ReactElement => {
     const { tasks } = useStore($taskStore);
     const markAsReadyTask = markAsReadyTaskId != null ? tasks.get(markAsReadyTaskId) : undefined;
     const markAsReadyProgress = markingAsReady ? (markAsReadyTask?.progress ?? 0) : undefined;
-    const isInProgressExcludable = useStore($isIssueDialogDetailsInProgressExcludable);
-    const isInvalidExcludable = useStore($isIssueDialogDetailsInvalidExcludable);
-    const isNotPublishableExcludable = useStore($isIssueDialogDetailsNotPublishableExcludable);
+    const excludableCounts = useStore($issueDialogDetailsExcludableCounts);
     const isSelectionSynced = useStore($isIssueDialogDetailsSelectionSynced);
 
     return (
@@ -68,11 +64,7 @@ export const IssuePublishWarnings = (): ReactElement => {
                 invalid: invalidIds.length,
                 notPublishable: notPublishableIds.length,
             }}
-            excludable={{
-                inProgress: isInProgressExcludable,
-                invalid: isInvalidExcludable,
-                notPublishable: isNotPublishableExcludable,
-            }}
+            excludableCounts={excludableCounts}
             publishableCount={publishableIds.length}
             onExclude={excludeCheck}
             onMarkAsReady={markAsReady}

@@ -17,13 +17,11 @@ import { loadPublicationDialogData } from '../../model/commands/load';
 import { applyPublicationSelection, cancelPublicationSelection } from '../../model/commands/selection';
 import { publishPublicationItemsNow } from '../../model/commands/submit';
 import {
-    $isPublicationInProgressExcludable,
-    $isPublicationInvalidExcludable,
-    $isPublicationNotPublishableExcludable,
     $isPublicationPublishNowShown,
     $isPublicationSelectionSynced,
     $publicationCheckCounts,
     $publicationDialog,
+    $publicationExcludableCounts,
     $publicationPublishableCount,
 } from '../../model/publicationDialog.store';
 
@@ -41,9 +39,7 @@ export const PublicationWarnings = (): ReactElement => {
     // A user who can only request publishing is not held back by what they cannot publish:
     // that check counts nothing for them.
     const counts = useStore($publicationCheckCounts);
-    const isInProgressExcludable = useStore($isPublicationInProgressExcludable);
-    const isInvalidExcludable = useStore($isPublicationInvalidExcludable);
-    const isNotPublishableExcludable = useStore($isPublicationNotPublishableExcludable);
+    const excludableCounts = useStore($publicationExcludableCounts);
     const isSelectionSynced = useStore($isPublicationSelectionSynced);
     const publishableCount = useStore($publicationPublishableCount);
     const isPublishNowShown = useStore($isPublicationPublishNowShown);
@@ -54,11 +50,7 @@ export const PublicationWarnings = (): ReactElement => {
             failed={failed}
             synced={isSelectionSynced}
             counts={counts}
-            excludable={{
-                inProgress: isInProgressExcludable,
-                invalid: isInvalidExcludable,
-                notPublishable: isNotPublishableExcludable,
-            }}
+            excludableCounts={excludableCounts}
             publishableCount={publishableCount}
             filter={checkFilter}
             onFilterToggle={togglePublicationCheckFilter}

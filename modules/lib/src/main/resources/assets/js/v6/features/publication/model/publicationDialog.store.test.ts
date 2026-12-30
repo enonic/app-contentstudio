@@ -4,7 +4,6 @@ import type { ContentSummary } from '../../../../app/content/ContentSummary';
 import {
     $hasPublicationExcludedDependants,
     $hasPublicationFailedChecks,
-    $isPublicationInProgressExcludable,
     $isPublicationNextAllowed,
     $isPublicationPublishNowAllowed,
     $isPublicationPublishNowShown,
@@ -17,6 +16,7 @@ import {
     $publicationCapability,
     $publicationCheckCounts,
     $publicationDialog,
+    $publicationExcludableCounts,
     $publicationPublishableCount,
     $publicationReadyCount,
     $publicationShownDependants,
@@ -101,31 +101,40 @@ describe('publication dialog store', () => {
         });
     });
 
-    describe('$isPublicationInProgressExcludable', () => {
-        it('should be true when every in progress item is a dependency that can be unticked', () => {
+    describe('$publicationExcludableCounts', () => {
+        const inProgressCount = (): number => $publicationExcludableCounts.get().inProgress;
+
+        it('should count every in progress item when all are dependencies that can be unticked', () => {
             $publicationDialog.setKey('inProgressIds', toIds('a', 'c'));
 
-            expect($isPublicationInProgressExcludable.get()).toBe(true);
+            expect(inProgressCount()).toBe(2);
         });
 
-        it('should be true when only some of them can be unticked', () => {
+        it('should leave out the main items and the required dependencies', () => {
             $publicationDialog.setKey('inProgressIds', toIds('a', 'main'));
-            expect($isPublicationInProgressExcludable.get()).toBe(true);
+            expect(inProgressCount()).toBe(1);
 
             $publicationDialog.setKey('inProgressIds', toIds('a', 'b'));
             $publicationDialog.setKey('requiredDependantIds', toIds('a'));
-            expect($isPublicationInProgressExcludable.get()).toBe(true);
+            expect(inProgressCount()).toBe(1);
         });
 
-        it('should be false when none of them can be: main items and required dependencies', () => {
+        it('should count none when no item of the check can be unticked', () => {
             $publicationDialog.setKey('inProgressIds', toIds('a', 'main'));
             $publicationDialog.setKey('requiredDependantIds', toIds('a'));
 
-            expect($isPublicationInProgressExcludable.get()).toBe(false);
+            expect(inProgressCount()).toBe(0);
         });
 
-        it('should be false when nothing is in progress', () => {
-            expect($isPublicationInProgressExcludable.get()).toBe(false);
+        it('should count each check on its own', () => {
+            $publicationDialog.set({
+                ...$publicationDialog.get(),
+                inProgressIds: toIds('a'),
+                invalidIds: toIds('b', 'c'),
+                notPublishableIds: toIds('main'),
+            });
+
+            expect($publicationExcludableCounts.get()).toEqual({ inProgress: 1, invalid: 2, notPublishable: 0 });
         });
     });
 
