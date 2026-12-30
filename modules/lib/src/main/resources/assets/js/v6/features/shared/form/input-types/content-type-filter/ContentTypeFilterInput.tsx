@@ -105,7 +105,12 @@ export const ContentTypeFilterInput = ({
                 enabled={!disabled}
                 fullRowDraggable
                 renderItem={(context) => (
-                    <ContentTypeFilterSelectionItemView context={context} onRemove={onRemove} className="py-2" />
+                    <ContentTypeFilterSelectionItemView
+                        context={context}
+                        onRemove={onRemove}
+                        disabled={disabled}
+                        className="py-2"
+                    />
                 )}
             />
         </div>

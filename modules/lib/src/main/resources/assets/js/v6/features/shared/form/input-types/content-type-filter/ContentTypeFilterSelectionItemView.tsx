@@ -9,6 +9,7 @@ import { ContentTypeFilterItemView } from './ContentTypeFilterItemView';
 type ContentTypeFilterSelectionItemViewProps = {
     context: SortableGridListItemContext<ContentTypeSummary>;
     onRemove: (index: number) => void;
+    disabled: boolean;
     className?: string;
 };
 
@@ -17,6 +18,7 @@ const COMPONENT_NAME = 'ContentTypeFilterSelectionItemView';
 export const ContentTypeFilterSelectionItemView = ({
     context,
     onRemove,
+    disabled,
     className,
 }: ContentTypeFilterSelectionItemViewProps): ReactElement => {
     const removeLabel = useI18n('action.remove');
@@ -25,7 +27,13 @@ export const ContentTypeFilterSelectionItemView = ({
     return (
         <div className={cn('flex items-center gap-2.5 w-full', className)}>
             <ContentTypeFilterItemView contentType={contentType} />
-            <IconButton aria-label={removeLabel} icon={X} onClick={() => onRemove(index)} className="shrink-0" />
+            <IconButton
+                aria-label={removeLabel}
+                icon={X}
+                onClick={() => onRemove(index)}
+                disabled={disabled}
+                className="shrink-0"
+            />
         </div>
     );
 };
