@@ -55,8 +55,8 @@ export const ProjectDialogNameStepContent = ({
     const isInitialRender = useRef(!projectNameHasError);
     const lastAutoIdentifierRef = useRef(prettifyProjectIdentifier(projectName, false));
 
-    const projectNameLabel = `${useI18n('field.displayName')} *`;
-    const projectIdentifierLabel = `${useI18n('settings.field.project.name')} *`;
+    const projectNameLabel = useI18n('field.displayName');
+    const projectIdentifierLabel = useI18n('settings.field.project.name');
     const projectDescriptionLabel = useI18n('field.description');
     const projectErrorIdentifierAlreadyExists = useI18n('settings.project.name.occupied');
     const errorRequiredField = useI18n('field.value.required');
@@ -185,6 +185,7 @@ export const ProjectDialogNameStepContent = ({
                 {/* Name */}
                 <Input
                     label={projectNameLabel}
+                    aria-required={true}
                     value={name}
                     error={nameError}
                     onChange={(e) => processName(e.currentTarget.value)}
@@ -195,6 +196,7 @@ export const ProjectDialogNameStepContent = ({
                     <Input
                         ref={identifierRef}
                         label={projectIdentifierLabel}
+                        aria-required={true}
                         value={identifier}
                         error={identifierError}
                         onChange={(e) => processIdentifier(e.currentTarget.value)}

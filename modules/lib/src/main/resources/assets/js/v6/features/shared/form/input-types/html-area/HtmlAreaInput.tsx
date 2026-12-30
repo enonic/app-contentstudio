@@ -62,6 +62,7 @@ type CKEditorWrapperProps = {
     htmlAreaConfig: HtmlAreaConfig;
     editorId: string;
     editorLabel: string;
+    required?: boolean;
     previewContent: string;
     stringValue: string;
     onChange: (value: Value, rawValue?: string) => void;
@@ -90,6 +91,7 @@ const CKEditorWrapper = ({
     htmlAreaConfig,
     editorId,
     editorLabel,
+    required,
     previewContent,
     stringValue,
     onChange,
@@ -423,6 +425,8 @@ const CKEditorWrapper = ({
         const syncEditableBody = () => {
             editableBody?.removeEventListener('keydown', handleEditableKeyDown);
             editableBody = editor.document?.getBody()?.$ as HTMLElement | null;
+            if (required) editableBody?.setAttribute('aria-required', 'true');
+            else editableBody?.removeAttribute('aria-required');
             editableBody?.addEventListener('keydown', handleEditableKeyDown);
         };
 
@@ -439,7 +443,7 @@ const CKEditorWrapper = ({
             editableBody?.removeEventListener('keydown', handleEditableKeyDown);
             editor.removeListener('contentDom', handleContentDom);
         };
-    }, [enabled, status, editor, editorLabel]);
+    }, [enabled, status, editor, editorLabel, required]);
 
     // Sync external value changes (e.g., from undo/redo or remote sync)
     useEffect(() => {
@@ -615,6 +619,7 @@ export const HtmlAreaInput = ({
                 htmlAreaConfig={scopedConfig}
                 editorId={editorId}
                 editorLabel={editorLabel}
+                required={index < input.getOccurrences().getMinimum()}
                 previewContent={previewContent}
                 stringValue={stringValue}
                 onChange={onChange}

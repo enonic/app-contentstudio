@@ -238,6 +238,8 @@ export const SiteConfiguratorInput = (props: SelfManagedComponentProps<SiteConfi
     return (
         <div data-component={COMPONENT_NAME} className="flex flex-col gap-1">
             <ApplicationSelector
+                aria-label={input.getLabel() || input.getName()}
+                aria-required={props.occurrences.minimumBreached(selectedKeys.length) || undefined}
                 selection={selectedKeys}
                 onSelectionChange={disabled ? undefined : handleSelectionChange}
                 selectionMode="staged"

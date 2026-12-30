@@ -1,4 +1,4 @@
-import { IconButton, Input, Tooltip } from '@enonic/ui';
+import { IconButton, Input, RequiredFieldIndicator, Tooltip } from '@enonic/ui';
 import { PenIcon, XIcon } from 'lucide-react';
 import { type ReactElement, useCallback, useMemo } from 'react';
 import { openEditContentTab } from '../../../../shared/lib/url/navigation';
@@ -47,15 +47,22 @@ export const HtmlAreaImageDialogContent = (): ReactElement => {
         <div className="flex flex-col gap-5">
             {!hasImage && (
                 <>
-                    <ImageSelector
-                        selection={selection}
-                        onSelectionChange={handleSelectionChange}
-                        selectionMode="single"
-                        listMode="flat"
-                        label={imageLabel}
-                        disabled={!project}
-                        withUpload
-                    />
+                    <div className="flex flex-col gap-2.5">
+                        <div className="text-md font-semibold [overflow-wrap:anywhere]">
+                            {imageLabel}
+                            <RequiredFieldIndicator />
+                        </div>
+                        <ImageSelector
+                            selection={selection}
+                            onSelectionChange={handleSelectionChange}
+                            selectionMode="single"
+                            listMode="flat"
+                            aria-label={imageLabel}
+                            aria-required={true}
+                            disabled={!project}
+                            withUpload
+                        />
+                    </div>
                     {project && parentContent && <ImageUploadZone />}
                 </>
             )}

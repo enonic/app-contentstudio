@@ -11,6 +11,8 @@ const APPLICATION_SELECTOR_NAME = 'ApplicationSelector';
 
 type ApplicationSelectorProps = {
     label?: string;
+    'aria-label'?: string;
+    'aria-required'?: boolean;
     selection: readonly string[];
     onSelectionChange: (selection: string[]) => void;
     selectionMode: ComboboxRootProps['selectionMode'];
@@ -30,6 +32,8 @@ export const ApplicationSelector = (props: ApplicationSelectorProps): ReactEleme
     const [searchValue, setSearchValue] = useState('');
     const {
         label,
+        'aria-label': ariaLabel,
+        'aria-required': ariaRequired,
         selection,
         onSelectionChange,
         selectionMode,
@@ -69,7 +73,14 @@ export const ApplicationSelector = (props: ApplicationSelectorProps): ReactEleme
                     <Combobox.Control>
                         <Combobox.Search>
                             <Combobox.SearchIcon />
-                            <Combobox.Input ref={inputRef} id={inputId} placeholder={placeholder} />
+                            <Combobox.Input
+                                data-mobile-focus-target
+                                aria-label={ariaLabel}
+                                aria-required={ariaRequired}
+                                ref={inputRef}
+                                id={inputId}
+                                placeholder={placeholder}
+                            />
                             {selectionMode === 'staged' && <Combobox.Apply label={applyLabel} />}
                             <Combobox.Toggle />
                         </Combobox.Search>

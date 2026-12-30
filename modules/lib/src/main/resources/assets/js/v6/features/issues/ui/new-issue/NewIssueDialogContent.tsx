@@ -79,7 +79,7 @@ export const NewIssueDialogContent = (): ReactElement => {
     const dependantsSelection = useStore($newIssueDependantsSelection);
     const isSelectionSynced = useStore($isNewIssueSelectionSynced);
 
-    const titleLabel = `${useI18n('field.title')} *`;
+    const titleLabel = useI18n('field.title');
     const descriptionLabel = useI18n('field.description');
     const assigneesLabel = useI18n('field.assignees');
     const itemsLabel = useI18n('field.items');
@@ -174,6 +174,7 @@ export const NewIssueDialogContent = (): ReactElement => {
                 <div className="flex min-h-0 flex-col gap-7.5 px-5">
                     <Input
                         label={titleLabel}
+                        aria-required={true}
                         ref={titleInputRef}
                         value={title}
                         onChange={(event) => setNewIssueTitle(event.currentTarget.value)}

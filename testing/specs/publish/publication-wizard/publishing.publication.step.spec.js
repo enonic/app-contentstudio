@@ -97,7 +97,7 @@ describe("publishing.publication.step.spec: tests for '2. Publishing' step in Pu
         await studioUtils.saveScreenshot('publication_wizard_description_required');
         // 3. Verify that 'Description' gets required:
         let label = await publishingPublicationStep.getCommentLabel();
-        assert.equal(label, 'Description *', "'Description' should be required");
+        assert.equal(label, 'Description (Required)', "'Description' should be required");
         // 4. Verify that 'Next' button is disabled because the description is empty:
         await publishingPublicationStep.waitForNextButtonDisabled();
         // 5. Type a description, 'Next' button gets enabled:
@@ -163,7 +163,7 @@ describe("publishing.publication.step.spec: tests for '2. Publishing' step in Pu
         await publishingPublicationStep.waitForAssigneesInputDisplayed();
         await publishingPublicationStep.waitForTitleInputDisplayed();
         let label = await publishingPublicationStep.getTitleLabel();
-        assert.equal(label, 'Title *', "'Title' should be required");
+        assert.equal(label, 'Title (Required)', "'Title' should be required");
         await studioUtils.saveScreenshot('publication_wizard_assign_to_selected');
         // 4. Verify that 'Next' button is disabled, the assignee and the title are not set:
         await publishingPublicationStep.waitForNextButtonDisabled();
@@ -216,11 +216,11 @@ describe("publishing.publication.step.spec: tests for '2. Publishing' step in Pu
         await publishingPublicationStep.waitForAssignToCheckboxNotDisplayed();
         await publishingPublicationStep.waitForAssigneesInputDisplayed();
         let label = await publishingPublicationStep.getRequiredAssignToLabel();
-        assert.equal(label, 'Assign to *', "'Assign to' should be required");
+        assert.equal(label, 'Assign to (Required)', "'Assign to' should be required");
         // 4. Verify that 'Title' is displayed and required:
         await publishingPublicationStep.waitForTitleInputDisplayed();
         label = await publishingPublicationStep.getTitleLabel();
-        assert.equal(label, 'Title *', "'Title' should be required");
+        assert.equal(label, 'Title (Required)', "'Title' should be required");
         // 5. Verify that 'Next' button is disabled, the assignee and the title are not set:
         await publishingPublicationStep.waitForNextButtonDisabled();
     });
