@@ -15,6 +15,12 @@ import {
     hasHideableExcludedDependants,
 } from '../../../shared/lib/cms/content/dependantsSelection';
 import { hasContentIdInIds, isIdsEqual } from '../../../shared/lib/cms/content/ids';
+import {
+    filterExcludableIds,
+    type PublishBlocker,
+    type PublishChecks,
+    resolvePublishBlockers,
+} from '../../../shared/lib/cms/content/publishChecks';
 import { isOnline } from '../../../shared/lib/cms/content/status';
 
 export const PUBLICATION_DIALOG_STEPS = ['items', 'publishing', 'summary'] as const;
@@ -32,14 +38,10 @@ export type PublicationCheckCounts = {
 };
 
 /** The items that fail each check. One that is both invalid and in progress is invalid only. */
-export type PublicationChecks = {
-    invalidIds: ContentId[];
-    inProgressIds: ContentId[];
-    notPublishableIds: ContentId[];
-};
+export type PublicationChecks = PublishChecks;
 
 /** What stands in the way of publishing one item. */
-export type PublicationItemBlocker = 'invalid' | 'in-progress' | 'no-permission';
+export type PublicationItemBlocker = PublishBlocker;
 
 /** What is being sent to the server. A publish and a schedule run as a task; a request does not. */
 export type PublicationSubmitting = 'publish' | 'schedule' | 'request';
@@ -76,6 +78,12 @@ export type PublicationDialogStore = {
     loading: boolean;
     failed: boolean;
     loaded: boolean;
+
+    // The in progress items are being marked as ready, in a task on the server, known by its id
+    // once the server has taken it. The dialog shows as loading meanwhile, and what changes on
+    // the server waits for the end of the task. The id stays after it.
+    markingAsReady: boolean;
+    markAsReadyTaskId: string | undefined;
 
     // Dependencies of the items, loaded a window at a time. Listed while the server reaches
     // them with the applied selection, or while the user keeps them unticked.
@@ -152,6 +160,10 @@ export const INITIAL_PUBLICATION_DIALOG_STATE: PublicationDialogStore = {
     loading: false,
     failed: false,
     loaded: false,
+
+    // The in progress items are being marked as ready, in a task on the server
+    markingAsReady: false,
+    markAsReadyTaskId: undefined,
 
     // Dependencies of the items, loaded a window at a time. Listed while the server reaches
     // them with the applied selection, or while the user keeps them unticked.
@@ -336,9 +348,7 @@ export function getPublicationListedSummaries({
  * A main item never is.
  */
 export function getPublicationExcludableIds(ids: ContentId[], state: PublicationDialogStore): ContentId[] {
-    const listedIds = getPublicationListedIds(state);
-
-    return ids.filter((id) => hasContentIdInIds(id, listedIds) && !hasContentIdInIds(id, state.requiredDependantIds));
+    return filterExcludableIds(ids, getPublicationListedIds(state), state.requiredDependantIds);
 }
 
 /**
@@ -348,16 +358,12 @@ export function getPublicationExcludableIds(ids: ContentId[], state: Publication
  */
 export function getPublicationItemBlockers(
     id: ContentId,
-    { invalidIds, inProgressIds, notPublishableIds }: PublicationChecks,
+    checks: PublicationChecks,
     capability: PublicationCapability,
 ): PublicationItemBlocker[] {
-    const blockers: PublicationItemBlocker[] = [];
+    const blockers = resolvePublishBlockers(id, checks);
 
-    if (hasContentIdInIds(id, invalidIds)) blockers.push('invalid');
-    if (hasContentIdInIds(id, inProgressIds)) blockers.push('in-progress');
-    if (capability !== 'request' && hasContentIdInIds(id, notPublishableIds)) blockers.push('no-permission');
-
-    return blockers;
+    return capability === 'request' ? blockers.filter((blocker) => blocker !== 'no-permission') : blockers;
 }
 
 /** True when "Exclude" can untick some of the in progress items. The others stay listed. */

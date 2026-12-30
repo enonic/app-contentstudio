@@ -150,7 +150,7 @@ export function createIssue({
 
 /**
  * Fetch a single issue by id (project-scoped, non-content endpoint).
- * Used by: features/issues/model/issueDialogDetails.store, issueDialogDetails.service.
+ * Used by: features/issues/model/commands/issue, features/issues/model/issueDialogDetails.service.
  */
 export function fetchIssue(issueId: string, projectName?: string): ResultAsync<Issue, AppError> {
     const url = `${getCmsProjectUrl('issue/id', projectName)}?id=${encodeURIComponent(issueId)}`;
@@ -181,7 +181,7 @@ export function findIssuesByContent(contentId: string, status: IssueStatus): Res
 
 /**
  * Update an issue (project-scoped, non-content endpoint).
- * Used by: features/issues/model/issueDialogDetails.store.
+ * Used by: features/issues/model/commands/fields, features/issues/model/commands/save.
  */
 export function updateIssue({
     id,
@@ -213,7 +213,7 @@ export function updateIssue({
 
 /**
  * List all comments of an issue, sorted by created time ascending.
- * Used by: features/issues/model/issueDialogDetails.store.
+ * Used by: features/issues/model/commands/comments.
  */
 export function listIssueComments(issueId: string): ResultAsync<IssueComment[], AppError> {
     const body = { issue: issueId, from: 0, size: 150 };
@@ -230,7 +230,7 @@ export function listIssueComments(issueId: string): ResultAsync<IssueComment[], 
 
 /**
  * Create a comment on an issue (project-scoped, non-content endpoint).
- * Used by: features/issues/model/issueDialogDetails.store.
+ * Used by: features/issues/model/commands/comments.
  */
 export function createIssueComment({
     issueId,
@@ -246,7 +246,7 @@ export function createIssueComment({
 
 /**
  * Update an existing issue comment (project-scoped, non-content endpoint).
- * Used by: features/issues/model/issueDialogDetails.store.
+ * Used by: features/issues/model/commands/comments.
  */
 export function updateIssueComment({ commentId, text }: UpdateIssueCommentParams): ResultAsync<IssueComment, AppError> {
     const body = { comment: commentId, text };
@@ -258,7 +258,7 @@ export function updateIssueComment({ commentId, text }: UpdateIssueCommentParams
 
 /**
  * Delete an issue comment; resolves to whether anything was deleted.
- * Used by: features/issues/model/issueDialogDetails.store.
+ * Used by: features/issues/model/commands/comments.
  */
 export function deleteIssueComment(commentId: string): ResultAsync<boolean, AppError> {
     const body = { comment: commentId };

@@ -1,5 +1,5 @@
 import { ResultAsync, errAsync, okAsync } from 'neverthrow';
-import { requestJson, requestOptionalJson } from '@enonic/ui-utils/request';
+import { requestJson } from '@enonic/ui-utils/request';
 import { AppError } from '@enonic/ui-utils';
 import { ContentId } from '../../../../app/content/ContentId';
 import { type ResolvePublishContentResultJson } from '../../../../app/resource/json/ResolvePublishContentResultJson';
@@ -49,7 +49,7 @@ type FindIdsByParentsJson = {
 
 /**
  * Find all descendant content IDs of the given parents, keyed by the parent ID.
- * Used by: features/publish/model/publishDialog.commands.
+ * Used by: features/publication/model/commands/load.
  */
 export function findIdsByParents(contentIds: ContentId[]): ResultAsync<Map<string, ContentId[]>, AppError> {
     if (contentIds.length === 0) {
@@ -75,11 +75,12 @@ export function findIdsByParents(contentIds: ContentId[]): ResultAsync<Map<strin
 
 /**
  * Mark content items as ready for publishing.
- * Used by: features/publish/model/publishDialog.commands.
+ * Returns a task id that can be tracked for progress.
+ * Used by: features/shared/publication/markAsReadyTask.
  */
-export function markAsReady(contentIds: ContentId[]): ResultAsync<void, AppError> {
+export function markAsReady(contentIds: ContentId[]): ResultAsync<string, AppError> {
     if (contentIds.length === 0) {
-        return okAsync(undefined);
+        return errAsync(new AppError('No content to mark as ready'));
     }
 
     const url = getCmsApiUrl('markAsReady');
@@ -88,14 +89,13 @@ export function markAsReady(contentIds: ContentId[]): ResultAsync<void, AppError
         contentIds: contentIds.map((id) => id.toString()),
     };
 
-    // The endpoint answer carries no data the caller needs, so tolerate an empty body.
-    return requestOptionalJson(url, { method: 'POST', body: payload }).map(() => undefined);
+    return requestJson<{ taskId: string }>(url, { method: 'POST', body: payload }).map(({ taskId }) => taskId);
 }
 
 /**
  * Publish content items.
  * Returns a task id that can be tracked for progress.
- * Used by: features/publish/model/publishDialog.commands.
+ * Used by: features/shared/publication/publishTask.
  */
 export function publishContent(params: PublishContentParams): ResultAsync<string, AppError> {
     if (params.ids.length === 0) {
@@ -126,8 +126,7 @@ export function publishContent(params: PublishContentParams): ResultAsync<string
 /**
  * Resolve publish dependencies for content items.
  * Returns dependants, required items, invalid items, and other publish-related info.
- * Used by: features/publish/model/publishDialog.commands,
- * features/issues/model/issueDialogDetails.store, features/issues/model/newIssueDialog.store.
+ * Used by: entities/content/lib/publishDependencies, features/publication/model/commands/events.
  */
 export function resolvePublishDependencies(
     params: ResolvePublishParams,

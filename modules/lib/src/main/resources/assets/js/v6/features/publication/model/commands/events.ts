@@ -9,6 +9,7 @@ import { resolvePublishDependencies } from '../../../../entities/content/api/pub
 import { hasContentById, hasContentIdInIds } from '../../../../shared/lib/cms/content/ids';
 import { findContentIdsWithCreatedDescendants } from '../../../../shared/lib/cms/content/paths';
 import { patchContentItemsByContentId } from '../../../../shared/lib/cms/content/trackedItems';
+import { isMarkAsReadyEcho } from '../../../shared/publication/markAsReadyTask';
 import {
     $publicationDialog,
     getPublicationIncludedItems,
@@ -29,9 +30,12 @@ export function applyPublicationContentChanges(changed: readonly ContentSummary[
     const isDependencyChanged = changed.some((item) => hasContentIdInIds(item.getContentId(), listedIds));
     const isChildChanged = findContentIdsWithCreatedDescendants(getItemsWithChildren(state), changed).length > 0;
     const isMainItemChanged = patchItems(changed);
+    const changedIds = changed.map((item) => item.getContentId());
+    // The load at the end of the task that marked them as ready answered for these already.
+    const isEcho = isMarkAsReadyEcho(state.markAsReadyTaskId, changedIds);
 
-    if (isMainItemChanged || isDependencyChanged || isChildChanged) loadPublicationDialogDataDebounced();
-    void refreshUntickedItemChecks(changed.map((item) => item.getContentId()));
+    if (!isEcho && (isMainItemChanged || isDependencyChanged || isChildChanged)) loadPublicationDialogDataDebounced();
+    void refreshUntickedItemChecks(changedIds);
 }
 
 /**

@@ -15,10 +15,12 @@ import {
 } from '../../../../entities/content/lib/dependantWindow';
 import { resolveAppliedPublishDependencies } from '../../../../entities/content/lib/publishDependencies';
 import { $config } from '../../../../shared/config/config.store';
-import { pruneExcludedDependantIds } from '../../../../shared/lib/cms/content/dependantsSelection';
+import { findUnreachedIds, pruneExcludedDependantIds } from '../../../../shared/lib/cms/content/dependantsSelection';
 import { groupDescendantsByRoot } from '../../../../shared/lib/cms/content/descendantGroups';
 import { hasContentIdInIds, uniqueIds } from '../../../../shared/lib/cms/content/ids';
+import { resolvePublishChecks } from '../../../../shared/lib/cms/content/publishChecks';
 import { createDebounce } from '../../../../shared/lib/timing/createDebounce';
+import { joinMarkAsReadyTask } from '../../../shared/publication/markAsReadyTask';
 import {
     $publicationDialog,
     getPublicationIncludedItems,
@@ -109,7 +111,7 @@ export async function loadPublicationDialogData(): Promise<void> {
         const publishableIds = maxResult.getPublishable();
         const uncheckedIds = getPublicationRowlessItemIds(state).filter((id) => !hasContentIdInIds(id, publishableIds));
         const isChecked = (id: ContentId): boolean => !hasContentIdInIds(id, uncheckedIds);
-        const invalidIds = minResult.getInvalid().filter(isChecked);
+        const checks = resolvePublishChecks(minResult);
 
         // With "Publish tree" the descendants of the items are what is published, as the items
         // are: they are listed under their item. Otherwise they stay among the dependencies.
@@ -144,16 +146,15 @@ export async function loadPublicationDialogData(): Promise<void> {
             descendantWindow: Math.min(DEPENDANT_LOAD_SIZE, descendantIds.length),
             hiddenDependantIds: hiddenIds,
             requiredDependantIds,
-            invalidIds,
-            inProgressIds: minResult
-                .getInProgress()
-                .filter((id) => isChecked(id) && !hasContentIdInIds(id, invalidIds)),
-            notPublishableIds: minResult.getNotPublishable().filter(isChecked),
+            invalidIds: checks.invalidIds.filter(isChecked),
+            inProgressIds: checks.inProgressIds.filter(isChecked),
+            notPublishableIds: checks.notPublishableIds.filter(isChecked),
             rowChecks: resolveRowChecks(maxResult, excludedItemIds),
             publishableIds: publishableIds.filter((id) => !hasContentIdInIds(id, hiddenIds)),
             schedulable: minResult.isSchedulable(),
             ...pruneExclusions(allListedIds, dependantIds, requiredDependantIds, moreExcludedIds),
         });
+        followRunningMarkAsReadyTask();
     } catch (error) {
         console.error(error);
         if (currentRun === runId) markLoadFailed();
@@ -165,6 +166,9 @@ export async function loadPublicationDialogData(): Promise<void> {
  * the commands behind a click run the load directly.
  */
 export const loadPublicationDialogDataDebounced = createDebounce(() => {
+    // The task that marks as ready changes many items: the load at its end answers for them all.
+    if ($publicationDialog.get().markingAsReady) return;
+
     void loadPublicationDialogData();
 }, 100);
 
@@ -213,6 +217,24 @@ function markLoadFailed(): void {
     patchDialog({ loading: false, failed: true });
 }
 
+// A task started from an earlier run of the dialog may still mark these items: the dialog waits
+// for it as for one it started.
+function followRunningMarkAsReadyTask(): void {
+    const { inProgressIds, markingAsReady } = $publicationDialog.get();
+    if (markingAsReady) return;
+
+    const taskId = joinMarkAsReadyTask(inProgressIds, () => {
+        const { markingAsReady, markAsReadyTaskId } = $publicationDialog.get();
+        // Closed meanwhile, or ended already for a run that waited for the same task.
+        if (!markingAsReady || markAsReadyTaskId !== taskId) return;
+
+        patchDialog({ markingAsReady: false });
+        void loadPublicationDialogData();
+    });
+
+    if (taskId != null) patchDialog({ loading: true, markingAsReady: true, markAsReadyTaskId: taskId });
+}
+
 // Ticks the children of the items waiting for it, on screen and in the applied selection.
 // An item that no longer brings its children along is not among the roots: nothing is ticked.
 function tickPendingChildren(descendantsByRoot: DescendantsByRoot): void {
@@ -235,22 +257,15 @@ function resolveRowChecks(
 ): PublicationChecks {
     const { rowChecks } = $publicationDialog.get();
     const dependantIds = maxResult.getDependants();
-    const invalidIds = maxResult.getInvalid();
-    const inProgressIds = maxResult.getInProgress().filter((id) => !hasContentIdInIds(id, invalidIds));
+    const checks = resolvePublishChecks(maxResult);
     const isKept = (id: ContentId): boolean =>
         hasContentIdInIds(id, excludedItemIds) && !hasContentIdInIds(id, dependantIds);
 
     return {
-        invalidIds: [...invalidIds, ...rowChecks.invalidIds.filter(isKept)],
-        inProgressIds: [...inProgressIds, ...rowChecks.inProgressIds.filter(isKept)],
-        notPublishableIds: [...maxResult.getNotPublishable(), ...rowChecks.notPublishableIds.filter(isKept)],
+        invalidIds: [...checks.invalidIds, ...rowChecks.invalidIds.filter(isKept)],
+        inProgressIds: [...checks.inProgressIds, ...rowChecks.inProgressIds.filter(isKept)],
+        notPublishableIds: [...checks.notPublishableIds, ...rowChecks.notPublishableIds.filter(isKept)],
     };
-}
-
-// Dependencies the server no longer reaches and the user did not untick: they were only needed
-// by something that is unticked now, so they are neither listed nor published.
-function findUnreachedIds(allIds: ContentId[], reachedIds: ContentId[], excludedIds: ContentId[]): ContentId[] {
-    return allIds.filter((id) => !hasContentIdInIds(id, reachedIds) && !hasContentIdInIds(id, excludedIds));
 }
 
 // The dependencies to exclude by default: the ones not met before, so what the user ticked or
