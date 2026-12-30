@@ -9,7 +9,9 @@ import {
     $isPublicationPublishNowAllowed,
     $isPublicationPublishNowShown,
     $isPublicationSchedulable,
+    $hasMorePublicationDependants,
     $hasMorePublicationDescendants,
+    $hasPublicationDependants,
     $publicationDependantsSelection,
     $publicationPrimaryRows,
     $publicationCapability,
@@ -20,6 +22,7 @@ import {
     $publicationShownDependants,
     getPublicationExcludableIds,
     getPublicationExcludedIds,
+    getPublicationFilteredIds,
     getPublicationIncludedItems,
     getPublicationItemBlockers,
     getPublicationRowlessItemIds,
@@ -544,6 +547,93 @@ describe('publication dialog store', () => {
 
             expect(rows()).toEqual(['item:a', 'descendant:a1']);
             expect($hasMorePublicationDescendants.get()).toBe(true);
+        });
+    });
+
+    describe('with a filter', () => {
+        const rows = (): string[] =>
+            $publicationPrimaryRows.get().map(({ kind, content }) => `${kind}:${content.getId()}`);
+
+        // In progress: the item `b`, the descendant `a2` and the dependencies `d` and `e`, the
+        // last one not loaded yet.
+        beforeEach(() => {
+            $publicationDialog.set({
+                ...INITIAL_PUBLICATION_DIALOG_STATE,
+                tree: true,
+                items: toItems('a', 'b'),
+                descendants: toItems('a1', 'a2', 'b1'),
+                descendantIds: toIds('a1', 'a2', 'b1'),
+                descendantIdsByRoot: new Map([
+                    ['a', toIds('a1', 'a2')],
+                    ['b', toIds('b1')],
+                ]),
+                descendantWindow: 3,
+                dependants: toItems('c', 'd', 'e'),
+                dependantIds: toIds('c', 'd', 'e'),
+                dependantWindow: 3,
+                inProgressIds: toIds('b', 'a2', 'd', 'e'),
+                checkFilter: 'inProgress',
+                filtered: toItems('a2', 'd'),
+                filteredWindow: 2,
+            });
+        });
+
+        it('should list the descendants and dependencies failing the check, in their order', () => {
+            expect(getPublicationFilteredIds($publicationDialog.get()).map(String)).toEqual(['a2', 'd', 'e']);
+        });
+
+        it('should list none without a filter', () => {
+            $publicationDialog.setKey('checkFilter', undefined);
+
+            expect(getPublicationFilteredIds($publicationDialog.get())).toEqual([]);
+        });
+
+        it('should keep the items and descendants failing the check in the main list', () => {
+            expect(rows()).toEqual(['descendant:a2', 'item:b']);
+        });
+
+        it('should stop the main list at the first of them that is not loaded', () => {
+            $publicationDialog.set({ ...$publicationDialog.get(), filtered: [], filteredWindow: 0 });
+
+            expect(rows()).toEqual([]);
+            expect($hasMorePublicationDescendants.get()).toBe(true);
+        });
+
+        it('should keep the loaded dependencies failing the check', () => {
+            expect(shownIds()).toEqual(['d']);
+            expect($hasPublicationDependants.get()).toBe(true);
+        });
+
+        it('should not show the dependencies before one failing the check is loaded', () => {
+            $publicationDialog.set({ ...$publicationDialog.get(), filtered: toItems('a2'), filteredWindow: 1 });
+
+            expect($hasPublicationDependants.get()).toBe(false);
+        });
+
+        it('should tell there is more until the last dependency failing the check is loaded', () => {
+            expect($hasMorePublicationDescendants.get()).toBe(false);
+            expect($hasMorePublicationDependants.get()).toBe(true);
+
+            $publicationDialog.set({
+                ...$publicationDialog.get(),
+                filtered: toItems('a2', 'd', 'e'),
+                filteredWindow: 3,
+            });
+
+            expect($hasMorePublicationDependants.get()).toBe(false);
+        });
+
+        it('should count in "All (N)" the dependencies failing the check, loaded or not', () => {
+            const selection = $publicationDependantsSelection.get();
+
+            expect(selection.count).toBe(2);
+            expect(selection.selectableIds.map(String)).toEqual(['d', 'e']);
+        });
+
+        it('should not offer to hide the excluded', () => {
+            $publicationDialog.setKey('appliedExcludedDependantIds', toIds('c'));
+
+            expect($hasPublicationExcludedDependants.get()).toBe(false);
         });
     });
 

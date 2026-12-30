@@ -17,6 +17,8 @@ import {
 import { hasContentIdInIds, isIdsEqual } from '../../../shared/lib/cms/content/ids';
 import {
     filterExcludableIds,
+    getFailingIds,
+    type PublicationCheck,
     type PublishBlocker,
     type PublishChecks,
     resolvePublishBlockers,
@@ -128,6 +130,12 @@ export type PublicationDialogStore = {
     // Whether the dependencies applied as excluded are listed ("Show / Hide excluded")
     showExcluded: boolean;
 
+    // Filter of the lists: only the items failing this check are listed. The descendants and
+    // dependencies among them are loaded a window at a time, apart from the lists without filter.
+    checkFilter: PublicationCheck | undefined;
+    filtered: ContentSummary[];
+    filteredWindow: number;
+
     // What is being submitted, if anything. A publish and a schedule run as a task on the
     // server, known by its id once the server has taken it.
     submitting: PublicationSubmitting | undefined;
@@ -208,6 +216,11 @@ export const INITIAL_PUBLICATION_DIALOG_STATE: PublicationDialogStore = {
     // Whether the dependencies applied as excluded are listed ("Show / Hide excluded")
     showExcluded: true,
 
+    // Filter of the lists: only the items failing this check are listed
+    checkFilter: undefined,
+    filtered: [],
+    filteredWindow: 0,
+
     // What is being submitted, if anything. A publish runs as a task on the server, known by
     // its id once the server has taken it.
     submitting: undefined,
@@ -218,69 +231,108 @@ export const $publicationDialog = map<PublicationDialogStore>({
     ...INITIAL_PUBLICATION_DIALOG_STATE,
 });
 
-/** True while some dependencies are known by id but not loaded yet. */
-export const $hasMorePublicationDependants = computed(
-    $publicationDialog,
-    ({ dependantIds, dependantWindow }): boolean => dependantWindow < dependantIds.length,
-);
+/**
+ * The descendants and dependencies the filter lists, loaded or not, in the order they are
+ * listed. None without a filter.
+ */
+export function getPublicationFilteredIds(
+    state: Pick<PublicationDialogStore, 'descendantIds' | 'dependantIds'> & FilterState,
+): ContentId[] {
+    return state.checkFilter != null ? keepFiltered(getPublicationListedIds(state), state) : [];
+}
 
-/** True while some descendants are known by id but not loaded yet. */
-export const $hasMorePublicationDescendants = computed(
-    $publicationDialog,
-    ({ descendantIds, descendantWindow }): boolean => descendantWindow < descendantIds.length,
-);
+/** True while some dependencies to list are known by id but not loaded yet. */
+export const $hasMorePublicationDependants = computed($publicationDialog, (state): boolean => {
+    // The filtered list is one: the descendants come first, so the dependencies end it.
+    if (state.checkFilter != null) return state.filteredWindow < getPublicationFilteredIds(state).length;
+
+    return state.dependantWindow < state.dependantIds.length;
+});
+
+/** True while some descendants to list are known by id but not loaded yet. */
+export const $hasMorePublicationDescendants = computed($publicationDialog, (state): boolean => {
+    if (state.checkFilter != null) return state.filteredWindow < keepFiltered(state.descendantIds, state).length;
+
+    return state.descendantWindow < state.descendantIds.length;
+});
 
 /**
  * The rows of the main list: every item, followed by its descendants with "Publish tree".
  * - It stops at the first descendant that is not loaded, so the rows stay in order while the
  *   rest loads.
  * - With "Publish tree" an item that is online is left out: only its descendants are listed.
+ * - With a filter, only the items and descendants failing its check are listed.
  */
-export const $publicationPrimaryRows = computed(
-    $publicationDialog,
-    ({ tree, items, descendants, descendantIdsByRoot, descendantWindow }): PublicationPrimaryRow[] => {
-        const descendantsById = new Map(descendants.map((item) => [item.getId(), item]));
-        const rows: PublicationPrimaryRow[] = [];
-        let position = 0;
+export const $publicationPrimaryRows = computed($publicationDialog, (state): PublicationPrimaryRow[] => {
+    const { tree, items, descendantIdsByRoot } = state;
+    const isFiltered = state.checkFilter != null;
+    const isListed = createFilterTest(state);
+    const descendants = isFiltered ? state.filtered : state.descendants;
+    const descendantWindow = isFiltered ? state.filteredWindow : state.descendantWindow;
+    const descendantsById = new Map(descendants.map((item) => [item.getId(), item]));
+    const rows: PublicationPrimaryRow[] = [];
+    let position = 0;
 
-        for (const item of items) {
-            if (!tree || !isOnline(item)) rows.push({ kind: 'item', content: item });
+    for (const item of items) {
+        const hasRow = !tree || !isOnline(item);
+        if (hasRow && isListed(item.getContentId())) rows.push({ kind: 'item', content: item });
 
-            for (const id of descendantIdsByRoot.get(item.getId()) ?? []) {
-                if (position >= descendantWindow) return rows;
-                position += 1;
+        for (const id of descendantIdsByRoot.get(item.getId()) ?? []) {
+            if (!isListed(id)) continue;
+            if (position >= descendantWindow) return rows;
+            position += 1;
 
-                const descendant = descendantsById.get(id.toString());
-                if (descendant != null) rows.push({ kind: 'descendant', content: descendant });
-            }
+            const descendant = descendantsById.get(id.toString());
+            if (descendant != null) rows.push({ kind: 'descendant', content: descendant });
         }
+    }
 
-        return rows;
-    },
-);
+    return rows;
+});
 
-/** True when some dependency is applied as excluded, i.e. there is something to hide. */
+/**
+ * True when some dependency is applied as excluded, i.e. there is something to hide. Never
+ * with a filter: it lists none of them.
+ */
 export const $hasPublicationExcludedDependants = computed(
     $publicationDialog,
-    ({ dependantIds, appliedExcludedDependantIds }): boolean =>
-        hasHideableExcludedDependants(dependantIds, appliedExcludedDependantIds),
+    ({ dependantIds, appliedExcludedDependantIds, checkFilter }): boolean =>
+        checkFilter == null && hasHideableExcludedDependants(dependantIds, appliedExcludedDependantIds),
 );
 
-/** The loaded dependencies to list: without the ones applied as excluded while those are hidden. */
-export const $publicationShownDependants = computed(
-    $publicationDialog,
-    ({ dependants, appliedExcludedDependantIds, showExcluded }): ContentSummary[] =>
-        filterShownDependants(dependants, appliedExcludedDependantIds, showExcluded),
+/**
+ * The loaded dependencies to list: without the ones applied as excluded while those are hidden.
+ * With a filter: the ones failing its check.
+ */
+export const $publicationShownDependants = computed($publicationDialog, (state): ContentSummary[] => {
+    const { dependants, descendantIds, appliedExcludedDependantIds, showExcluded, checkFilter, filtered } = state;
+
+    // The filtered list has the descendants too: those are rows of the main list.
+    if (checkFilter != null) return filtered.filter((item) => !hasContentIdInIds(item.getContentId(), descendantIds));
+
+    return filterShownDependants(dependants, appliedExcludedDependantIds, showExcluded);
+});
+
+/**
+ * True when the dependencies show: there is one, loaded or not. With a filter, once one
+ * failing its check is loaded: they come after the descendants.
+ */
+export const $hasPublicationDependants = computed(
+    [$publicationDialog, $publicationShownDependants],
+    ({ dependantIds, checkFilter }, shownDependants): boolean =>
+        checkFilter != null ? shownDependants.length > 0 : dependantIds.length > 0,
 );
 
 /** State of the "All (N)" checkbox over the dependencies. Counts every listed id, loaded or not. */
-export const $publicationDependantsSelection = computed($publicationDialog, (state): DependantsSelection =>
-    calcDependantsSelection(
-        filterShownDependantIds(state.dependantIds, state.appliedExcludedDependantIds, state.showExcluded),
-        state.requiredDependantIds,
-        state.excludedDependantIds,
-    ),
-);
+export const $publicationDependantsSelection = computed($publicationDialog, (state): DependantsSelection => {
+    const { dependantIds, appliedExcludedDependantIds, showExcluded, checkFilter } = state;
+    const listedIds =
+        checkFilter != null
+            ? keepFiltered(dependantIds, state)
+            : filterShownDependantIds(dependantIds, appliedExcludedDependantIds, showExcluded);
+
+    return calcDependantsSelection(listedIds, state.requiredDependantIds, state.excludedDependantIds);
+});
 
 /** True when the selection on screen is the applied one, i.e. there is nothing to apply. */
 export const $isPublicationSelectionSynced = computed(
@@ -466,6 +518,22 @@ export const $isPublicationPublishNowAllowed = computed(
 // *
 // * Internal
 // *
+
+type FilterState = Pick<PublicationDialogStore, 'checkFilter' | keyof PublishChecks>;
+
+// Tells whether the filter lists an id, i.e. it fails the filter's check. Any id without a filter.
+function createFilterTest(state: FilterState): (id: ContentId) => boolean {
+    if (state.checkFilter == null) return () => true;
+
+    const keys = new Set(getFailingIds(state, state.checkFilter).map((id) => id.toString()));
+
+    return (id) => keys.has(id.toString());
+}
+
+// Those of the given ids that the filter lists. All of them without a filter.
+function keepFiltered(ids: ContentId[], state: FilterState): ContentId[] {
+    return state.checkFilter != null ? ids.filter(createFilterTest(state)) : ids;
+}
 
 // True when something stands in the way of going on, whatever the user may do: the items are not
 // resolved, the selection is not applied, there is nothing to publish, or the dialog is being

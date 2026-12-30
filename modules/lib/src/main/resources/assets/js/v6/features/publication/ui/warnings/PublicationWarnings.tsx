@@ -12,6 +12,7 @@ import {
     excludePublicationNotPublishable,
     markPublicationInProgressAsReady,
 } from '../../model/commands/checks';
+import { togglePublicationCheckFilter } from '../../model/commands/filter';
 import { loadPublicationDialogData } from '../../model/commands/load';
 import { applyPublicationSelection, cancelPublicationSelection } from '../../model/commands/selection';
 import { publishPublicationItemsNow } from '../../model/commands/submit';
@@ -29,8 +30,8 @@ import {
 const PUBLICATION_WARNINGS_NAME = 'PublicationWarnings';
 
 export const PublicationWarnings = (): ReactElement => {
-    const { loading, failed, markingAsReady, markAsReadyTaskId } = useStore($publicationDialog, {
-        keys: ['loading', 'failed', 'markingAsReady', 'markAsReadyTaskId'],
+    const { loading, failed, markingAsReady, markAsReadyTaskId, checkFilter } = useStore($publicationDialog, {
+        keys: ['loading', 'failed', 'markingAsReady', 'markAsReadyTaskId', 'checkFilter'],
     });
     // ? Read, not tracked here: the command tracks the task, and goes on doing so when the
     // ? dialog is closed. Nothing until the server has taken the task.
@@ -59,6 +60,8 @@ export const PublicationWarnings = (): ReactElement => {
                 notPublishable: isNotPublishableExcludable,
             }}
             publishableCount={publishableCount}
+            filter={checkFilter}
+            onFilterToggle={togglePublicationCheckFilter}
             onExclude={excludeCheck}
             onMarkAsReady={markAsReady}
             markAsReadyProgress={markAsReadyProgress}

@@ -30,6 +30,10 @@ export type PublicationStatusEntriesProps = {
     excludable: Record<PublicationCheck, boolean>;
     /** How many items have something to publish. None, with no failing check, is told as such. */
     publishableCount: number;
+    /** The check the list is filtered by, if any. */
+    filter?: PublicationCheck;
+    /** Called with the check of a warning to filter by it, or to end its filter. Without it there is no filter. */
+    onFilterToggle?: (check: PublicationCheck) => void;
     /** Unticks the items failing the given check that can be unticked. */
     onExclude: (check: PublicationCheck) => void;
     /** Marks the in progress items as ready. */
@@ -58,6 +62,8 @@ export const PublicationStatusEntries = ({
     counts,
     excludable,
     publishableCount,
+    filter,
+    onFilterToggle,
     onExclude,
     onMarkAsReady,
     markAsReadyProgress,
@@ -66,38 +72,12 @@ export const PublicationStatusEntries = ({
     onRetry,
     onPublishNow,
 }: PublicationStatusEntriesProps): ReactElement => {
-    const { allowContentUpdate } = useStore($config, { keys: ['allowContentUpdate'] });
-    const excludeLabel = useI18n('action.exclude');
-    const markAsReadyLabel = useI18n('action.markAsReady');
+    const failingChecks = CHECKS.filter((check) => counts[check] > 0);
+    const hasChecks = failingChecks.length > 0;
 
-    const isMarkingAsReady = markAsReadyProgress != null;
-    const hasInProgress = counts.inProgress > 0;
-    const hasInvalid = counts.invalid > 0;
-    const hasNotPublishable = counts.notPublishable > 0;
-    const hasChecks = hasInProgress || hasInvalid || hasNotPublishable;
-
-    // The progress of the task takes the place of the buttons while it runs.
-    const inProgressWarning = (
-        <PublicationCheckWarning check="inProgress" count={counts.inProgress}>
-            {isMarkingAsReady && (
-                <ProgressBar
-                    className="col-span-full md:col-auto h-3 md:w-48"
-                    value={markAsReadyProgress}
-                    aria-label={markAsReadyLabel}
-                />
-            )}
-            {!isMarkingAsReady && excludable.inProgress && (
-                <PublicationStatusEntryButton onClick={() => onExclude('inProgress')}>
-                    {excludeLabel}
-                </PublicationStatusEntryButton>
-            )}
-            {!isMarkingAsReady && allowContentUpdate && (
-                <PublicationStatusEntryButton onClick={onMarkAsReady}>{markAsReadyLabel}</PublicationStatusEntryButton>
-            )}
-        </PublicationCheckWarning>
-    );
-
-    if (isMarkingAsReady) return inProgressWarning;
+    if (markAsReadyProgress != null) {
+        return <MarkingAsReadyWarning count={counts.inProgress} progress={markAsReadyProgress} />;
+    }
     if (loading) return <LoadingEntry />;
     if (failed) return <PublicationFailedWarning onRetry={onRetry} />;
     if (!synced) return <PublicationApplyWarning onApply={onApply} onCancel={onCancel} />;
@@ -107,25 +87,22 @@ export const PublicationStatusEntries = ({
     // The checks are about different items, so they show together.
     return (
         <div data-component={PUBLICATION_STATUS_ENTRIES_NAME} className="flex flex-col gap-2">
-            {hasInProgress && inProgressWarning}
-            {hasInvalid && (
-                <PublicationCheckWarning check="invalid" count={counts.invalid}>
-                    {excludable.invalid && (
-                        <PublicationStatusEntryButton onClick={() => onExclude('invalid')}>
-                            {excludeLabel}
-                        </PublicationStatusEntryButton>
-                    )}
+            {failingChecks.map((check) => (
+                <PublicationCheckWarning
+                    key={check}
+                    check={check}
+                    count={counts[check]}
+                    filter={filter}
+                    onFilterToggle={onFilterToggle}
+                >
+                    <CheckActions
+                        check={check}
+                        excludable={excludable[check]}
+                        onExclude={onExclude}
+                        onMarkAsReady={onMarkAsReady}
+                    />
                 </PublicationCheckWarning>
-            )}
-            {hasNotPublishable && (
-                <PublicationCheckWarning check="notPublishable" count={counts.notPublishable}>
-                    {excludable.notPublishable && (
-                        <PublicationStatusEntryButton onClick={() => onExclude('notPublishable')}>
-                            {excludeLabel}
-                        </PublicationStatusEntryButton>
-                    )}
-                </PublicationCheckWarning>
-            )}
+            ))}
         </div>
     );
 };
@@ -135,6 +112,55 @@ PublicationStatusEntries.displayName = PUBLICATION_STATUS_ENTRIES_NAME;
 // *
 // * Internal
 // *
+
+// The checks, in the order their warnings show.
+const CHECKS: PublicationCheck[] = ['inProgress', 'invalid', 'notPublishable'];
+
+type MarkingAsReadyWarningProps = {
+    /** How many items are in progress. */
+    count: number;
+    /** How far the task has got, 0 to 100. */
+    progress: number;
+};
+
+// The in progress warning while its items are being marked as ready: the progress of the
+// task takes the place of the buttons and of the filter.
+function MarkingAsReadyWarning({ count, progress }: MarkingAsReadyWarningProps): ReactElement {
+    const label = useI18n('action.markAsReady');
+
+    return (
+        <PublicationCheckWarning check="inProgress" count={count}>
+            <ProgressBar className="col-span-full md:col-auto h-3 md:w-48" value={progress} aria-label={label} />
+        </PublicationCheckWarning>
+    );
+}
+
+type CheckActionsProps = {
+    check: PublicationCheck;
+    /** Whether some of the items failing the check can be unticked. */
+    excludable: boolean;
+} & Pick<PublicationStatusEntriesProps, 'onExclude' | 'onMarkAsReady'>;
+
+// The buttons of a check warning: "Exclude" when some of its items can be unticked, and
+// "Mark as ready" for the in progress ones.
+function CheckActions({ check, excludable, onExclude, onMarkAsReady }: CheckActionsProps): ReactElement {
+    const { allowContentUpdate } = useStore($config, { keys: ['allowContentUpdate'] });
+    const excludeLabel = useI18n('action.exclude');
+    const markAsReadyLabel = useI18n('action.markAsReady');
+
+    return (
+        <>
+            {excludable && (
+                <PublicationStatusEntryButton onClick={() => onExclude(check)}>
+                    {excludeLabel}
+                </PublicationStatusEntryButton>
+            )}
+            {check === 'inProgress' && allowContentUpdate && (
+                <PublicationStatusEntryButton onClick={onMarkAsReady}>{markAsReadyLabel}</PublicationStatusEntryButton>
+            )}
+        </>
+    );
+}
 
 // Shown in place of the entries while the dependencies are resolved.
 function LoadingEntry(): ReactElement {

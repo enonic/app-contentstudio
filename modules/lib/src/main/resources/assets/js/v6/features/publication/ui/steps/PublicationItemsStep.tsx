@@ -27,6 +27,7 @@ import {
 import {
     $hasMorePublicationDependants,
     $hasMorePublicationDescendants,
+    $hasPublicationDependants,
     $hasPublicationExcludedDependants,
     $isPublicationSelectionSynced,
     $publicationCapability,
@@ -50,7 +51,6 @@ export const PublicationItemsStep = (): ReactElement => {
         items,
         excludedItemIds,
         excludeChildrenIds,
-        dependantIds,
         loading,
         excludedDependantIds,
         requiredDependantIds,
@@ -62,7 +62,6 @@ export const PublicationItemsStep = (): ReactElement => {
             'items',
             'excludedItemIds',
             'excludeChildrenIds',
-            'dependantIds',
             'loading',
             'excludedDependantIds',
             'requiredDependantIds',
@@ -75,6 +74,7 @@ export const PublicationItemsStep = (): ReactElement => {
     const primaryRows = useStore($publicationPrimaryRows);
     const hasMoreDescendants = useStore($hasMorePublicationDescendants);
     const shownDependants = useStore($publicationShownDependants);
+    const hasDependants = useStore($hasPublicationDependants);
     const hasMoreDependants = useStore($hasMorePublicationDependants);
     const hasExcludedDependants = useStore($hasPublicationExcludedDependants);
     const dependantsSelection = useStore($publicationDependantsSelection);
@@ -150,7 +150,7 @@ export const PublicationItemsStep = (): ReactElement => {
                 {/* The toggle is offered once the exclusions are applied; a staged one is never hidden. */}
                 <PublicationDependants
                     items={shownDependants}
-                    hasDependencies={dependantIds.length > 0}
+                    hasDependencies={hasDependants}
                     excludedIds={excludedDependantIds}
                     requiredIds={requiredDependantIds}
                     selection={dependantsSelection}
