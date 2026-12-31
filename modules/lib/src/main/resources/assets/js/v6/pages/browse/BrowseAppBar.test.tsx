@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
     projectLanguage: undefined as string | undefined,
     projectIsLayer: false,
     sm: false,
+    isSidebarOpen: false,
     openIssueDialog: vi.fn(),
     setIssueDialogListFilter: vi.fn(),
     stats: undefined as { open: number; openAssignedToMe: number } | undefined,
@@ -106,7 +107,7 @@ vi.mock('../../shared/ui/LegacyElement', () => ({
 }));
 
 vi.mock('./model/browseSidebar.store', () => ({
-    $isBrowseSidebarOpen: { get: () => false },
+    $isBrowseSidebarOpen: { get: () => mocks.isSidebarOpen },
     setBrowseSidebarOpen: vi.fn(),
 }));
 
@@ -140,6 +141,7 @@ describe('BrowseAppBar', () => {
         mocks.projectLanguage = undefined;
         mocks.projectIsLayer = false;
         mocks.sm = false;
+        mocks.isSidebarOpen = false;
         mocks.openIssueDialog.mockClear();
         mocks.setIssueDialogListFilter.mockClear();
         mocks.stats = undefined;
@@ -357,5 +359,16 @@ describe('BrowseAppBar', () => {
 
         fireEvent.keyDown(projectTitle, { key: 'Escape' });
         expect(document.querySelector('[data-component="Tooltip.Content"]')).toBeNull();
+    });
+
+    it('leaves the app-bar opener out of navigation while the mobile sidebar is open', () => {
+        mocks.isSidebarOpen = true;
+        render(<BrowseAppBar />);
+
+        const opener = document.getElementById('browse-sidebar-toggle');
+        expect(opener?.classList.contains('invisible')).toBe(true);
+        expect(opener?.getAttribute('aria-hidden')).toBe('true');
+        expect(opener?.tabIndex).toBe(-1);
+        expect(screen.queryByRole('button', { name: 'tooltip.sidebar.close' })).toBeNull();
     });
 });
