@@ -132,6 +132,9 @@ importers:
         specifier: ^1.15.6
         version: 1.15.7
     devDependencies:
+      '@enonic-types/contentstudio':
+        specifier: link:../types
+        version: link:../types
       '@enonic-types/core':
         specifier: ^8
         version: 8.1.4

@@ -12,6 +12,7 @@ updates:
     directories:
       - "/modules/app"
       - "/modules/lib"
+      - "/modules/types"
       - "/testing"
     # Keep in sync with minimumReleaseAge in pnpm-workspace.yaml files:
     # Dependabot must not propose versions younger than pnpm accepts.

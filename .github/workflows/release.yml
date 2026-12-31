@@ -40,6 +40,9 @@ jobs:
 
     needs: release_notes
 
+    outputs:
+      app_published: ${{ steps.publish.outcome == 'success' }}
+
     steps:
       - uses: actions/checkout@v7
 
@@ -62,8 +65,17 @@ jobs:
         if: steps.publish_vars.outputs.release != 'true'
         run: exit 1
 
+      - name: Check and assemble types
+        run: ./gradlew :types:check :types:assembleTypes
+
       - name: Publish
+        id: publish
         run: ./gradlew publish -Pcom.enonic.xp.app.production=true -PrepoKey=${{ steps.publish_vars.outputs.repo }} -PrepoUser=ci -PrepoPassword=${{ secrets.ARTIFACTORY_PASSWORD }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: npm-types
+          path: modules/types/build/types
 
       - name: Download changelog
         uses: actions/download-artifact@v8
@@ -81,3 +93,35 @@ jobs:
           release_name: Enonic Content Studio ${{ steps.publish_vars.outputs.version }}
           prerelease: ${{ steps.publish_vars.outputs.prerelease == 'true' }}
 
+  # A separate job: it runs once the app is in Artifactory, even if creating the GitHub release fails,
+  # and a failed npm publish can be re-run alone without repeating the Artifactory publish.
+  # npm sets a trusted publisher only for an existing package, so the first version of
+  # @enonic-types/contentstudio is published by hand (`./gradlew :types:assembleTypes -Pversion=<v>`, then
+  # `npm publish --access public` in modules/types/build/types). Then add the trusted publisher on npmjs.com
+  # (enonic/app-contentstudio, release.yml) and release within two days, before that setup expires.
+  publish_types:
+    runs-on: ubuntu-latest
+
+    needs: build
+    if: ${{ !cancelled() && needs.build.outputs.app_published == 'true' }}
+
+    permissions:
+      contents: read
+      id-token: write  # npm trusted publishing (OIDC)
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: npm-types
+          path: npm-types
+
+      # Node 24.24.0 bundles npm 11.21.3; trusted publishing needs npm 11.5.1 or newer
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+          registry-url: https://registry.npmjs.org
+
+      - name: Publish types to npm
+        run: ./scripts/publish-npm-types.sh npm-types

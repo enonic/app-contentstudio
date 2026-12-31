@@ -1,0 +1,43 @@
+{
+  "name": "@enonic-types/contentstudio",
+  "version": "0.0.0",
+  "description": "Types for Content Studio extensions",
+  "keywords": [
+    "enonic",
+    "enonic-xp",
+    "contentstudio",
+    "customselector",
+    "types",
+    "typescript"
+  ],
+  "homepage": "https://github.com/enonic/app-contentstudio/tree/master/modules/types#readme",
+  "bugs": {
+    "url": "https://github.com/enonic/app-contentstudio/issues"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/enonic/app-contentstudio.git",
+    "directory": "modules/types"
+  },
+  "types": "index.d.ts",
+  "files": [
+    "*.d.ts",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "check": "tsc --pretty"
+  },
+  "devDependencies": {
+    "@enonic-types/core": "^8.1.4",
+    "typescript": "7.0.2"
+  },
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">= 24.16.0",
+    "pnpm": ">= 10.34.9"
+  }
+}
