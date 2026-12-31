@@ -160,6 +160,7 @@ export const CustomSelectorInput = ({
                         items={allItems}
                         listMode={resolvedListMode}
                         onRemove={onRemove}
+                        disabled={disabled}
                         className="py-2"
                     />
                 )}

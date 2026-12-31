@@ -13,6 +13,7 @@ type CustomSelectorSelectionItemViewProps = {
     context: SortableGridListItemContext<ContentSummary>;
     listMode: 'list' | 'flat';
     onRemove: (index: number) => void;
+    disabled: boolean;
     className?: string;
 };
 export const CustomSelectorSelectionItemView = ({
@@ -20,6 +21,7 @@ export const CustomSelectorSelectionItemView = ({
     items,
     listMode,
     onRemove,
+    disabled,
     className,
 }: CustomSelectorSelectionItemViewProps): ReactElement => {
     const removeLabel = useI18n('action.remove');
@@ -33,7 +35,13 @@ export const CustomSelectorSelectionItemView = ({
             ) : (
                 <CustomSelectorItemNotAvailable id={content.getId()} listMode={listMode} />
             )}
-            <IconButton aria-label={removeLabel} icon={X} onClick={() => onRemove(index)} className="shrink-0" />
+            <IconButton
+                aria-label={removeLabel}
+                icon={X}
+                onClick={() => onRemove(index)}
+                disabled={disabled}
+                className="shrink-0"
+            />
         </div>
     );
 };
