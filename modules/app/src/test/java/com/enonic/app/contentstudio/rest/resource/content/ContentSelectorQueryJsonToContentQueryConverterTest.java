@@ -339,6 +339,36 @@ public class ContentSelectorQueryJsonToContentQueryConverterTest
     }
 
     @Test
+    public void testAllowTypeIgnoresCase()
+    {
+        Mockito.when( contentTypeService.getAll() )
+            .thenReturn( ContentTypes.from( createContentType( "myApplication:Artikkel" ), createContentType( "myApplication:comment" ) ) );
+
+        ContentSelectorQueryJson contentQueryJson =
+            new ContentSelectorQueryJson( "", 0, 100, "summary", "content-id", "inputName", List.of( "myapplication:artikkel" ),
+                                          List.of( "/path/to/parent" ), "myApplication" );
+
+        final ContentQuery contentQuery = getProcessor( contentQueryJson ).createQuery();
+
+        assertEquals( ContentTypeNames.from( "myApplication:Artikkel" ), contentQuery.getContentTypes() );
+    }
+
+    @Test
+    public void testAllowTypeWithAppWildcardIgnoresCase()
+    {
+        Mockito.when( contentTypeService.getAll() )
+            .thenReturn( ContentTypes.from( createContentType( "myApplication:Artikkel" ), createContentType( "myApplication:comment" ) ) );
+
+        ContentSelectorQueryJson contentQueryJson =
+            new ContentSelectorQueryJson( "", 0, 100, "summary", "content-id", "inputName", List.of( "${app}:ART*", "COMMENT" ),
+                                          List.of( "/path/to/parent" ), "myApplication" );
+
+        final ContentQuery contentQuery = getProcessor( contentQueryJson ).createQuery();
+
+        assertEquals( ContentTypeNames.from( "myApplication:Artikkel", "myApplication:comment" ), contentQuery.getContentTypes() );
+    }
+
+    @Test
     public void testAllowTypeWildcardThatMatchesNoContentType()
     {
         Mockito.when( contentTypeService.getAll() ).thenReturn( ContentTypes.from( createContentType( "otherApplication:article" ) ) );

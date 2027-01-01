@@ -1,8 +1,8 @@
 package com.enonic.app.contentstudio.rest.resource.content;
 
 import com.enonic.xp.app.ApplicationKey;
-import com.enonic.xp.app.ApplicationWildcardMatcher;
 import com.enonic.app.contentstudio.rest.resource.content.json.ContentSelectorQueryJson;
+import com.enonic.app.contentstudio.rest.resource.schema.content.AllowContentTypeMatcher;
 import com.enonic.xp.content.Content;
 import com.enonic.xp.content.ContentConstants;
 import com.enonic.xp.content.ContentQuery;
@@ -100,14 +100,8 @@ public class ContentSelectorQueryJsonToContentQueryConverter
 
     private ContentTypeNames getMatchingContentTypeNames( final ApplicationKey applicationKey )
     {
-        final ApplicationWildcardMatcher<ContentTypeName> wildcardMatcher =
-            new ApplicationWildcardMatcher<>( applicationKey, ContentTypeName::toString );
-
-        final Predicate<ContentTypeName> filter = this.contentQueryJson.getContentTypeNames()
-            .stream()
-            .map( wildcardMatcher::createPredicate )
-            .reduce( Predicate::or )
-            .orElse( s -> false );
+        final Predicate<ContentTypeName> filter =
+            AllowContentTypeMatcher.anyOf( applicationKey, this.contentQueryJson.getContentTypeNames() ).orElse( s -> false );
 
         return ContentTypeNames.from(
             contentTypeService.getAll().stream().map( ContentType::getName ).filter( filter ).collect( Collectors.toList() ) );
